@@ -1,0 +1,376 @@
+import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { 
+  Search, 
+  Bell, 
+  ChevronDown, 
+  User, 
+  Settings, 
+  LogOut,
+  BarChart3,
+  Image,
+  Moon,
+  Sun,
+  Menu
+} from 'lucide-react';
+import { Menu as HeadlessMenu } from '@headlessui/react';
+import { motion, AnimatePresence } from 'framer-motion';
+import PekodaLogo from './PekodaLogo';
+import DefaultAvatar from './DefaultAvatar';
+import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
+
+interface HeaderProps {
+  onMenuClick?: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+  const { isDark, toggleTheme } = useTheme();
+  const { currentUser, setIsAuthenticated, setShowSettingsPopup } = useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const notifications = [
+    {
+      id: 1,
+      type: 'like',
+      message: 'Sarah Chen đã thích bài viết của bạn',
+      time: '2 phút trước',
+      unread: true
+    },
+    {
+      id: 2,
+      type: 'comment',
+      message: 'Mike Rodriguez đã bình luận về ảnh của bạn',
+      time: '1 giờ trước',
+      unread: true
+    },
+    {
+      id: 3,
+      type: 'follow',
+      message: 'Emily Davis đã bắt đầu theo dõi bạn',
+      time: '3 giờ trước',
+      unread: false
+    }
+  ];
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    navigate('/auth');
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      console.log('Search:', searchQuery);
+    }
+  };
+
+  return (
+    <motion.header 
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      className="w-full backdrop-blur-xl bg-gradient-to-r from-white/90 via-[#FCCBF0]/20 to-white/90 dark:from-gray-900/90 dark:via-[#1B2062]/30 dark:to-gray-900/90 border border-[#E02F75]/20 dark:border-[#6700A3]/30 transition-all duration-500 rounded-2xl shadow-[0px_8px_16px_rgba(0,0,0,0.2),-6px_-6px_12px_rgba(255,255,255,0.6)]"
+      style={{
+        backdropFilter: 'blur(20px)',
+        WebkitBackdropFilter: 'blur(20px)',
+      }}
+    >
+      <div className="px-3 sm:px-4 py-1.5 sm:py-2">
+        <div className="flex items-center justify-between">
+          {/* Left: Menu + Logo */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Mobile Menu Button */}
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={onMenuClick}
+              className="lg:hidden p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
+            >
+              <Menu className="w-4 h-4" />
+            </motion.button>
+
+            <motion.div 
+              className="cursor-pointer flex items-center space-x-2" 
+              onClick={() => navigate('/home')}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <motion.div
+                whileHover={{ rotate: 5 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              >
+                <PekodaLogo size="sm" showText={false} />
+              </motion.div>
+              <span className="text-base sm:text-lg font-bold text-gray-900 dark:text-white font-poppins">
+                Pekoda
+              </span>
+            </motion.div>
+          </div>
+
+          {/* Center: Search Bar */}
+          <div className="flex-1 max-w-xl mx-4 sm:mx-8">
+            <form onSubmit={handleSearch} className="relative">
+              <motion.div 
+                className="relative"
+                whileFocus={{ scale: 1.02 }}
+              >
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search for friends, groups, posts..."
+                  className="w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-300 text-sm"
+                  style={{
+                    backdropFilter: 'blur(10px)',
+                    WebkitBackdropFilter: 'blur(10px)',
+                  }}
+                />
+              </motion.div>
+            </form>
+          </div>
+
+          {/* Right: Theme Toggle, Notifications and User Menu */}
+          <div className="flex items-center space-x-1 sm:space-x-2">
+            {/* Theme Toggle */}
+            <motion.button
+              whileHover={{ scale: 1.1, rotate: 180 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={toggleTheme}
+              className="p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
+            >
+              <AnimatePresence mode="wait">
+                {isDark ? (
+                  <motion.div
+                    key="sun"
+                    initial={{ rotate: -90, opacity: 0 }}
+                    animate={{ rotate: 0, opacity: 1 }}
+                    exit={{ rotate: 90, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Sun className="w-4 h-4" />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="moon"
+                    initial={{ rotate: 90, opacity: 0 }}
+                    animate={{ rotate: 0, opacity: 1 }}
+                    exit={{ rotate: -90, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Moon className="w-4 h-4" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.button>
+
+            {/* Notifications */}
+            <div className="relative">
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
+              >
+                <Bell className="w-4 h-4" />
+                {notifications.some(n => n.unread) && (
+                  <motion.span 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg"
+                  />
+                )}
+              </motion.button>
+
+              {/* Notifications Dropdown */}
+              <AnimatePresence>
+                {showNotifications && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    className="absolute right-0 mt-2 w-72 sm:w-80 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
+                    style={{
+                      backdropFilter: 'blur(20px)',
+                      WebkitBackdropFilter: 'blur(20px)',
+                    }}
+                  >
+                    <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">Notification</h3>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      {notifications.map(notification => (
+                        <motion.div 
+                          key={notification.id} 
+                          whileHover={{ backgroundColor: 'rgba(147, 51, 234, 0.05)' }}
+                          className={`p-4 transition-colors ${notification.unread ? 'bg-purple-50/50 dark:bg-purple-900/20' : ''}`}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <DefaultAvatar name="User" size="sm" />
+                            <div className="flex-1">
+                              <p className="text-sm text-gray-900 dark:text-white">{notification.message}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{notification.time}</p>
+                            </div>
+                            {notification.unread && (
+                              <motion.div 
+                                initial={{ scale: 0 }}
+                                animate={{ scale: 1 }}
+                                className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
+                              />
+                            )}
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                    <div className="p-4 border-t border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/5 to-pink-500/5">
+                      <motion.button 
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="w-full text-center text-purple-500 hover:text-purple-600 text-sm font-medium transition-colors"
+                      >
+                        View all notifications
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* User Menu */}
+            <HeadlessMenu as="div" className="relative">
+              <HeadlessMenu.Button as={motion.button}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
+              >
+                <DefaultAvatar name={currentUser?.name || "Dat Dev"} size="sm" />
+                <motion.div
+                  animate={{ rotate: showNotifications ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <ChevronDown className="w-3 h-3 text-gray-600 dark:text-gray-400" />
+                </motion.div>
+              </HeadlessMenu.Button>
+
+              <AnimatePresence>
+                <HeadlessMenu.Items
+                  as={motion.div}
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  className="absolute right-0 mt-2 w-56 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
+                  style={{
+                    backdropFilter: 'blur(20px)',
+                    WebkitBackdropFilter: 'blur(20px)',
+                  }}
+                >
+                  <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
+                    <div className="flex items-center space-x-3">
+                      <DefaultAvatar name={currentUser?.name || "Dat Dev"} size="md" />
+                      <div>
+                        <h4 className="font-semibold text-gray-900 dark:text-white">{currentUser?.name || "Dat Dev"}</h4>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{currentUser?.email || "datdev@pekoda.com"}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="py-2">
+                    <HeadlessMenu.Item>
+                      {({ active }) => (
+                        <motion.button
+                          whileHover={{ x: 5 }}
+                          onClick={() => navigate('/profile')}
+                          className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
+                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                          }`}
+                        >
+                          <User className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">My profile</span>
+                        </motion.button>
+                      )}
+                    </HeadlessMenu.Item>
+                    
+                    <HeadlessMenu.Item>
+                      {({ active }) => (
+                        <motion.button
+                          whileHover={{ x: 5 }}
+                          onClick={() => navigate('/ads')}
+                          className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
+                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                          }`}
+                        >
+                          <BarChart3 className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">Ad Management</span>
+                        </motion.button>
+                      )}
+                    </HeadlessMenu.Item>
+
+                    {/* <HeadlessMenu.Item>
+                      {({ active }) => (
+                        <motion.button
+                          whileHover={{ x: 5 }}
+                          onClick={() => navigate('/profile/photos')}
+                          className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
+                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                          }`}
+                        >
+                          <Image className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">My photo</span>
+                        </motion.button>
+                      )}
+                    </HeadlessMenu.Item> */}
+
+                    <HeadlessMenu.Item>
+                      {({ active }) => (
+                        <motion.button
+                          whileHover={{ x: 5 }}
+                          onClick={() => setShowSettingsPopup(true)}
+                          className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
+                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                          }`}
+                        >
+                          <Settings className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">Setting</span>
+                        </motion.button>
+                      )}
+                    </HeadlessMenu.Item>
+                  </div>
+
+                  <div className="border-t border-white/20 dark:border-gray-700/50 py-2">
+                    <HeadlessMenu.Item>
+                      {({ active }) => (
+                        <motion.button
+                          whileHover={{ x: 5 }}
+                          onClick={handleLogout}
+                          className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
+                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                          }`}
+                        >
+                          <LogOut className="w-5 h-5 text-red-500" />
+                          <span className="text-red-600 dark:text-red-400">Log out</span>
+                        </motion.button>
+                      )}
+                    </HeadlessMenu.Item>
+                  </div>
+                </HeadlessMenu.Items>
+              </AnimatePresence>
+            </HeadlessMenu>
+          </div>
+        </div>
+      </div>
+
+      {/* Click outside to close notifications */}
+      {showNotifications && (
+        <div 
+          className="fixed inset-0 z-30" 
+          onClick={() => setShowNotifications(false)}
+        />
+      )}
+    </motion.header>
+  );
+};
+
+export default Header;
