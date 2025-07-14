@@ -122,7 +122,7 @@ const ChangePasswordPage: React.FC = () => {
           className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6"
         >
           <div className="text-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-r from-[#6700A3] to-[#E02F75] rounded-2xl mx-auto mb-4 flex items-center justify-center">
+            <div className="w-16 h-16bg-gradient-to-r from-[#6700A3] to-[#E02F75] rounded-2xl mx-auto mb-4 flex items-center justify-center">
               <Lock className="w-8 h-8 text-white" />
             </div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white font-poppins mb-2">
