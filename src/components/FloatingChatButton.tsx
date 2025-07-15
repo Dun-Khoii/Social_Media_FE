@@ -11,6 +11,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import DefaultAvatar from "./DefaultAvatar";
 import { useApp } from "../contexts/AppContext";
+import { FaArrowLeft, FaArrowRight } from 'react-icons/fa';
 
 const FloatingChatButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -337,7 +338,8 @@ const FloatingChatButton: React.FC = () => {
                       onClick={handleBackToList}
                       className="p-1 hover:bg-white/20 rounded-lg transition-colors"
                     >
-                      <X className="w-4 h-4 rotate-45" />
+                      <FaArrowRight className="w-4 h-4 rotate-180" />
+                      
                     </button>
                     <div className="relative">
                       <DefaultAvatar name={selectedChat.name} size="sm" />

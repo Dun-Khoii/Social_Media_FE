@@ -567,7 +567,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>Đổi mật khẩu</span>
+                  <span>Change password</span>
                 </button>
                 <button
                   onClick={handleSave}
