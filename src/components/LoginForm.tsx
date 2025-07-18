@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
-import { validateEmail } from '../utils/validation';
+import React, { useState } from "react";
+import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
+import { validateEmail } from "../utils/validation";
 
 interface LoginFormProps {
   onToggleMode: () => void;
@@ -20,8 +20,8 @@ interface FormErrors {
 
 const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
   const [formData, setFormData] = useState<FormData>({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [showPassword, setShowPassword] = useState(false);
@@ -29,11 +29,11 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
 
     // Clear error when user starts typing
     if (errors[name as keyof FormErrors]) {
-      setErrors(prev => ({ ...prev, [name]: undefined }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
@@ -41,15 +41,15 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
     const newErrors: FormErrors = {};
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = "Email is required";
     } else if (!validateEmail(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = "Please enter a valid email address";
     }
 
     if (!formData.password.trim()) {
-      newErrors.password = 'Password is required';
+      newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = "Password must be at least 6 characters";
     }
 
     setErrors(newErrors);
@@ -65,22 +65,22 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
 
     try {
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
 
       // Allow any valid email/password combination to login
       if (formData.email && formData.password) {
         const userData = {
           id: 1,
-          name: 'Dat Dev',
+          name: "Dat Dev",
           email: formData.email,
-          username: 'datdev'
+          username: "datdev",
         };
         onSuccess(userData);
       } else {
-        setErrors({ general: 'Invalid login credentials' });
+        setErrors({ general: "Invalid login information" });
       }
     } catch (error) {
-      setErrors({ general: 'An error occurred. Please try again.' });
+      setErrors({ general: "An error occurred. Please try again." });
     } finally {
       setIsLoading(false);
     }
@@ -89,7 +89,9 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 font-sans">
       <div className="text-center mb-4">
-        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">Login</h3>
+        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">
+          Login
+        </h3>
         <p className="text-gray-600 mt-1 text-sm">Access your Pekoda account</p>
       </div>
 
@@ -101,7 +103,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
 
       {/* Email Field */}
       <div className="space-y-1">
-        <label htmlFor="email" className="block text-xs sm:text-sm font-medium text-gray-700">
+        <label
+          htmlFor="email"
+          className="block text-xs sm:text-sm font-medium text-gray-700"
+        >
           Email Address
         </label>
         <div className="relative">
@@ -116,20 +121,25 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
             onChange={handleChange}
             className={`block w-full pl-8 sm:pl-10 pr-3 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
               errors.email
-                ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                : 'border-gray-300 focus:ring-[#6a0dad]'
+                ? "border-red-300 bg-red-50 focus:ring-red-500"
+                : "border-gray-300 focus:ring-[#6a0dad]"
             }`}
             placeholder="Enter your email"
           />
         </div>
         {errors.email && (
-          <p className="text-xs text-red-600 animate-slide-up">{errors.email}</p>
+          <p className="text-xs text-red-600 animate-slide-up">
+            {errors.email}
+          </p>
         )}
       </div>
 
       {/* Password Field */}
       <div className="space-y-1">
-        <label htmlFor="password" className="block text-xs sm:text-sm font-medium text-gray-700">
+        <label
+          htmlFor="password"
+          className="block text-xs sm:text-sm font-medium text-gray-700"
+        >
           Password
         </label>
         <div className="relative">
@@ -137,15 +147,15 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
             <Lock className="h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
           </div>
           <input
-            type={showPassword ? 'text' : 'password'}
+            type={showPassword ? "text" : "password"}
             id="password"
             name="password"
             value={formData.password}
             onChange={handleChange}
             className={`block w-full pl-8 sm:pl-10 pr-8 sm:pr-10 py-2 sm:py-2.5 border rounded-lg sm:rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
               errors.password
-                ? 'border-red-300 bg-red-50 focus:ring-red-500'
-                : 'border-gray-300 focus:ring-[#6a0dad]'
+                ? "border-red-300 bg-red-50 focus:ring-red-500"
+                : "border-gray-300 focus:ring-[#6a0dad]"
             }`}
             placeholder="Enter your password"
           />
@@ -162,7 +172,9 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
           </button>
         </div>
         {errors.password && (
-          <p className="text-xs text-red-600 animate-slide-up">{errors.password}</p>
+          <p className="text-xs text-red-600 animate-slide-up">
+            {errors.password}
+          </p>
         )}
       </div>
 
@@ -170,9 +182,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
       <div className="text-right">
         <button
           type="button"
+          onClick={() => (window.location.href = "/forgot-password")}
           className="text-xs sm:text-sm text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline"
         >
-          Forgot password?
+          Forgot Password?
         </button>
       </div>
 
@@ -198,7 +211,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onToggleMode, onSuccess }) => {
       {/* Toggle to Register */}
       <div className="text-center pt-2">
         <p className="text-xs sm:text-sm text-gray-600">
-          New to Pekoda?{' '}
+          New to Pekoda?{" "}
           <button
             type="button"
             onClick={onToggleMode}

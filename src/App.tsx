@@ -22,6 +22,7 @@ import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
+import ForgotPasswordPage from "./page/forgotPasswordPage";
 
 function AppContent() {
   const {
@@ -99,6 +100,10 @@ function AppContent() {
             element={
               isAuthenticated ? <AdsPage /> : <Navigate to="/auth" replace />
             }
+          />
+                  <Route 
+            path="/forgot-password" 
+            element={!isAuthenticated ? <ForgotPasswordPage /> : <Navigate to="/home" replace />} 
           />
           <Route
             path="/"
