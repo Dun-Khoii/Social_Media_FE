@@ -1,81 +1,59 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { 
-  Search, 
-  Bell, 
-  ChevronDown, 
-  User, 
-  Settings, 
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  User,
+  Settings,
   LogOut,
   BarChart3,
-  Image,
   Moon,
   Sun,
-  Menu
-} from 'lucide-react';
-import { Menu as HeadlessMenu } from '@headlessui/react';
-import { motion, AnimatePresence } from 'framer-motion';
-import PekodaLogo from './PekodaLogo';
-import DefaultAvatar from './DefaultAvatar';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
+  Menu,
+} from "lucide-react";
+import { Menu as HeadlessMenu } from "@headlessui/react";
+import { motion, AnimatePresence } from "framer-motion";
+import PekodaLogo from "./PekodaLogo";
+import { useApp } from "../contexts/AppContext";
+import { useTheme } from "../contexts/ThemeContext";
+import Avatar from "./Avatar";
+import { logoutApi } from "../api";
+import { useAuth } from "../contexts/AuthContext";
+import { TokenService } from "../api/tokenManager";
 
 interface HeaderProps {
   onMenuClick?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+const Header = ({ onMenuClick }: HeaderProps) => {
   const { isDark, toggleTheme } = useTheme();
-  const { currentUser, setIsAuthenticated, setShowSettingsPopup } = useApp();
+  const { notifications, setShowSettingsPopup } = useApp();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
-
-  const notifications = [
-    {
-      id: 1,
-      type: 'like',
-      message: 'Sarah Chen đã thích bài viết của bạn',
-      time: '2 phút trước',
-      unread: true
-    },
-    {
-      id: 2,
-      type: 'comment',
-      message: 'Mike Rodriguez đã bình luận về ảnh của bạn',
-      time: '1 giờ trước',
-      unread: true
-    },
-    {
-      id: 3,
-      type: 'follow',
-      message: 'Emily Davis đã bắt đầu theo dõi bạn',
-      time: '3 giờ trước',
-      unread: false
-    }
-  ];
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    navigate('/auth');
+  const { user } = useAuth();
+  const handleLogout = async () => {
+    await logoutApi();
+    TokenService.clear();
+    navigate("/login");
   };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      console.log('Search:', searchQuery);
+      console.log("Search:", searchQuery);
     }
   };
 
   return (
-    <motion.header 
+    <motion.header
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       className="w-full backdrop-blur-xl bg-gradient-to-r from-white/90 via-[#FCCBF0]/20 to-white/90 dark:from-gray-900/90 dark:via-[#1B2062]/30 dark:to-gray-900/90 border border-[#E02F75]/20 dark:border-[#6700A3]/30 transition-all duration-500 rounded-2xl shadow-[0px_8px_16px_rgba(0,0,0,0.2),-6px_-6px_12px_rgba(255,255,255,0.6)]"
       style={{
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
+        backdropFilter: "blur(20px)",
+        WebkitBackdropFilter: "blur(20px)",
       }}
     >
       <div className="px-3 sm:px-4 py-1.5 sm:py-2">
@@ -92,9 +70,9 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
               <Menu className="w-4 h-4" />
             </motion.button>
 
-            <motion.div 
-              className="cursor-pointer flex items-center space-x-2" 
-              onClick={() => navigate('/home')}
+            <motion.div
+              className="cursor-pointer flex items-center space-x-2"
+              onClick={() => navigate("/home")}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -113,10 +91,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
           {/* Center: Search Bar */}
           <div className="flex-1 max-w-xl mx-4 sm:mx-8">
             <form onSubmit={handleSearch} className="relative">
-              <motion.div 
-                className="relative"
-                whileFocus={{ scale: 1.02 }}
-              >
+              <motion.div className="relative" whileFocus={{ scale: 1.02 }}>
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
@@ -125,8 +100,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                   placeholder="Search for friends, groups, posts..."
                   className="w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-300 text-sm"
                   style={{
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
+                    backdropFilter: "blur(10px)",
+                    WebkitBackdropFilter: "blur(10px)",
                   }}
                 />
               </motion.div>
@@ -176,13 +151,14 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                 className="relative p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
               >
                 <Bell className="w-4 h-4" />
-                {notifications.some(n => n.unread) && (
-                  <motion.span 
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg"
-                  />
-                )}
+                {Array.isArray(notifications) &&
+                  notifications.some((n) => !n.is_read) && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg"
+                    />
+                  )}
               </motion.button>
 
               {/* Notifications Dropdown */}
@@ -194,28 +170,40 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
                     className="absolute right-0 mt-2 w-72 sm:w-80 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
                     style={{
-                      backdropFilter: 'blur(20px)',
-                      WebkitBackdropFilter: 'blur(20px)',
+                      backdropFilter: "blur(20px)",
+                      WebkitBackdropFilter: "blur(20px)",
                     }}
                   >
                     <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
-                      <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">Notification</h3>
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
+                        Notification
+                      </h3>
                     </div>
                     <div className="max-h-96 overflow-y-auto">
-                      {notifications.map(notification => (
-                        <motion.div 
-                          key={notification.id} 
-                          whileHover={{ backgroundColor: 'rgba(147, 51, 234, 0.05)' }}
-                          className={`p-4 transition-colors ${notification.unread ? 'bg-purple-50/50 dark:bg-purple-900/20' : ''}`}
+                      {notifications.map((notification) => (
+                        <motion.div
+                          key={notification._id}
+                          whileHover={{
+                            backgroundColor: "rgba(147, 51, 234, 0.05)",
+                          }}
+                          className={`p-4 transition-colors ${
+                            !notification.is_read
+                              ? "bg-purple-50/50 dark:bg-purple-900/20"
+                              : ""
+                          }`}
                         >
                           <div className="flex items-start space-x-3">
-                            <DefaultAvatar name="User" size="sm" />
+                            <Avatar name="User" size="sm" />
                             <div className="flex-1">
-                              <p className="text-sm text-gray-900 dark:text-white">{notification.message}</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{notification.time}</p>
+                              <p className="text-sm text-gray-900 dark:text-white">
+                                {notification.content}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                {notification.createdAt}
+                              </p>
                             </div>
-                            {notification.unread && (
-                              <motion.div 
+                            {!notification.is_read && (
+                              <motion.div
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
                                 className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
@@ -226,7 +214,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                       ))}
                     </div>
                     <div className="p-4 border-t border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/5 to-pink-500/5">
-                      <motion.button 
+                      <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         className="w-full text-center text-purple-500 hover:text-purple-600 text-sm font-medium transition-colors"
@@ -241,12 +229,17 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
 
             {/* User Menu */}
             <HeadlessMenu as="div" className="relative">
-              <HeadlessMenu.Button as={motion.button}
+              <HeadlessMenu.Button
+                as={motion.button}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
               >
-                <DefaultAvatar name={currentUser?.name || "Dat Dev"} size="sm" />
+                <Avatar
+                  src={user?.avatar_url}
+                  alt={user?.fullName}
+                  size="sm"
+                />
                 <motion.div
                   animate={{ rotate: showNotifications ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
@@ -263,47 +256,59 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
                   className="absolute right-0 mt-2 w-56 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
                   style={{
-                    backdropFilter: 'blur(20px)',
-                    WebkitBackdropFilter: 'blur(20px)',
+                    backdropFilter: "blur(20px)",
+                    WebkitBackdropFilter: "blur(20px)",
                   }}
                 >
                   <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
                     <div className="flex items-center space-x-3">
-                      <DefaultAvatar name={currentUser?.name || "Dat Dev"} size="md" />
+                      <Avatar
+                        src={user?.avatar_url}
+                        alt={user?.fullName}
+                        size="md"
+                      />
                       <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white">{currentUser?.name || "Dat Dev"}</h4>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">{currentUser?.email || "datdev@pekoda.com"}</p>
+                        <h4 className="font-semibold text-gray-900 dark:text-white">
+                          {user?.fullName}
+                        </h4>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                          {user?.email}
+                        </p>
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="py-2">
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button
                           whileHover={{ x: 5 }}
-                          onClick={() => navigate('/profile')}
+                          onClick={() => navigate("/profile")}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
-                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                            active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
                           <User className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">My profile</span>
+                          <span className="text-gray-900 dark:text-white">
+                            My profile
+                          </span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
-                    
+
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button
                           whileHover={{ x: 5 }}
-                          onClick={() => navigate('/ads')}
+                          onClick={() => navigate("/ads")}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
-                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                            active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
                           <BarChart3 className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">Ad Management</span>
+                          <span className="text-gray-900 dark:text-white">
+                            Ad Management
+                          </span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -329,11 +334,13 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                           whileHover={{ x: 5 }}
                           onClick={() => setShowSettingsPopup(true)}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
-                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                            active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
                           <Settings className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">Setting</span>
+                          <span className="text-gray-900 dark:text-white">
+                            Setting
+                          </span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -346,11 +353,13 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
                           whileHover={{ x: 5 }}
                           onClick={handleLogout}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
-                            active ? 'bg-white/50 dark:bg-gray-700/50' : ''
+                            active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
                           <LogOut className="w-5 h-5 text-red-500" />
-                          <span className="text-red-600 dark:text-red-400">Log out</span>
+                          <span className="text-red-600 dark:text-red-400">
+                            Log out
+                          </span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -364,8 +373,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
 
       {/* Click outside to close notifications */}
       {showNotifications && (
-        <div 
-          className="fixed inset-0 z-30" 
+        <div
+          className="fixed inset-0 z-30"
           onClick={() => setShowNotifications(false)}
         />
       )}

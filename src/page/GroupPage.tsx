@@ -22,7 +22,6 @@ import {
   Shield
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import DefaultAvatar from '../components/DefaultAvatar';
 import { useTheme } from '../contexts/ThemeContext';
 
 const GroupPage: React.FC = () => {

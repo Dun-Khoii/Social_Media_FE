@@ -1,208 +1,277 @@
-import React, { useState } from "react";
-import {
-  MessageCircle,
-  X,
-  Send,
-  Search,
-  Phone,
-  Video,
-  Info,
-} from "lucide-react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+  useRef,
+} from "react";
+import { MessageCircle, X, Send, Search, Phone, Video } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import DefaultAvatar from "./DefaultAvatar";
-import { useApp } from "../contexts/AppContext";
+import Avatar from "./Avatar";
+import {
+  getChatList,
+  getMessagesWithUser,
+  UserInfo,
+  Message,
+} from "../api/chat";
+import { useMessaging } from "../hooks/useMessaging";
+import { useAuth } from "../contexts/AuthContext";
+
+interface ChatItem extends UserInfo {
+  _id: string;
+  fullName: string;
+  lastMessage?: string;
+  time?: string;
+  unread: number;
+  isOnline: boolean;
+  messages?: any[];
+}
 
 const FloatingChatButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedChat, setSelectedChat] = useState<any>(null);
+  const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
   const [message, setMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const { setShowMessagingPopup } = useApp();
+  const [recentChats, setRecentChats] = useState<ChatItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const {
+    sendMessage: sendSocketMessage,
+    newMessages,
+    isConnected,
+  } = useMessaging();
 
-  const recentChats = [
-    {
-      id: 1,
-      name: "Amanda Johnson",
-      lastMessage: "Hey! How are you doing?",
-      time: "2m ago",
-      unread: 2,
-      isOnline: true,
-      messages: [
-        {
-          id: 1,
-          text: "Hey! How are you doing?",
-          sender: "other",
-          time: "2m ago",
-        },
-        {
-          id: 2,
-          text: "I'm good! Just working on some designs",
-          sender: "me",
-          time: "1m ago",
-        },
-        {
-          id: 3,
-          text: "That sounds great! Can't wait to see them",
-          sender: "other",
-          time: "now",
-        },
-      ],
-    },
-    {
-      id: 2,
-      name: "John Smith",
-      lastMessage: "Thanks for the help!",
-      time: "1h ago",
-      unread: 0,
-      isOnline: false,
-      messages: [
-        {
-          id: 1,
-          text: "Could you help me with this project?",
-          sender: "other",
-          time: "2h ago",
-        },
-        {
-          id: 2,
-          text: "Sure! What do you need help with?",
-          sender: "me",
-          time: "2h ago",
-        },
-        {
-          id: 3,
-          text: "Thanks for the help!",
-          sender: "other",
-          time: "1h ago",
-        },
-      ],
-    },
-    {
-      id: 3,
-      name: "Rosaline Kumar",
-      lastMessage: "See you tomorrow",
-      time: "3h ago",
-      unread: 1,
-      isOnline: true,
-      messages: [
-        {
-          id: 1,
-          text: "Are we still meeting tomorrow?",
-          sender: "other",
-          time: "4h ago",
-        },
-        {
-          id: 2,
-          text: "Yes, at 2 PM as planned",
-          sender: "me",
-          time: "3h ago",
-        },
-        { id: 3, text: "See you tomorrow", sender: "other", time: "3h ago" },
-      ],
-    },
-    {
-      id: 4,
-      name: "David Wilson",
-      lastMessage: "Great work on the project",
-      time: "1d ago",
-      unread: 0,
-      isOnline: false,
-      messages: [
-        {
-          id: 1,
-          text: "Great work on the project",
-          sender: "other",
-          time: "1d ago",
-        },
-        {
-          id: 2,
-          text: "Thank you! I really enjoyed working on it",
-          sender: "me",
-          time: "1d ago",
-        },
-      ],
-    },
-    {
-      id: 5,
-      name: "Lisa Wang",
-      lastMessage: "Let's catch up soon",
-      time: "2d ago",
-      unread: 3,
-      isOnline: true,
-      messages: [
-        {
-          id: 1,
-          text: "It's been a while since we talked",
-          sender: "other",
-          time: "2d ago",
-        },
-        { id: 2, text: "Let's catch up soon", sender: "other", time: "2d ago" },
-      ],
-    },
-    {
-      id: 6,
-      name: "Mike Rodriguez",
-      lastMessage: "Perfect! Thanks",
-      time: "3d ago",
-      unread: 0,
-      isOnline: false,
-      messages: [
-        {
-          id: 1,
-          text: "Can you send me the files?",
-          sender: "other",
-          time: "3d ago",
-        },
-        { id: 2, text: "Sure, sending them now", sender: "me", time: "3d ago" },
-        { id: 3, text: "Perfect! Thanks", sender: "other", time: "3d ago" },
-      ],
-    },
-  ];
+  // Fetch chat list when component mounts or opens
+  useEffect(() => {
+    if (isOpen && recentChats.length === 0) {
+      fetchChatList();
+    }
+  }, [isOpen]);
 
-  const filteredChats = recentChats.filter((chat) =>
-    chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Listen for new messages
+  useEffect(() => {
+    if (newMessages.length > 0) {
+      newMessages.forEach((message) => {
+        // Nếu đang chat với người gửi tin nhắn này
+        setSelectedChat((prev) => {
+          if (prev && message.from === prev._id) {
+            const formattedMessage = {
+              id: message._id,
+              text: message.content,
+              sender: "other" as const,
+              time: new Date(message.createdAt).toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            };
 
-  const handleSendMessage = () => {
-    if (message.trim() && selectedChat) {
-      const newMessage = {
-        id: Date.now(),
-        text: message,
-        sender: "me",
-        time: "now",
-      };
+            return {
+              ...prev,
+              messages: [...(prev.messages || []), formattedMessage],
+            };
+          }
+          return prev;
+        });
 
-      // Update the selected chat's messages
-      const updatedChat = {
-        ...selectedChat,
-        messages: [...selectedChat.messages, newMessage],
-        lastMessage: message,
-        time: "now",
-      };
+        // Cập nhật lastMessage trong danh sách chat
+        setRecentChats((prev) =>
+          prev.map((chat) =>
+            chat._id === message.from
+              ? {
+                  ...chat,
+                  lastMessage: message.content,
+                  time: "Vừa xong",
+                  unread: chat.unread + 1,
+                }
+              : chat
+          )
+        );
+      });
+    }
+  }, [newMessages]);
 
-      setSelectedChat(updatedChat);
-      setMessage("");
+  const fetchChatList = async () => {
+    try {
+      setLoading(true);
+      const response = await getChatList();
+      if (response.data.success) {
+        const chats: ChatItem[] = response.data.users.map((user: UserInfo) => ({
+          ...user,
+          id: user._id,
+          name: user.fullName,
+          avatar_url: user.avatar_url,
+          lastMessage: "Nhấn để xem tin nhắn",
+          time: "Mới",
+          unread: 0,
+          isOnline: Math.random() > 0.5, // Random online status for demo
+        }));
+        setRecentChats(chats);
+      }
+    } catch (error) {
+      console.error("Error fetching chat list:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleChatSelect = (chat: any) => {
-    setSelectedChat(chat);
-    setSearchQuery("");
+  const fetchMessages = useCallback(
+    async (userId: string, chatData: ChatItem) => {
+      try {
+        setLoading(true);
+        const response = await getMessagesWithUser(userId);
+        if (response.data.success) {
+          console.log("Fetched messages:", response.data.messages);
+          const messages = response.data.messages.map((msg: Message) => ({
+            id: msg._id,
+            text: msg.content,
+            sender: msg.from === user?._id ? "me" : "other",
+            time: new Date(msg.createdAt).toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            type: "text",
+          }));
+
+          // Update selected chat with messages - only if this is still the selected chat
+          console.log("Fetched messages count:", messages.length);
+          console.log("Chat data:", chatData);
+
+          setSelectedChat((currentSelectedChat) => {
+            // Only update if this is still the selected chat
+            if (currentSelectedChat && currentSelectedChat._id === userId) {
+              const updatedChat = {
+                ...currentSelectedChat,
+                messages,
+              };
+              console.log("Updated chat with messages:", updatedChat);
+              return updatedChat;
+            }
+            return currentSelectedChat;
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching messages:", error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user?._id]
+  );
+
+  const filteredChats = useMemo(
+    () =>
+      recentChats.filter((chat) =>
+        chat.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    [recentChats, searchQuery]
+  );
+
+  const handleSendMessage = async () => {
+    if (message.trim() && selectedChat) {
+      try {
+        // Gửi tin nhắn qua socket
+        const success = sendSocketMessage(selectedChat._id, message.trim());
+
+        if (success) {
+          const newMessage = {
+            id: Date.now(),
+            text: message,
+            sender: "me" as const,
+            time: new Date().toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          };
+
+          // Cập nhật tin nhắn ngay lập tức trong UI
+          const updatedMessages = selectedChat.messages
+            ? [...selectedChat.messages, newMessage]
+            : [newMessage];
+          const updatedChat = {
+            ...selectedChat,
+            messages: updatedMessages,
+            lastMessage: message,
+            time: "Vừa xong",
+          };
+
+          setSelectedChat(updatedChat);
+
+          // Update the chat in recentChats list
+          setRecentChats((prev) =>
+            prev.map((chat) =>
+              chat._id === selectedChat._id
+                ? { ...chat, lastMessage: message, time: "Vừa xong" }
+                : chat
+            )
+          );
+
+          setMessage("");
+
+          // Auto scroll to bottom after sending message
+          setTimeout(() => {
+            scrollToBottom();
+          }, 100);
+        } else {
+          console.error("Failed to send message via socket");
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+      }
+    }
   };
 
-  const handleBackToList = () => {
+  const handleChatSelect = useCallback(
+    async (chat: ChatItem) => {
+      console.log("Chat selected:", chat);
+      setSearchQuery("");
+
+      // Reset unread count for this chat
+      setRecentChats((prev) =>
+        prev.map((c) => (c._id === chat._id ? { ...c, unread: 0 } : c))
+      );
+
+      // Set selected chat first without messages
+      setSelectedChat({
+        ...chat,
+        messages: [], // Initialize with empty array
+      });
+
+      // Then fetch messages for this chat
+      await fetchMessages(chat._id, chat);
+    },
+    [fetchMessages]
+  );
+
+  const handleBackToList = useCallback(() => {
     setSelectedChat(null);
-  };
+  }, []);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     setSelectedChat(null);
     setSearchQuery("");
-  };
+  }, []);
 
-  const totalUnread = recentChats.reduce(
-    (total, chat) => total + chat.unread,
-    0
+  const totalUnread = useMemo(
+    () => recentChats.reduce((total, chat) => total + chat.unread, 0),
+    [recentChats]
   );
+
+  // Auto scroll to bottom function
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  // Auto scroll when messages change
+  useEffect(() => {
+    if (selectedChat && selectedChat.messages) {
+      // Small delay to ensure DOM has updated
+      setTimeout(() => {
+        scrollToBottom();
+      }, 100);
+    }
+  }, [selectedChat?.messages, scrollToBottom]);
 
   return (
     <>
@@ -263,7 +332,15 @@ const FloatingChatButton: React.FC = () => {
               <>
                 {/* Header */}
                 <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-4 text-white flex items-center justify-between">
-                  <h3 className="font-bold text-lg font-poppins">Tin nhắn</h3>
+                  <div className="flex items-center space-x-2">
+                    <h3 className="font-bold text-lg font-poppins">Tin nhắn</h3>
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        isConnected ? "bg-green-400" : "bg-red-400"
+                      }`}
+                      title={isConnected ? "Đã kết nối" : "Mất kết nối"}
+                    />
+                  </div>
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={handleClose}
@@ -290,41 +367,55 @@ const FloatingChatButton: React.FC = () => {
 
                 {/* Chat List */}
                 <div className="flex-1 overflow-y-auto">
-                  {filteredChats.map((chat) => (
-                    <motion.div
-                      key={chat.id}
-                      onClick={() => handleChatSelect(chat)}
-                      whileHover={{
-                        backgroundColor: "rgba(147, 51, 234, 0.05)",
-                      }}
-                      className="flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50"
-                    >
-                      <div className="relative">
-                        <DefaultAvatar name={chat.name} size="md" />
-                        {chat.isOnline && (
-                          <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full" />
+                  {loading ? (
+                    <div className="flex justify-center items-center h-full">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+                    </div>
+                  ) : filteredChats.length > 0 ? (
+                    filteredChats.map((chat) => (
+                      <motion.div
+                        key={chat._id}
+                        onClick={() => handleChatSelect(chat)}
+                        whileHover={{
+                          backgroundColor: "rgba(147, 51, 234, 0.05)",
+                        }}
+                        className="flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50"
+                      >
+                        <div className="relative">
+                          <Avatar
+                            src={chat.avatar_url}
+                            name={chat.fullName}
+                            size="md"
+                          />
+                          {chat.isOnline && (
+                            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-semibold text-gray-900 dark:text-white text-sm truncate">
+                              {chat.fullName}
+                            </h4>
+                            <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+                              {chat.time}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                            {chat.lastMessage}
+                          </p>
+                        </div>
+                        {chat.unread > 0 && (
+                          <div className="w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold flex-shrink-0">
+                            {chat.unread > 9 ? "9+" : chat.unread}
+                          </div>
                         )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <h4 className="font-semibold text-gray-900 dark:text-white text-sm truncate">
-                            {chat.name}
-                          </h4>
-                          <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-                            {chat.time}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                          {chat.lastMessage}
-                        </p>
-                      </div>
-                      {chat.unread > 0 && (
-                        <div className="w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold flex-shrink-0">
-                          {chat.unread > 9 ? "9+" : chat.unread}
-                        </div>
-                      )}
-                    </motion.div>
-                  ))}
+                      </motion.div>
+                    ))
+                  ) : (
+                    <div className="flex justify-center items-center h-full text-gray-500 dark:text-gray-400">
+                      <p>Không có cuộc trò chuyện nào</p>
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
@@ -340,14 +431,18 @@ const FloatingChatButton: React.FC = () => {
                       <X className="w-4 h-4 rotate-45" />
                     </button>
                     <div className="relative">
-                      <DefaultAvatar name={selectedChat.name} size="sm" />
+                      <Avatar
+                        src={selectedChat.avatar_url}
+                        name={selectedChat.fullName}
+                        size="sm"
+                      />
                       {selectedChat.isOnline && (
                         <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-green-500 border border-white rounded-full" />
                       )}
                     </div>
                     <div>
                       <h3 className="font-semibold text-sm">
-                        {selectedChat.name}
+                        {selectedChat.fullName}
                       </h3>
                       <p className="text-xs text-white/80">
                         {selectedChat.isOnline ? "Active now" : "Active 2h ago"}
@@ -372,33 +467,46 @@ const FloatingChatButton: React.FC = () => {
 
                 {/* Messages */}
                 <div className="flex-1 p-3 space-y-2 overflow-y-auto">
-                  {selectedChat.messages.map((msg: any) => (
-                    <div
-                      key={msg.id}
-                      className={`flex ${
-                        msg.sender === "me" ? "justify-end" : "justify-start"
-                      }`}
-                    >
+                  {loading ? (
+                    <div className="flex justify-center items-center h-full">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+                    </div>
+                  ) : selectedChat.messages &&
+                    selectedChat.messages.length > 0 ? (
+                    selectedChat.messages.map((msg: any) => (
                       <div
-                        className={`max-w-xs px-3 py-2 rounded-2xl text-sm ${
-                          msg.sender === "me"
-                            ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                            : "bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white"
+                        key={msg.id}
+                        className={`flex ${
+                          msg.sender === "me" ? "justify-end" : "justify-start"
                         }`}
                       >
-                        <p>{msg.text}</p>
-                        <p
-                          className={`text-xs mt-1 ${
+                        <div
+                          className={`max-w-xs px-3 py-2 rounded-2xl text-sm ${
                             msg.sender === "me"
-                              ? "text-white/70"
-                              : "text-gray-500 dark:text-gray-400"
+                              ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+                              : "bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white"
                           }`}
                         >
-                          {msg.time}
-                        </p>
+                          <p>{msg.text}</p>
+                          <p
+                            className={`text-xs mt-1 ${
+                              msg.sender === "me"
+                                ? "text-white/70"
+                                : "text-gray-500 dark:text-gray-400"
+                            }`}
+                          >
+                            {msg.time}
+                          </p>
+                        </div>
                       </div>
+                    ))
+                  ) : (
+                    <div className="flex justify-center items-center h-full text-gray-500 dark:text-gray-400">
+                      <p>Chưa có tin nhắn nào</p>
                     </div>
-                  ))}
+                  )}
+                  {/* Scroll anchor */}
+                  <div ref={messagesEndRef} />
                 </div>
 
                 {/* Message Input */}

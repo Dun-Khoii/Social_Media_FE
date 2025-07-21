@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
 import {
   Edit3,
   MapPin,
@@ -11,8 +10,6 @@ import {
   Share2,
   Image,
   Video,
-  BarChart3,
-  Clock,
   Camera,
   Settings,
   Users,
@@ -24,396 +21,56 @@ import {
   LogOut,
   Eye,
   Play,
-  User,
   Crown,
   Shield,
-  Star,
-  ChevronRight,
-  Plus,
-  Grid3X3,
-  Briefcase,
-  Award,
-  Code,
-  Palette,
-  Zap,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
-import DefaultAvatar from "../components/DefaultAvatar";
 import FloatingChatButton from "../components/FloatingChatButton";
-import { useTheme } from "../contexts/ThemeContext";
+import {
+  Friendship,
+  getFriendsList,
+  getIncomingFriendRequests,
+  getAllPosts,
+  Post as PostType,
+  getPostById,
+  getUserPosts,
+  User,
+  getUserImages,
+  getUserVideos,
+  getUserMediaStats,
+  MediaItem,
+  MediaStatsResponse,
+} from "../api";
+import Avatar from "../components/Avatar";
+import { useAuth } from "../contexts/AuthContext";
+import Post from "../components/Post";
+import { useApp } from "../contexts/AppContext";
 
-const ProfilePage: React.FC = () => {
-  const { isDark } = useTheme();
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("posts");
-  const [showAllActivity, setShowAllActivity] = useState(false);
+const ProfilePage = () => {
+  const { setSelectedPost, setShowCommentPopup } = useApp();
 
-  const userInfo = {
-    name: "Dat Dev",
-    email: "datdev@pekoda.com",
-    username: "@datdev",
-    bio: "Hello, I am DAT DEV.",
-    location: "Hanoi, Vietnam",
-    website: "https://datdev.pekoda.com",
-    joinDate: "Joined in March 2023",
-    followers: 1984,
-    following: 1002,
-    posts: 156,
+  const handleCommentClick = (post: PostType) => {
+    setSelectedPost(post);
+    setShowCommentPopup(true);
   };
 
-  const userPosts = [
-    {
-      id: 1,
-      content:
-        "In some cases, you may see the name of a third-party app, indicating that the Tweet is from an app other than Twitter.",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=600",
-      time: "1 hour ago",
-      likes: 24,
-      comments: 8,
-      shares: 3,
-      verified: true,
-    },
-    {
-      id: 2,
-      content:
-        "Just completed a great UX/UI project! The design process was really insightful, and I learned a lot about user behavior patterns. 🎨✨",
-      time: "3 hours ago",
-      likes: 156,
-      comments: 23,
-      shares: 12,
-      verified: true,
-    },
-    {
-      id: 3,
-      content:
-        "Thoughts during coffee break: The best designs are invisible to the user - they just work seamlessly. That’s the magic of great UX! ☕",
-      time: "1 day ago",
-      likes: 89,
-      comments: 15,
-      shares: 7,
-      verified: true,
-    },
-  ];
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState("posts");
 
-  const userPhotos = [
-    {
-      id: 1,
-      url: "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "UX Design Wireframes",
-      likes: 245,
-      comments: 18,
-    },
-    {
-      id: 2,
-      url: "https://images.pexels.com/photos/1366957/pexels-photo-1366957.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "Color Palette Research",
-      likes: 189,
-      comments: 24,
-    },
-    {
-      id: 3,
-      url: "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "Team Workshop",
-      likes: 156,
-      comments: 32,
-    },
-    {
-      id: 4,
-      url: "https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "UI Components Library",
-      likes: 312,
-      comments: 45,
-    },
-    {
-      id: 5,
-      url: "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "Coffee & Code",
-      likes: 98,
-      comments: 12,
-    },
-    {
-      id: 6,
-      url: "https://images.pexels.com/photos/1183986/pexels-photo-1183986.jpeg?auto=compress&cs=tinysrgb&w=400",
-      title: "Mountain Adventure",
-      likes: 234,
-      comments: 28,
-    },
-  ];
+  // State for API data
+  const [friends, setFriends] = useState<User[]>([]);
+  const [friendRequests, setFriendRequests] = useState<any[]>([]);
+  const [userPosts, setUserPosts] = useState<PostType[]>([]);
+  const [userPhotos, setUserPhotos] = useState<MediaItem[]>([]);
+  const [userVideos, setUserVideos] = useState<MediaItem[]>([]);
+  const [mediaStats, setMediaStats] = useState<MediaStatsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const userVideos = [
-    {
-      id: 1,
-      title: "UX Design Process: From Research to Prototype",
-      thumbnail:
-        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=400",
-      duration: "12:45",
-      views: 2340,
-      likes: 156,
-      uploadTime: "2 days ago",
-    },
-    {
-      id: 2,
-      title: "Mobile App Design Trends 2025",
-      thumbnail:
-        "https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=400",
-      duration: "8:32",
-      views: 1890,
-      likes: 98,
-      uploadTime: "1 week ago",
-    },
-    {
-      id: 3,
-      title: "Color Theory in UI Design",
-      thumbnail:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=400",
-      duration: "15:20",
-      views: 3456,
-      likes: 234,
-      uploadTime: "3 days ago",
-    },
-  ];
-
-  const friends = [
-    {
-      id: 1,
-      name: "Amanda Johnson",
-      mutualFriends: 12,
-      isOnline: true,
-    },
-    {
-      id: 2,
-      name: "John Smith",
-      mutualFriends: 8,
-      isOnline: false,
-    },
-    {
-      id: 3,
-      name: "Rosaline Kumar",
-      mutualFriends: 15,
-      isOnline: true,
-    },
-    {
-      id: 4,
-      name: "David Wilson",
-      mutualFriends: 5,
-      isOnline: false,
-    },
-  ];
-
-  const invites = [
-    {
-      id: 1,
-      name: "Sarah Chen",
-      mutualFriends: 3,
-      time: "2 days ago",
-    },
-    {
-      id: 2,
-      name: "Mike Rodriguez",
-      mutualFriends: 7,
-      time: "1 week ago",
-    },
-    {
-      id: 3,
-      name: "Emily Davis",
-      mutualFriends: 2,
-      time: "3 days ago",
-    },
-  ];
-
-  const groups = [
-    {
-      id: 1,
-      name: "Pet Lovers Community",
-      members: 1250,
-      role: "Administrator",
-      isPrivate: false,
-    },
-    {
-      id: 2,
-      name: "Frontend Developers",
-      members: 890,
-      role: "Member",
-      isPrivate: true,
-    },
-    {
-      id: 3,
-      name: "Creative Thinking",
-      members: 456,
-      role: "Moderator",
-      isPrivate: false,
-    },
-  ];
-
-  // Suggested Friends Data
-  const suggestedFriends = [
-    {
-      id: 1,
-      name: "Alex Chen",
-      title: "Product Designer",
-      mutualFriends: 8,
-      avatar:
-        "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop",
-    },
-    {
-      id: 2,
-      name: "Maria Garcia",
-      title: "Frontend Developer",
-      mutualFriends: 5,
-      avatar:
-        "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop",
-    },
-    {
-      id: 3,
-      name: "James Wilson",
-      title: "Developer",
-      mutualFriends: 12,
-      avatar:
-        "https://images.pexels.com/photos/1043471/pexels-photo-1043471.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop",
-    },
-  ];
-
-  // Recent Photos & Videos Data
-  const recentMedia = [
-    {
-      id: 1,
-      type: "photo",
-      url: "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "Design System",
-    },
-    {
-      id: 2,
-      type: "video",
-      url: "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "UX Process",
-      duration: "5:30",
-    },
-    {
-      id: 3,
-      type: "photo",
-      url: "https://images.pexels.com/photos/1366957/pexels-photo-1366957.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "Color Study",
-    },
-    {
-      id: 4,
-      type: "photo",
-      url: "https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "UI Components",
-    },
-    {
-      id: 5,
-      type: "video",
-      url: "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "Workspace Tour",
-      duration: "3:15",
-    },
-    {
-      id: 6,
-      type: "photo",
-      url: "https://images.pexels.com/photos/1183986/pexels-photo-1183986.jpeg?auto=compress&cs=tinysrgb&w=200",
-      title: "Mountain Trip",
-    },
-  ];
-
-  // Joined Groups Data
-  const joinedGroups = [
-    {
-      id: 1,
-      name: "Developer Community",
-      members: 1250,
-      avatar:
-        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-      isActive: true,
-    },
-    {
-      id: 2,
-      name: "Frontend Developers VN",
-      members: 890,
-      avatar:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-      isActive: false,
-    },
-  ];
-
-  // Interest Tags Data
-  const interestTags = [
-    { name: "UI/UX", icon: Palette, color: "from-purple-500 to-pink-500" },
-    { name: "Design", icon: Star, color: "from-blue-500 to-cyan-500" },
-    { name: "Frontend", icon: Code, color: "from-green-500 to-emerald-500" },
-    { name: "React", icon: Zap, color: "from-orange-500 to-red-500" },
-    { name: "Figma", icon: Award, color: "from-indigo-500 to-purple-500" },
-    {
-      name: "Prototyping",
-      icon: Briefcase,
-      color: "from-teal-500 to-blue-500",
-    },
-  ];
-
-  // Mini Portfolio Data
-  const portfolioProjects = [
-    {
-      id: 1,
-      title: "E-commerce App",
-      category: "Mobile Design",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
-      status: "Completed",
-    },
-    {
-      id: 2,
-      title: "Dashboard UI",
-      category: "Web Design",
-      image:
-        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=300",
-      status: "In Progress",
-    },
-  ];
-
-  const recentActivity = [
-    {
-      id: 1,
-      user: "Vitaliy Atterskiy",
-      action: "has started following you",
-      time: "3 minutes ago",
-      amount: "$10.00",
-      type: "tip",
-    },
-    {
-      id: 2,
-      user: "Maksym Karafizi",
-      action: "purchased your video",
-      time: "6 hours ago",
-      amount: "$90.00",
-      type: "purchase",
-    },
-    {
-      id: 3,
-      user: "Evgeniy Alexandrov",
-      action: "sent you a tip",
-      time: "7 hours ago",
-      amount: "$30.00",
-      type: "tip",
-    },
-    {
-      id: 4,
-      user: "Rosaline Kumbirai",
-      action: "sent you a job request",
-      time: "1 day ago",
-      amount: "$20.00",
-      type: "request",
-    },
-    {
-      id: 5,
-      user: "John Smith",
-      action: "liked your post",
-      time: "2 days ago",
-      amount: "$5.00",
-      type: "tip",
-    },
-  ];
-
+  // Mock data for features not yet implemented in API
+  const suggestedFriends = [] as any[];
+  const joinedGroups = [] as any[];
+  const groups = [] as any[];
   const tabs = [
     { id: "posts", label: "Posts", icon: MessageCircle },
     { id: "photos", label: "Photos", icon: Image },
@@ -439,38 +96,43 @@ const ProfilePage: React.FC = () => {
       case "photos":
         return (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {userPhotos.map((photo) => (
-              <motion.div
-                key={photo.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="group cursor-pointer"
-              >
-                <div className="relative rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-200">
-                  <img
-                    src={photo.url}
-                    alt={photo.title}
-                    className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200"></div>
-                  <div className="p-3">
-                    <h4 className="font-medium text-gray-900 dark:text-white text-sm line-clamp-1 mb-2">
-                      {photo.title}
-                    </h4>
-                    <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-                      <span className="flex items-center space-x-1">
-                        <Heart className="w-3 h-3" />
-                        <span>{photo.likes}</span>
-                      </span>
-                      <span className="flex items-center space-x-1">
-                        <MessageCircle className="w-3 h-3" />
-                        <span>{photo.comments}</span>
-                      </span>
+            {loading ? (
+              <div className="col-span-full flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+              </div>
+            ) : userPhotos.length > 0 ? (
+              userPhotos.map((photo) => (
+                <motion.div
+                  key={photo._id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="group cursor-pointer"
+                >
+                  <div className="relative rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-200">
+                    <img
+                      src={photo.url}
+                      alt={`Photo from ${photo.post.user.fullName}`}
+                      className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200"></div>
+                    <div className="p-3">
+                      <h4 className="font-medium text-gray-900 dark:text-white text-sm line-clamp-1 mb-2">
+                        {photo.post.content || "Photo"}
+                      </h4>
+                      <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                        <span>
+                          {new Date(photo.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
+                </motion.div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-8 text-gray-500 dark:text-gray-400">
+                No photos yet
+              </div>
+            )}
           </div>
         );
 
@@ -479,15 +141,15 @@ const ProfilePage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {userVideos.map((video) => (
               <motion.div
-                key={video.id}
+                key={video._id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="group cursor-pointer"
               >
                 <div className="relative rounded-xl overflow-hidden mb-3">
                   <img
-                    src={video.thumbnail}
-                    alt={video.title}
+                    src={video.url}
+                    alt={video.post.content}
                     className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
                   />
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-200 flex items-center justify-center">
@@ -496,25 +158,25 @@ const ProfilePage: React.FC = () => {
                     </div>
                   </div>
                   <div className="absolute bottom-2 right-2 bg-black/80 text-white px-2 py-1 rounded text-xs font-medium">
-                    {video.duration}
+                    {/* {video.duration} */}
                   </div>
                 </div>
                 <div className="space-y-2">
                   <h4 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2 group-hover:text-purple-500 transition-colors">
-                    {video.title}
+                    {/* {video.title} */}
                   </h4>
                   <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
                     <div className="flex items-center space-x-3">
                       <span className="flex items-center space-x-1">
                         <Eye className="w-3 h-3" />
-                        <span>{video.views.toLocaleString()}</span>
+                        {/* <span>{video.views.toLocaleString()}</span> */}
                       </span>
                       <span className="flex items-center space-x-1">
                         <Heart className="w-3 h-3" />
-                        <span>{video.likes}</span>
+                        {/* <span>{video.likes}</span> */}
                       </span>
                     </div>
-                    <span>{video.uploadTime}</span>
+                    {/* <span>{video.uploadTime}</span> */}
                   </div>
                 </div>
               </motion.div>
@@ -525,71 +187,99 @@ const ProfilePage: React.FC = () => {
       case "friends":
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {friends.map((friend) => (
-              <div
-                key={friend.id}
-                className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="relative">
-                    <DefaultAvatar name={friend.name} size="md" />
-                    {friend.isOnline && (
-                      <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
-                    )}
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
-                      {friend.name}
-                    </h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {friend.mutualFriends} mutual friends
-                    </p>
-                  </div>
-                </div>
-                <div className="flex space-x-2">
-                  <button className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105">
-                    <Send className="w-4 h-4" />
-                  </button>
-                  <button className="p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors">
-                    <UserMinus className="w-4 h-4" />
-                  </button>
-                </div>
+            {loading ? (
+              <div className="col-span-full flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
               </div>
-            ))}
+            ) : friends.length > 0 ? (
+              friends.map((friend: User) => {
+                return (
+                  <div
+                    key={friend._id}
+                    className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="relative">
+                        <Avatar
+                          src={friend.avatar_url}
+                          name={friend.fullName}
+                          size="md"
+                        />
+                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                          {friend.fullName}
+                        </h4>
+                        {/* <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {friend.email}
+                        </p> */}
+                      </div>
+                    </div>
+                    <div className="flex space-x-2">
+                      <button className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105">
+                        <Send className="w-4 h-4" />
+                      </button>
+                      <button className="p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors">
+                        <UserMinus className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="col-span-full text-center py-8 text-gray-500 dark:text-gray-400">
+                No friends yet
+              </div>
+            )}
           </div>
         );
 
       case "invites":
         return (
           <div className="space-y-4">
-            {invites.map((invite) => (
-              <div
-                key={invite.id}
-                className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl"
-              >
-                <div className="flex items-center space-x-3">
-                  <DefaultAvatar name={invite.name} size="md" />
-                  <div>
-                    <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
-                      {invite.name}
-                    </h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {invite.mutualFriends} mutual friends • {invite.time}
-                    </p>
+            {loading ? (
+              <div className="flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+              </div>
+            ) : friendRequests.length > 0 ? (
+              friendRequests.map((invite) => (
+                <div
+                  key={invite.id}
+                  className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl"
+                >
+                  <div className="flex items-center space-x-3">
+                    <Avatar
+                      src={invite.requester?.avatar_url}
+                      name={invite.requester?.fullName || "User"}
+                      size="md"
+                    />
+                    <div>
+                      <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                        {invite.requester?.fullName || "Unknown User"}
+                      </h4>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(invite.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex space-x-2">
+                    <button className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-1">
+                      <Check className="w-4 h-4" />
+                      <span>Accept</span>
+                    </button>
+                    <button className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors flex items-center space-x-1">
+                      <X className="w-4 h-4" />
+                      <span>Decline</span>
+                    </button>
                   </div>
                 </div>
-                <div className="flex space-x-2">
-                  <button className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-1">
-                    <Check className="w-4 h-4" />
-                    <span>Accept</span>
-                  </button>
-                  <button className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors flex items-center space-x-1">
-                    <X className="w-4 h-4" />
-                    <span>Decline</span>
-                  </button>
-                </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                No friend requests
               </div>
-            ))}
+            )}
           </div>
         );
 
@@ -603,7 +293,8 @@ const ProfilePage: React.FC = () => {
               >
                 <div className="flex items-center space-x-3">
                   <div className="relative">
-                    <DefaultAvatar
+                    <Avatar
+                      src={group.cover_url}
                       name={group.name}
                       size="md"
                       className="rounded-xl"
@@ -653,75 +344,98 @@ const ProfilePage: React.FC = () => {
       default:
         return (
           <div className="space-y-6">
-            {userPosts.map((post) => (
-              <div
-                key={post.id}
-                className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700"
-              >
-                {/* Post Header */}
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center space-x-3">
-                    <DefaultAvatar name="Dat Dev" size="md" />
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <h3 className="font-semibold text-gray-900 dark:text-white">
-                          Dat Dev
-                        </h3>
-                        {post.verified && (
-                          <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                            <span className="text-white text-xs">✓</span>
-                          </div>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {post.time}
-                      </p>
-                    </div>
-                  </div>
-                  <button className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                </div>
-
-                {/* Post Content */}
-                <p className="text-gray-900 dark:text-white mb-4 leading-relaxed">
-                  {post.content}
-                </p>
-
-                {/* Post Image */}
-                {post.image && (
-                  <div className="mb-4 rounded-xl overflow-hidden">
-                    <img
-                      src={post.image}
-                      alt="Post content"
-                      className="w-full h-64 object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
-                    />
-                  </div>
-                )}
-
-                {/* Post Actions */}
-                <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700">
-                  <div className="flex items-center space-x-6">
-                    <button className="flex items-center space-x-2 text-gray-800 dark:text-gray-400 hover:text-red-500 transition-all duration-200 hover:scale-105">
-                      <Heart className="w-5 h-5" />
-                      <span className="font-medium">{post.likes}</span>
-                    </button>
-                    <button className="flex items-center space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-200 hover:scale-105">
-                      <MessageCircle className="w-5 h-5" />
-                      <span className="font-medium">{post.comments}</span>
-                    </button>
-                    <button className="flex items-center space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-200 hover:scale-105">
-                      <Share2 className="w-5 h-5" />
-                      <span className="font-medium">{post.shares}</span>
-                    </button>
-                  </div>
-                </div>
+            {loading ? (
+              <div className="flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
               </div>
-            ))}
+            ) : userPosts.length > 0 ? (
+              userPosts.map((post: PostType) => (
+                <Post
+                  key={post._id}
+                  post={post}
+                  onCommentClick={() => {
+                    handleCommentClick(post);
+                  }}
+                />
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                No posts yet
+              </div>
+            )}
           </div>
         );
     }
   };
+
+  const userInfo = {
+    name: user?.fullName || "User Name",
+    email: user?.email || "email@example.com",
+    username: user?.email?.split("@")[0] || "username",
+    bio: "Software Developer passionate about creating amazing user experiences",
+    location: "San Francisco, CA",
+    website: "https://example.com",
+    joinDate: "Joined December 2020",
+    posts: userPosts.length,
+    followers: 1250, // TODO: Implement followers API
+    following: 890, // TODO: Implement following API
+  };
+
+  // Fetch data from APIs
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+
+        if (!user?._id) return;
+
+        // Fetch friends list
+        const friendsResponse = await getFriendsList();
+        if (friendsResponse.status === 200) {
+          setFriends(friendsResponse.data);
+        }
+
+        // Fetch friend requests
+        const requestsResponse = await getIncomingFriendRequests();
+        if (requestsResponse.status === 200) {
+          setFriendRequests(requestsResponse.data);
+        }
+
+        // Fetch user posts
+        const postsResponse = await getUserPosts();
+        if (postsResponse.status === 200) {
+          setUserPosts(postsResponse.data);
+        }
+
+        // Fetch user images
+        const imagesResponse = await getUserImages(user._id);
+        console.log("Images Response:", imagesResponse);
+        if (imagesResponse.data.success) {
+          setUserPhotos(imagesResponse.data.data);
+        }
+
+        // Fetch user videos
+        const videosResponse = await getUserVideos(user._id);
+        if (videosResponse.data.success) {
+          setUserVideos(videosResponse.data.data);
+        }
+
+        // Fetch media stats for sidebar
+        const statsResponse = await getUserMediaStats(user._id);
+        if (statsResponse.data.success) {
+          setMediaStats(statsResponse.data.data);
+        }
+      } catch (error) {
+        console.error("Error fetching profile data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchData();
+    }
+  }, [user]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
@@ -758,8 +472,9 @@ const ProfilePage: React.FC = () => {
                 <div className="flex justify-center -mt-12 sm:-mt-16 mb-4">
                   <div className="relative">
                     <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800">
-                      <DefaultAvatar
-                        name={userInfo.name}
+                      <Avatar
+                        src={user?.avatar_url}
+                        name={user?.fullName}
                         size="xl"
                         className="w-full h-full rounded-xl"
                       />
@@ -889,7 +604,7 @@ const ProfilePage: React.FC = () => {
         {/* Right Sidebar - Enhanced with new content */}
         <div className="w-full lg:w-80 order-2 space-y-6">
           {/* Recent Photos & Videos */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          {/* <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Recent Photos & Videos
@@ -926,7 +641,7 @@ const ProfilePage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </div> */}
           {/* Suggested Friends */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">

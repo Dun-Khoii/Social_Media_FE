@@ -13,7 +13,6 @@ import {
   Calendar
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import DefaultAvatar from '../components/DefaultAvatar';
 import { useTheme } from '../contexts/ThemeContext';
 
 const EntertainmentPage: React.FC = () => {
@@ -167,7 +166,7 @@ const EntertainmentPage: React.FC = () => {
                 {/* Content */}
                 <div className="p-4">
                   <div className="flex items-start space-x-3 mb-3">
-                    <DefaultAvatar name={item.creator} size="sm" />
+                    {/* <DefaultAvatar name={item.creator} size="sm" /> */}
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2 group-hover:text-purple-500 transition-colors">
                         {item.title}

@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Header from '../components/Header';
-import DefaultAvatar from '../components/DefaultAvatar';
 import { useTheme } from '../contexts/ThemeContext';
 
 const AdsPage: React.FC = () => {

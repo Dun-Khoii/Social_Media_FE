@@ -1,0 +1,87 @@
+import api from "./axios";
+
+export interface CreateGroupPostData {
+  group_id: string;
+  content: string;
+  media?: File[];
+}
+
+export interface UpdateGroupPostData {
+  content?: string;
+}
+
+export interface GroupPostReactionData {
+  postgr_id: string;
+  reaction_type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
+}
+
+export interface ShareGroupPostData {
+  postgr_id: string;
+  content?: string;
+}
+
+// Group Post CRUD operations
+export async function createGroupPost(data: CreateGroupPostData) {
+  const formData = new FormData();
+  formData.append("group_id", data.group_id);
+  formData.append("content", data.content);
+  if (data.media) {
+    data.media.forEach((file) => formData.append("media", file));
+  }
+  return api.post("/group-post", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function getAllPostsInGroup(groupId: string) {
+  return api.get(`/group-post/${groupId}`);
+}
+
+export async function getGroupPostById(groupId: string, postId: string) {
+  return api.get(`/group-post/${groupId}/${postId}`);
+}
+
+export async function updateGroupPost(
+  postId: string,
+  data: UpdateGroupPostData
+) {
+  return api.put(`/group-post/${postId}`, data);
+}
+
+export async function deleteGroupPost(postId: string) {
+  return api.delete(`/group-post/${postId}`);
+}
+
+export async function restoreGroupPost(postId: string) {
+  return api.patch(`/group-post/${postId}/restore`);
+}
+
+export async function shareGroupPostToWall(data: ShareGroupPostData) {
+  return api.post("/group-post/share", data);
+}
+
+// Group Post reactions
+export async function reactToGroupPost(data: GroupPostReactionData) {
+  return api.post("/group-post/reaction", data);
+}
+
+export async function removeGroupPostReaction(postgrId: string) {
+  return api.delete("/group-post/reaction", { data: { postgr_id: postgrId } });
+}
+
+export async function getGroupPostReactions(postgrId: string) {
+  return api.get(`/group-post/${postgrId}/reactions`);
+}
+
+export async function getUserReactionsForGroupPosts(postgrIds: string[]) {
+  return api.post("/group-post/reactions/user", { postgr_ids: postgrIds });
+}
+
+// Admin operations
+export async function getPendingPostsInGroup(groupId: string) {
+  return api.get(`/group-post/${groupId}/pending`);
+}
+
+export async function approveGroupPost(postId: string) {
+  return api.post(`/group-post/${postId}/approve`);
+}
