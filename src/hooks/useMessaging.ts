@@ -52,23 +52,19 @@ export function useMessaging() {
     };
   }, []);
 
-  const sendMessage = useCallback((to: string, content: string) => {
-    if (socketRef.current?.connected && user?._id) {
-      console.log("Sending message via socket:", {
-        from: user._id,
-        to,
-        content,
-      });
-      socketRef.current.emit("send-message", {
-        from: user._id,
-        to,
-        content,
-        media: [],
-      });
-      return true;
-    }
-    return false;
-  }, []);
+  const sendMessage = useCallback(
+    (payload: { to: string; content: string; media: File[] }) => {
+      if (socketRef.current?.connected && user?._id) {
+        socketRef.current.emit("send-message", {
+          from: user._id,
+          ...payload,
+        });
+        return true;
+      }
+      return false;
+    },
+    []
+  );
 
   const clearNewMessages = useCallback(() => {
     setNewMessages([]);

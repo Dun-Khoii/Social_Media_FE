@@ -28,3 +28,7 @@ export async function getChatList() {
 export async function getMessagesWithUser(userId: string) {
   return api.get(`/chat/messages/${userId}`);
 }
+
+export async function markMessagesAsRead(partnerId: string) {
+  return api.post(`/chat/mark-as-read/${partnerId}`);
+}
