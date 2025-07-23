@@ -49,12 +49,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [showSettingsPopup, setShowSettingsPopup] = useState(false);
   const [showCommentPopup, setShowCommentPopup] = useState(false);
   const [showPremiumPopup, setShowPremiumPopup] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
-  const [posts, setPosts] = useState<Post[]>([
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);  const [posts, setPosts] = useState<Post[]>([
     {
       id: 1,
       user: {
         name: 'George Lobko',
+        avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '2 giờ trước',
         isVerified: true
       },
@@ -74,6 +74,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: 2,
       user: {
         name: 'Vitaliy Boyko',
+        avatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '5 giờ trước',
         isVerified: false
       },
@@ -89,6 +90,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: 3,
       user: {
         name: 'Tech Solutions Co.',
+        avatar: 'https://images.pexels.com/photos/1043471/pexels-photo-1043471.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '6 giờ trước',
         isVerified: true
       },
@@ -103,9 +105,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isAd: true
     },
     {
+      id: 4,
+      user: {
+        name: 'Minh Nguyen',
+        avatar: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
+        time: '3 giờ trước',
+        isVerified: false
+      },
+      content: "Chào buổi sáng mọi người! Hôm nay là một ngày đẹp trời để bắt đầu những dự án mới. Ai cũng đang làm gì thú vị vậy? 🌅",
+      images: [],
+      reactions: ['👍', '☀️'],
+      likes: 234,
+      comments: 15,
+      shares: 3,
+      isAd: false
+    },
+    {
       id: 5,
       user: {
         name: 'Linh Tran',
+        avatar: 'https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '6 giờ trước',
         isVerified: false
       },
@@ -123,6 +142,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: 6,
       user: {
         name: 'Duc Pham',
+        avatar: 'https://images.pexels.com/photos/1043471/pexels-photo-1043471.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '8 giờ trước',
         isVerified: false
       },
@@ -138,6 +158,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: 7,
       user: {
         name: 'Mai Hoang',
+        avatar: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=150&h=150&fit=crop',
         time: '12 giờ trước',
         isVerified: false
       },

@@ -54,9 +54,6 @@ const ProfilePage: React.FC = () => {
     email: "datdev@pekoda.com",
     username: "@datdev",
     bio: "Hello, I am DAT DEV.",
-    location: "Hanoi, Vietnam",
-    website: "https://datdev.pekoda.com",
-    joinDate: "Joined in March 2023",
     followers: 1984,
     following: 1002,
     posts: 156,
@@ -796,25 +793,16 @@ const ProfilePage: React.FC = () => {
                   </div>
 
                   {/* Location and Website */}
-                  <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">
+                  {/* <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">
                     <div className="flex items-center space-x-1">
                       <MapPin className="w-3 h-3 sm:w-4 sm:h-4" />
                       <span>{userInfo.location}</span>
                     </div>
                     <div className="flex items-center space-x-1">
-                      <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4" />
-                      <a
-                        href={userInfo.website}
-                        className="text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none"
-                      >
-                        {userInfo.website}
-                      </a>
-                    </div>
-                    <div className="flex items-center space-x-1">
                       <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
                       <span>{userInfo.joinDate}</span>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
 
                 {/* Stats */}
@@ -894,9 +882,9 @@ const ProfilePage: React.FC = () => {
               <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Recent Photos & Videos
               </h3>
-              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium flex items-center space-x-1">
+              {/* <button className="text-purple-500 hover:text-purple-600 text-sm font-medium flex items-center space-x-1">
                 <span>View All</span>
-              </button>
+              </button> */}
             </div>
             <div className="grid grid-cols-3 gap-2">
               {recentMedia.slice(0, 6).map((media) => (
@@ -933,9 +921,9 @@ const ProfilePage: React.FC = () => {
               <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Friend Suggestions
               </h3>
-              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
+              {/* <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
                 View All
-              </button>
+              </button> */}
             </div>
             <div className="space-y-3">
               {suggestedFriends.map((friend) => (

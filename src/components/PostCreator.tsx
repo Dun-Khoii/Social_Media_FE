@@ -86,7 +86,7 @@ const PostCreator: React.FC = () => {
                 boxShadow: "0 10px 25px rgba(147, 51, 234, 0.4)",
               }}
               whileTap={{ scale: 0.95 }}
-              className="bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white px-4 sm:px-6 py-2 rounded-xl font-medium transition-all duration-300 flex items-center justify-center space-x-2 text-sm sm:text-base w-full sm:w-auto shadow-lg hover:shadow-purple-500/25"
+              className="bg-gradient-to-r from-[#e05a57] to-[#c078af] text-white px-4 sm:px-6 py-2 rounded-xl font-medium transition-all duration-300 flex items-center justify-center space-x-2 text-sm sm:text-base w-full sm:w-auto shadow-lg hover:shadow-purple-500/25"
             >
               <Send className="w-4 h-4" />
               <span>Post</span>

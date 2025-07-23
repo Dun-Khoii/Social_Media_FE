@@ -23,6 +23,10 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import ForgotPasswordPage from "./page/forgotPasswordPage";
+// import GroupManagementPage from "./page/GroupManagementPage";
+import SearchResultsPage from "./page/SearchResultsPage";
+import OtherUserProfilePage from "./components/OtherUserProfilePage";
+import SharePopup from "./components/SharePopup";
 
 function AppContent() {
   const {
@@ -38,6 +42,7 @@ function AppContent() {
     showPremiumPopup,
     setShowPremiumPopup,
     selectedPost,
+
     posts,
     addPost,
   } = useApp();
@@ -90,20 +95,53 @@ function AppContent() {
               )
             }
           />
-         <Route path="/changepassword" element={<ChangePasswordPage />} />
-          {/* <Route 
-            path="/premium" 
-            element={isAuthenticated ? <PremiumPage /> : <Navigate to="/auth" replace />} 
-          /> */}
+          <Route path="/changepassword" element={<ChangePasswordPage />} />
           <Route
             path="/ads"
             element={
               isAuthenticated ? <AdsPage /> : <Navigate to="/auth" replace />
             }
           />
-                  <Route 
-            path="/forgot-password" 
-            element={!isAuthenticated ? <ForgotPasswordPage /> : <Navigate to="/home" replace />} 
+          <Route
+            path="/forgot-password"
+            element={
+              !isAuthenticated ? (
+                <ForgotPasswordPage />
+              ) : (
+                <Navigate to="/home" replace />
+              )
+            }
+          />
+          {/* <Route
+            path="/groups"
+            element={
+              isAuthenticated ? (
+                <GroupManagementPage />
+              ) : (
+                <Navigate to="/auth" replace />
+              )
+            }
+          /> */}
+          <Route path="/search" element={<SearchResultsPage />} />
+          <Route
+            path="/user/:userId"
+            element={
+              isAuthenticated ? (
+                <OtherUserProfilePage />
+              ) : (
+                <Navigate to="/auth" replace />
+              )
+            }
+          />
+          <Route
+            path="/user/:userId"
+            element={
+              isAuthenticated ? (
+                <OtherUserProfilePage />
+              ) : (
+                <Navigate to="/auth" replace />
+              )
+            }
           />
           <Route
             path="/"
