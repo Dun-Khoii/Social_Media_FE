@@ -3,7 +3,7 @@ import api from "./axios";
 export interface CreateCommentData {
   post_id: string;
   content: string;
-  parent_id?: string;
+  parent_comment_id?: string;
   media?: File[];
 }
 
@@ -13,7 +13,7 @@ export interface UpdateCommentData {
 
 export interface CommentReactionData {
   comment_id: string;
-  reaction_type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
+  type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
 }
 
 // Comment CRUD operations
@@ -21,7 +21,8 @@ export async function createComment(data: CreateCommentData) {
   const formData = new FormData();
   formData.append("post_id", data.post_id);
   formData.append("content", data.content);
-  if (data.parent_id) formData.append("parent_id", data.parent_id);
+  if (data.parent_comment_id)
+    formData.append("parent_comment_id", data.parent_comment_id);
   if (data.media) {
     data.media.forEach((file) => formData.append("media", file));
   }

@@ -16,6 +16,7 @@ import { useState } from "react";
 const reactions = [
   {
     label: "Like",
+    type: "like",
     icon: (
       <FontAwesomeIcon
         icon={faThumbsUpSolid}
@@ -25,24 +26,28 @@ const reactions = [
   },
   {
     label: "Love",
+    type: "love",
     icon: (
       <FontAwesomeIcon icon={faHeartSolid} className="w-5 h-5 text-red-500" />
     ),
   },
   {
     label: "Haha",
+    type: "haha",
     icon: (
       <FontAwesomeIcon icon={faLaugh} className="w-5 h-5 text-yellow-400" />
     ),
   },
   {
     label: "Wow",
+    type: "wow",
     icon: (
       <FontAwesomeIcon icon={faSurprise} className="w-5 h-5 text-purple-400" />
     ),
   },
   {
     label: "Angry",
+    type: "angry",
     icon: <FontAwesomeIcon icon={faAngry} className="w-5 h-5 text-red-700" />,
   },
 ];
@@ -63,7 +68,7 @@ export function ReactionButton({
   const isLiked = !!reaction;
 
   const handleMainClick = () => {
-    onChange(isLiked ? null : "Like");
+    onChange(isLiked ? null : "like");
   };
 
   const handleReactionClick = (r: string) => {
@@ -76,7 +81,7 @@ export function ReactionButton({
   };
 
   const getIcon = (r: string | null) => {
-    const found = reactions.find((i) => i.label === r);
+    const found = reactions.find((i) => i.type === r);
     return (
       found?.icon || (
         <FontAwesomeIcon
@@ -84,6 +89,12 @@ export function ReactionButton({
           className="w-5 h-5 text-gray-500"
         />
       )
+    );
+  };
+  const getLabel = (r: string | null) => {
+    const found = reactions.find((i) => i.type === r);
+    return (
+      found?.label || "Like"
     );
   };
 
@@ -107,7 +118,7 @@ export function ReactionButton({
           {getIcon(reaction)}
         </motion.div>
         <span className="font-medium hidden sm:inline">
-          {reaction || "Like"}
+          {getLabel(reaction)}
         </span>
       </motion.button>
 
@@ -123,7 +134,7 @@ export function ReactionButton({
             {reactions.map((r) => (
               <button
                 key={r.label}
-                onClick={() => handleReactionClick(r.label)}
+                onClick={() => handleReactionClick(r.type)}
                 className="hover:scale-125 transition-transform duration-200"
                 title={r.label}
               >

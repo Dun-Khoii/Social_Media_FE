@@ -46,11 +46,11 @@ export interface PaginatedMediaResponse {
  * @param limit Số lượng items per page (default: 20)
  */
 export async function getUserImages(
-  userId: string, 
-  page: number = 1, 
+  userId: string,
+  page: number = 1,
   limit: number = 20
 ) {
-  return api.get<{ success: boolean; } & PaginatedMediaResponse>(
+  return api.get<{ success: boolean } & PaginatedMediaResponse>(
     `/media/user/${userId}/images?page=${page}&limit=${limit}`
   );
 }
@@ -62,11 +62,11 @@ export async function getUserImages(
  * @param limit Số lượng items per page (default: 20)
  */
 export async function getUserVideos(
-  userId: string, 
-  page: number = 1, 
+  userId: string,
+  page: number = 1,
   limit: number = 20
 ) {
-  return api.get<{ success: boolean; } & PaginatedMediaResponse>(
+  return api.get<{ success: boolean } & PaginatedMediaResponse>(
     `/media/user/${userId}/videos?page=${page}&limit=${limit}`
   );
 }
@@ -78,11 +78,11 @@ export async function getUserVideos(
  * @param limit Số lượng items per page (default: 20)
  */
 export async function getUserAllMedia(
-  userId: string, 
-  page: number = 1, 
+  userId: string,
+  page: number = 1,
   limit: number = 20
 ) {
-  return api.get<{ success: boolean; } & PaginatedMediaResponse>(
+  return api.get<{ success: boolean } & PaginatedMediaResponse>(
     `/media/user/${userId}/all?page=${page}&limit=${limit}`
   );
 }
@@ -92,8 +92,8 @@ export async function getUserAllMedia(
  * @param userId ID của user
  */
 export async function getUserMediaStats(userId: string) {
-  return api.get<{ 
-    success: boolean; 
+  return api.get<{
+    success: boolean;
     data: MediaStatsResponse;
   }>(`/media/user/${userId}/stats`);
 }
