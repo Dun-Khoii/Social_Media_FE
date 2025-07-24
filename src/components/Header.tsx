@@ -61,7 +61,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     navigate("/auth");
   };
 
-  const handleKeyDown = (e : any) => {
+  const handleKeyDown = (e: any) => {
     if (e.key === "Enter") {
       if (searchQuery.trim() !== "") {
         navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
@@ -115,7 +115,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
           <div className="flex-1 max-w-xl mx-4 sm:mx-8">
             <form className="relative">
               <motion.div className="relative" whileFocus={{ scale: 1.02 }}>
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-black dark:text-white" />
                 <input
                   type="text"
                   value={searchQuery}

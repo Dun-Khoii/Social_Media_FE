@@ -35,8 +35,7 @@ const SearchResultsPage: React.FC = () => {
         author: "Sarah Chen",
         content:
           "Just finished a comprehensive user research study for a fintech app. The insights about user behavior patterns were fascinating!",
-        image:
-          "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=600",
+        image: "./asset/image.png",
         time: "2 hours ago",
         likes: 45,
         comments: 12,
@@ -204,11 +203,26 @@ const SearchResultsPage: React.FC = () => {
 
           {/* Post Image */}
           {post.image && (
-            <div className="mb-4 rounded-xl overflow-hidden">
+            <div className="grid grid-cols-2 gap-4 p-4 mb-4 rounded-xl overflow-hidden">
               <img
                 src={post.image}
                 alt="Post content"
-                className="w-full h-64 object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
+                className="w-auto h-auto object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
+              />
+              <img
+                src={post.image}
+                alt="Post content"
+                className="w-auto h-auto object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
+              />
+              <img
+                src={post.image}
+                alt="Post content"
+                className="w-auto h-auto object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
+              />
+              <img
+                src={post.image}
+                alt="Post content"
+                className="w-auto h-auto object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
               />
             </div>
           )}
@@ -370,7 +384,7 @@ const SearchResultsPage: React.FC = () => {
         return (
           <div className="space-y-8">
             <div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+              <h3 className="h-full text-lg font-bold text-gray-900 dark:text-white mb-4">
                 Posts
               </h3>
               {renderPosts()}

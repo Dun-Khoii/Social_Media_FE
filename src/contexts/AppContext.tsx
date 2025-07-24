@@ -33,6 +33,8 @@ interface AppContextType {
   showPremiumPopup: boolean;
   setShowPremiumPopup: (value: boolean) => void;
   selectedPost: Post | null;
+  showSharePopup: boolean;
+  setShowSharePopup: (value: boolean) => void;
   setSelectedPost: (post: Post | null) => void;
   posts: Post[];
   setPosts: (posts: Post[]) => void;
@@ -49,7 +51,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [showSettingsPopup, setShowSettingsPopup] = useState(false);
   const [showCommentPopup, setShowCommentPopup] = useState(false);
   const [showPremiumPopup, setShowPremiumPopup] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);  const [posts, setPosts] = useState<Post[]>([
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [showSharePopup, setShowSharePopup] = useState(false);
+  const [posts, setPosts] = useState<Post[]>([
     {
       id: 1,
       user: {
@@ -199,6 +203,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       showPremiumPopup,
       setShowPremiumPopup,
       selectedPost,
+      showSharePopup,
+      setShowSharePopup,
       setSelectedPost,
       posts,
       setPosts,

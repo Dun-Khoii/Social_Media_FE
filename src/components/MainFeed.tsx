@@ -5,11 +5,12 @@ import Stories from "./Stories";
 import { useApp } from "../contexts/AppContext";
 
 const MainFeed: React.FC = () => {
-  const { posts, setSelectedPost, setShowCommentPopup } = useApp();
+  const { posts, setSelectedPost, setShowCommentPopup, setShowSharePopup } = useApp();
 
   const handleCommentClick = (post: any) => {
     setSelectedPost(post);
     setShowCommentPopup(true);
+    
   };
 
   return (
@@ -31,6 +32,11 @@ const MainFeed: React.FC = () => {
             key={post.id}
             post={post}
             onCommentClick={() => handleCommentClick(post)}
+            onShareClick={() => {
+              setSelectedPost(post);
+              // Assuming there's a function to show the share popup
+              setShowSharePopup(true);
+            }}
           />
         ))}
       </div>

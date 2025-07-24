@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import DefaultAvatar from "./DefaultAvatar";
+import { Navigate } from "react-router-dom";
 
 interface PostProps {
   post: {
@@ -29,14 +30,19 @@ interface PostProps {
     isAd?: boolean;
   };
   onCommentClick?: () => void;
+  onShareClick?: () => void;
 }
 
-const Post: React.FC<PostProps> = ({ post, onCommentClick }) => {
+const Post: React.FC<PostProps> = ({ post, onCommentClick, onShareClick }) => {
   const [liked, setLiked] = useState(false);
-  const [showReactions, setShowReactions] = useState(false);
+  const [showReactions, setShowSharePopup] = useState(false);
 
   const handleLike = () => {
     setLiked(!liked);
+  };
+  const handleShare = () => {
+ 
+    setShowSharePopup(true);
   };
 
   return (
@@ -180,7 +186,7 @@ const Post: React.FC<PostProps> = ({ post, onCommentClick }) => {
           </div>
           <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
             <span>{post.comments} Comments</span>
-            <span>{post.shares} Shares</span>
+            <span>Shares</span>
           </div>
         </div>
       )}
@@ -222,6 +228,7 @@ const Post: React.FC<PostProps> = ({ post, onCommentClick }) => {
           </motion.button>
 
           <motion.button
+            onClick={onShareClick}
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.9 }}
             className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
@@ -259,7 +266,7 @@ const Post: React.FC<PostProps> = ({ post, onCommentClick }) => {
                 boxShadow: "0 10px 25px rgba(147, 51, 234, 0.4)",
               }}
               whileTap={{ scale: 0.95 }}
-              className="bg-gradient-to-r from-[#E02F75] to-[#FCCBF0] text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 w-full sm:w-auto shadow-lg"
+              className="bg-gradient-to-r from-[#E02F75] to-[#c078af] text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 w-full sm:w-auto shadow-lg"
             >
               Create Ad
             </motion.button>

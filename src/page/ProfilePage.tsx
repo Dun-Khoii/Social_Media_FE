@@ -721,12 +721,12 @@ const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300">
       {/* Header */}
       <Header />
 
       {/* Main Content with proper top spacing */}
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-12 pt-20 sm:pt-18">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-4 pt-20 sm:pt-18">
         {/* Main Content */}
         <div className="flex-1 order-1">
           <div className="space-y-6">

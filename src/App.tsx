@@ -23,7 +23,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import ForgotPasswordPage from "./page/forgotPasswordPage";
-// import GroupManagementPage from "./page/GroupManagementPage";
+import GroupManagementPage from "./page/GroupManagementPage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SharePopup from "./components/SharePopup";
@@ -42,7 +42,8 @@ function AppContent() {
     showPremiumPopup,
     setShowPremiumPopup,
     selectedPost,
-
+    showSharePopup,
+    setShowSharePopup,
     posts,
     addPost,
   } = useApp();
@@ -112,7 +113,7 @@ function AppContent() {
               )
             }
           />
-          {/* <Route
+          <Route
             path="/groups"
             element={
               isAuthenticated ? (
@@ -121,7 +122,7 @@ function AppContent() {
                 <Navigate to="/auth" replace />
               )
             }
-          /> */}
+          />
           <Route path="/search" element={<SearchResultsPage />} />
           <Route
             path="/user/:userId"
@@ -176,6 +177,11 @@ function AppContent() {
         <PremiumUpgradePopup
           isOpen={showPremiumPopup}
           onClose={() => setShowPremiumPopup(false)}
+        />
+        <SharePopup
+          isOpen={showSharePopup}
+          onClose={() => setShowSharePopup(false)}
+          post={selectedPost}
         />
       </Router>
     </div>
