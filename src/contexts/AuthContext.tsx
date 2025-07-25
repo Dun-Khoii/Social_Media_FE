@@ -28,8 +28,9 @@ export const AuthProvider = ({ children }) => {
         // Nếu chưa có access token → thử refresh từ cookie
         if (!token) {
           const res = await api.post("/refresh", {}, { withCredentials: true });
-          token = res.data.accessToken;
-          TokenService.setAccessToken(token);
+          const newToken = res.data.accessToken;
+
+          TokenService.setAccessToken(newToken);
         }
 
         // Dù là token cũ hay mới thì cũng gọi getMe()

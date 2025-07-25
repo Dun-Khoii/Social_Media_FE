@@ -4,6 +4,7 @@ import { io, Socket } from "socket.io-client";
 export function useSocket(token: string, roomId: string) {
   const socketRef = useRef<Socket | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
+  const [notification, setNotification] = useState<any[]>([]);
 
   useEffect(() => {
     if (!token) return;
@@ -45,6 +46,10 @@ export function useSocket(token: string, roomId: string) {
         ...prev,
         { type: "notification", content: data.message },
       ]);
+    });
+
+    socket.on("new-notification", (data) => {
+      setNotification((prev) => [...prev, data]);
     });
 
     return () => {

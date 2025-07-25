@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Heart,
   MessageCircle,
@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
 import Avatar from "./Avatar";
 import { ReactionButton } from "./Reactions";
+import { getUserReactionsForPosts, reactToPost } from "../api";
 
 interface PostProps {
   post: PostType;
@@ -17,14 +18,24 @@ interface PostProps {
 }
 
 const Post = ({ post, onCommentClick }: PostProps) => {
-  const [reaction, setReaction] = useState<string | null>(
-    post.reaction || null
-  );
+  const [reaction, setReaction] = useState<string>("");
 
+  useEffect(() => {
+    const getReaction = async () => {
+      const res = await getUserReactionsForPosts(post._id);
+      console.log("User reaction for post:", res.data);
+      setReaction(res.data.type);
+    };
+    getReaction();
+  }, [post]);
   const handleReactionChange = async (newReaction: string | null) => {
     setReaction(newReaction);
     // TODO: Gọi API cập nhật reaction ở đây
-    // await api.reactToPost(post.id, newReaction);
+    await reactToPost({
+      post_id: post._id,
+      type: newReaction,
+    });
+
   };
 
   // Helper function to format date

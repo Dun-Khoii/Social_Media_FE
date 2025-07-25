@@ -79,6 +79,6 @@ export async function getPostReactions(postId: string) {
   return api.get(`/post/reactions/${postId}`);
 }
 
-export async function getUserReactionsForPosts(postIds: string[]) {
+export async function getUserReactionsForPosts(postIds: string) {
   return api.post("/post/user-reactions", { post_ids: postIds });
 }

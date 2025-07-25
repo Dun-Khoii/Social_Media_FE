@@ -21,6 +21,7 @@ import Avatar from "./Avatar";
 import { logoutApi } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { TokenService } from "../api/tokenManager";
+import { useNotification } from "../hooks/useNotification";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -28,11 +29,21 @@ interface HeaderProps {
 
 const Header = ({ onMenuClick }: HeaderProps) => {
   const { isDark, toggleTheme } = useTheme();
-  const { notifications, setShowSettingsPopup } = useApp();
+  const { setShowSettingsPopup } = useApp();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
   const { user } = useAuth();
+
+  // Sử dụng useNotification hook để quản lý thông báo real-time
+  const {
+    newNotifications,
+    unreadCount,
+    markNotificationAsRead,
+    markAllAsRead,
+    isConnected,
+  } = useNotification();
+
   const handleLogout = async () => {
     await logoutApi();
     TokenService.clear();
@@ -148,17 +159,22 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
+                className={`relative p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm ${
+                  !isConnected ? "opacity-50" : ""
+                }`}
+                title={isConnected ? "Thông báo" : "Đang kết nối..."}
               >
                 <Bell className="w-4 h-4" />
-                {Array.isArray(notifications) &&
-                  notifications.some((n) => !n.is_read) && (
-                    <motion.span
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg"
-                    />
-                  )}
+                {/* Hiển thị số lượng unread nếu > 0 */}
+                {unreadCount > 0 && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -top-1 -right-1 min-w-5 h-5 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center px-1 shadow-lg"
+                  >
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </motion.span>
+                )}
               </motion.button>
 
               {/* Notifications Dropdown */}
@@ -175,51 +191,91 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     }}
                   >
                     <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
-                      <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
-                        Notification
-                      </h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
+                          Notifications
+                          {isConnected && (
+                            <span className="ml-2 text-xs text-green-500">
+                              ●
+                            </span>
+                          )}
+                        </h3>
+                        {unreadCount > 0 && (
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={markAllAsRead}
+                            className="text-xs text-purple-500 hover:text-purple-600 font-medium"
+                          >
+                            Mark all as read
+                          </motion.button>
+                        )}
+                      </div>
                     </div>
                     <div className="max-h-96 overflow-y-auto">
-                      {notifications.map((notification) => (
-                        <motion.div
-                          key={notification._id}
-                          whileHover={{
-                            backgroundColor: "rgba(147, 51, 234, 0.05)",
-                          }}
-                          className={`p-4 transition-colors ${
-                            !notification.is_read
-                              ? "bg-purple-50/50 dark:bg-purple-900/20"
-                              : ""
-                          }`}
-                        >
-                          <div className="flex items-start space-x-3">
-                            <Avatar name="User" size="sm" />
-                            <div className="flex-1">
-                              <p className="text-sm text-gray-900 dark:text-white">
-                                {notification.content}
-                              </p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                {notification.createdAt}
-                              </p>
-                            </div>
-                            {!notification.is_read && (
-                              <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
+                      {newNotifications.length === 0 ? (
+                        <div className="p-8 text-center">
+                          <p className="text-gray-500 dark:text-gray-400">
+                            Không có thông báo nào
+                          </p>
+                        </div>
+                      ) : (
+                        newNotifications.map((notification) => (
+                          <motion.div
+                            key={notification._id}
+                            whileHover={{
+                              backgroundColor: "rgba(147, 51, 234, 0.05)",
+                            }}
+                            className={`p-4 transition-colors cursor-pointer ${
+                              !notification.is_read
+                                ? "bg-purple-50/50 dark:bg-purple-900/20"
+                                : ""
+                            }`}
+                            onClick={() =>
+                              markNotificationAsRead(notification._id)
+                            }
+                          >
+                            <div className="flex items-start space-x-3">
+                              <Avatar
+                                src={notification.from_user?.avatar_url}
+                                name={
+                                  notification.from_user?.fullName || "System"
+                                }
+                                size="sm"
                               />
-                            )}
-                          </div>
-                        </motion.div>
-                      ))}
+                              <div className="flex-1">
+                                <p className="text-sm text-gray-900 dark:text-white">
+                                  {notification.content}
+                                </p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                  {new Date(
+                                    notification.createdAt
+                                  ).toLocaleString("vi-VN")}
+                                </p>
+                              </div>
+                              {!notification.is_read && (
+                                <motion.div
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
+                                />
+                              )}
+                            </div>
+                          </motion.div>
+                        ))
+                      )}
                     </div>
                     <div className="p-4 border-t border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/5 to-pink-500/5">
                       <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                          setShowNotifications(false);
+                          navigate("/notifications"); // Điều hướng đến trang thông báo
+                        }}
                         className="w-full text-center text-purple-500 hover:text-purple-600 text-sm font-medium transition-colors"
                       >
-                        View all notifications
+                        Xem tất cả thông báo
                       </motion.button>
                     </div>
                   </motion.div>
@@ -235,11 +291,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
               >
-                <Avatar
-                  src={user?.avatar_url}
-                  alt={user?.fullName}
-                  size="sm"
-                />
+                <Avatar src={user?.avatar_url} alt={user?.fullName} size="sm" />
                 <motion.div
                   animate={{ rotate: showNotifications ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
