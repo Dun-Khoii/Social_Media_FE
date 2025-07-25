@@ -15,7 +15,7 @@ import { getUserReactionsForPosts, reactToPost } from "../api";
 interface PostProps {
   post: PostType;
   onCommentClick?: () => void;
-  onShareClick?: () => void;
+  // onShareClick?: () => void;
 }
 
 const Post = ({ post, onCommentClick }: PostProps) => {
@@ -122,8 +122,8 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       </div>
 
       {/* Post Content */}
-      <div className="mb-4">
-        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
+      <div className="mb-4 relative overflow-hidden break-words">
+        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap overflow-hidden relative">
           {post.content}
         </p>
       </div>
@@ -262,7 +262,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             <span className="font-medium hidden sm:inline">Bình luận</span>
           </motion.button>
 
-          <motion.button
+          {/* <motion.button
             onClick={onShareClick}
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.9 }}
@@ -270,7 +270,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           >
             <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="font-medium hidden sm:inline">Chia sẻ</span>
-          </motion.button>
+          </motion.button> */}
         </div>
         <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
           <Eye className="w-3 h-3 sm:w-4 sm:h-4" />

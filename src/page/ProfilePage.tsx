@@ -127,16 +127,17 @@ const ProfilePage = () => {
                 className='group cursor-pointer'
               >
                 <div className='relative rounded-xl overflow-hidden mb-3'>
-                  <img
+                  <video
                     src={video.url}
                     alt={video.post.content}
                     className='w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200'
+                    controls
                   />
-                  <div className='absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-200 flex items-center justify-center'>
+                  {/* <div className='absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-200 flex items-center justify-center'>
                     <div className='w-12 h-12 bg-white/90 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-200'>
                       <Play className='w-6 h-6 text-gray-800 ml-1' />
                     </div>
-                  </div>
+                  </div> */}
                   <div className='absolute bottom-2 right-2 bg-black/80 text-white px-2 py-1 rounded text-xs font-medium'>
                     {/* {video.duration} */}
                   </div>
@@ -509,7 +510,7 @@ const ProfilePage = () => {
                       <Calendar className='w-3 h-3 sm:w-4 sm:h-4' />
                       <span>{userInfo.joinDate}</span>
                     </div>
-                  </div> */}
+                  </div>
                 </div>
 
                 {/* Stats */}
@@ -589,9 +590,9 @@ const ProfilePage = () => {
               <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Recent Photos & Videos
               </h3>
-              {/* <button className="text-purple-500 hover:text-purple-600 text-sm font-medium flex items-center space-x-1">
+              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium flex items-center space-x-1">
                 <span>View All</span>
-              </button> */}
+              </button>
             </div>
             <div className="grid grid-cols-3 gap-2">
               {recentMedia.slice(0, 6).map((media) => (
@@ -630,7 +631,7 @@ const ProfilePage = () => {
               </h3>
               <button className='text-purple-500 hover:text-purple-600 text-sm font-medium'>
                 View All
-              </button> */}
+              </button>
             </div>
             <div className='space-y-3'>
               {suggestions.map((friend) => (
