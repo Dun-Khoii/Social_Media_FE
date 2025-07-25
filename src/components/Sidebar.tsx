@@ -32,7 +32,6 @@ const Sidebar: React.FC = () => {
       label: 'Dashboard', 
       path: '/home',
       active: location.pathname === '/home', 
-      count: null 
     },
     // { 
     //   icon: MessageCircle, 
@@ -44,37 +43,32 @@ const Sidebar: React.FC = () => {
     { 
       icon: Users, 
       label: 'Groups', 
-      path: '/groups',
-      active: location.pathname.startsWith('/groups'), 
-      count: null 
+      path: '/group',
+      active: location.pathname.startsWith('/group'), 
     },
     { 
       icon: Tv, 
       label: 'Entertainment', 
       path: '/entertainment',
       active: location.pathname === '/entertainment', 
-      count: null 
     },
     { 
       icon: UserPlus, 
       label: 'Profile', 
       path: '/profile',
       active: location.pathname === '/profile', 
-      count: 3 
     },
     { 
       icon: BarChart3, 
       label: 'Ad Management', 
       path: '/ads',
       active: location.pathname === '/ads', 
-      count: null 
     },
     { 
       icon: Settings, 
       label: 'Settings', 
       action: () => setShowSettingsPopup(true),
       active: false, 
-      count: null 
     },
   ];
 
@@ -124,16 +118,6 @@ const Sidebar: React.FC = () => {
                     {item.label}
                   </motion.span>
                 </div>
-                {item.count && (
-                  <motion.span 
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    whileHover={{ scale: 1.1 }}
-                    className="bg-gradient-to-r from-[#FF5A57] to-[#E02F75] text-white text-xs rounded-full px-1.5 sm:px-2 py-0.5 sm:py-1 min-w-[18px] sm:min-w-[20px] text-center flex-shrink-0 shadow-lg"
-                  >
-                    {item.count}
-                  </motion.span>
-                )}
               </motion.button>
             ))}
           </nav>

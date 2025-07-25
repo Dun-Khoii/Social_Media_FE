@@ -1,0 +1,58 @@
+import api from "./axios";
+
+export interface SendFriendRequestData {
+  user_id: string;
+}
+
+export interface RespondFriendRequestData {
+  status: "accepted" | "rejected";
+}
+
+export interface FollowUserData {
+  user_id: string;
+}
+
+export interface UnfollowUserData {
+  user_id: string;
+}
+
+// Friend requests
+export async function sendFriendRequest(data: SendFriendRequestData) {
+  return api.post("/friend-request", data);
+}
+
+export async function respondFriendRequest(
+  friendshipId: string,
+  data: RespondFriendRequestData
+) {
+  return api.patch(`/friend-request/${friendshipId}`, data);
+}
+
+export async function getFriendsList() {
+  return api.get("/friends");
+}
+
+export async function getUnfriendedUsers() {
+  return await api.get("/unfriended-users");
+}
+
+export async function getIncomingFriendRequests() {
+  return api.get("/friend-requests/incoming");
+}
+
+// Follow/Unfollow
+export async function followUser(data: FollowUserData) {
+  return api.post("/follow", data);
+}
+
+export async function unfollowUser(data: UnfollowUserData) {
+  return api.delete("/unfollow", { data });
+}
+
+export async function getFollowers() {
+  return api.get("/followers");
+}
+
+export async function getFollowings() {
+  return api.get("/followings");
+}

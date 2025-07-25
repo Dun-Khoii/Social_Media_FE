@@ -1,0 +1,104 @@
+import api from "./axios";
+
+export interface CreateGroupData {
+  name: string;
+  description?: string;
+  privacy: "public" | "private";
+  media?: File[];
+}
+
+export interface UpdateGroupData {
+  name?: string;
+  description?: string;
+  privacy?: "public" | "private";
+  media?: File[];
+}
+
+export interface RequestJoinGroupData {
+  group_id: string;
+}
+
+export interface LeaveGroupData {
+  group_id: string;
+}
+
+export interface HandleJoinRequestData {
+  status: "accepted" | "rejected";
+}
+
+export interface ChangeMemberRoleData {
+  group_id: string;
+  user_id: string;
+  role: "admin" | "member";
+}
+
+// Group CRUD operations
+export async function createGroup(data: CreateGroupData) {
+  const formData = new FormData();
+  formData.append("name", data.name);
+  if (data.description) formData.append("description", data.description);
+  formData.append("privacy", data.privacy);
+  if (data.media) {
+    data.media.forEach((file) => formData.append("media", file));
+  }
+  return api.post("/group", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function getAllGroups() {
+  return api.get("/group/get-groups");
+}
+
+export async function getMyGroups() {
+  return api.get("/group/my-groups");
+}
+
+export async function getGroupDetail(groupId: string) {
+  return api.get(`/group/get-group/${groupId}`);
+}
+
+export async function updateGroup(groupId: string, data: UpdateGroupData) {
+  const formData = new FormData();
+  if (data.name) formData.append("name", data.name);
+  if (data.description) formData.append("description", data.description);
+  if (data.privacy) formData.append("privacy", data.privacy);
+  if (data.media) {
+    data.media.forEach((file) => formData.append("media", file));
+  }
+  return api.put(`/group/update/${groupId}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function deleteGroup(groupId: string) {
+  return api.delete(`/group/delete/${groupId}`);
+}
+
+// Group membership
+export async function requestJoinGroup(data: RequestJoinGroupData) {
+  return api.post("/group/request-join", data);
+}
+
+export async function leaveGroup(data: LeaveGroupData) {
+  return api.post("/group/leave", data);
+}
+
+export async function getGroupMembers(groupId: string) {
+  return api.get(`/group/members/${groupId}`);
+}
+
+export async function getPendingRequests(groupId: string) {
+  return api.get(`/group/pending-requests/${groupId}`);
+}
+
+export async function handleJoinRequest(
+  requestId: string,
+  data: HandleJoinRequestData
+) {
+  return api.post(`/group/handle-join-request/${requestId}`, data);
+}
+
+export async function changeMemberRole(data: ChangeMemberRoleData) {
+  return api.post("/group/change-role", data);
+}

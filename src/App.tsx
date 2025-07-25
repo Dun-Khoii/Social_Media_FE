@@ -1,188 +1,83 @@
-import React, { useState } from "react";
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import ProfilePage from "./page/ProfilePage";
 import GroupPage from "./page/GroupPage";
 import EntertainmentPage from "./page/EntertainmentPage";
-import PremiumPage from "./components/PremiumPage";
 import AdsPage from "./page/AdsPage";
 import PhotosPage from "./components/PhotosPage";
-import ChatManager from "./components/ChatManager";
-import PostPopup from "./components/PostPopup";
-import MessagingPopup from "./components/MessagingPopup";
-import SettingsPopup from "./components/SettingsPopup";
-import CommentPopup from "./components/CommentPopup";
-import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import ProtectedRoute from "./components/PrivateRoute";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
-import ForgotPasswordPage from "./page/forgotPasswordPage";
-import GroupManagementPage from "./page/GroupManagementPage";
-import SearchResultsPage from "./page/SearchResultsPage";
-import OtherUserProfilePage from "./components/OtherUserProfilePage";
-import SharePopup from "./components/SharePopup";
+import PrivateRoute from "./components/PrivateRoute";
+import { useAuth } from "./contexts/AuthContext";
+import PostPopup from "./components/PostPopup";
+import MessagingPopup from "./components/MessagingPopup";
+import CommentPopup from "./components/CommentPopup";
+import SettingsPopup from "./components/SettingsPopup";
+import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 
 function AppContent() {
-  const {
-    isAuthenticated,
-    showPostPopup,
-    setShowPostPopup,
-    showMessagingPopup,
-    setShowMessagingPopup,
-    showSettingsPopup,
-    setShowSettingsPopup,
-    showCommentPopup,
-    setShowCommentPopup,
-    showPremiumPopup,
-    setShowPremiumPopup,
-    selectedPost,
-    showSharePopup,
-    setShowSharePopup,
-    posts,
-    addPost,
-  } = useApp();
-
+  //gắn tạm logout
+  const { logout } = useAuth();
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
       <Router>
         <Routes>
+          <Route path="/login" element={<AuthPage />} />
           <Route
-            path="/auth"
+            path="/"
+            element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
+          />
+          <Route
+            path="/logout"
             element={
-              !isAuthenticated ? <AuthPage /> : <Navigate to="/home" replace />
+              <PrivateRoute>
+                <button
+                  onClick={() => {
+                    logout();
+                  }}
+                  className="bg-red-500 text-white px-4 py-2 rounded"
+                >
+                  Logout
+                </button>
+              </PrivateRoute>
             }
           />
           <Route
             path="/home"
-            element={
-              isAuthenticated ? <HomePage /> : <Navigate to="/auth" replace />
-            }
+            element={<ProtectedRoute>{<HomePage />}</ProtectedRoute>}
           />
           <Route
             path="/profile"
             element={
-              isAuthenticated ? (
+              <ProtectedRoute>
                 <ProfilePage />
-              ) : (
-                <Navigate to="/auth" replace />
-              )
+              </ProtectedRoute>
             }
           />
           <Route
             path="/profile/photos"
-            element={
-              isAuthenticated ? <PhotosPage /> : <Navigate to="/auth" replace />
-            }
+            element={<ProtectedRoute>{<PhotosPage />}</ProtectedRoute>}
           />
           <Route
-            path="/group/:groupId?"
-            element={
-              isAuthenticated ? <GroupPage /> : <Navigate to="/auth" replace />
-            }
+            path="/group/:groupId"
+            element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
           />
           <Route
             path="/entertainment"
-            element={
-              isAuthenticated ? (
-                <EntertainmentPage />
-              ) : (
-                <Navigate to="/auth" replace />
-              )
-            }
+            element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
           />
-          <Route path="/changepassword" element={<ChangePasswordPage />} />
+          <Route
+            path="/changepassword"
+            element={<ProtectedRoute>{<ChangePasswordPage />}</ProtectedRoute>}
+          />
           <Route
             path="/ads"
-            element={
-              isAuthenticated ? <AdsPage /> : <Navigate to="/auth" replace />
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              !isAuthenticated ? (
-                <ForgotPasswordPage />
-              ) : (
-                <Navigate to="/home" replace />
-              )
-            }
-          />
-          <Route
-            path="/groups"
-            element={
-              isAuthenticated ? (
-                <GroupManagementPage />
-              ) : (
-                <Navigate to="/auth" replace />
-              )
-            }
-          />
-          <Route path="/search" element={<SearchResultsPage />} />
-          <Route
-            path="/user/:userId"
-            element={
-              isAuthenticated ? (
-                <OtherUserProfilePage />
-              ) : (
-                <Navigate to="/auth" replace />
-              )
-            }
-          />
-          <Route
-            path="/user/:userId"
-            element={
-              isAuthenticated ? (
-                <OtherUserProfilePage />
-              ) : (
-                <Navigate to="/auth" replace />
-              )
-            }
-          />
-          <Route
-            path="/"
-            element={
-              <Navigate to={isAuthenticated ? "/home" : "/auth"} replace />
-            }
+            element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
           />
         </Routes>
-
-        {/* Global Components */}
-        {isAuthenticated && <ChatManager />}
-
-        {/* Popups */}
-        <PostPopup
-          isOpen={showPostPopup}
-          onClose={() => setShowPostPopup(false)}
-          onPost={addPost}
-        />
-        <MessagingPopup
-          isOpen={showMessagingPopup}
-          onClose={() => setShowMessagingPopup(false)}
-        />
-        <SettingsPopup
-          isOpen={showSettingsPopup}
-          onClose={() => setShowSettingsPopup(false)}
-        />
-        <CommentPopup
-          isOpen={showCommentPopup}
-          onClose={() => setShowCommentPopup(false)}
-          post={selectedPost}
-        />
-        <PremiumUpgradePopup
-          isOpen={showPremiumPopup}
-          onClose={() => setShowPremiumPopup(false)}
-        />
-        <SharePopup
-          isOpen={showSharePopup}
-          onClose={() => setShowSharePopup(false)}
-          post={selectedPost}
-        />
       </Router>
     </div>
   );
@@ -190,11 +85,11 @@ function AppContent() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <AppProvider>
+    <AppProvider>
+      <ThemeProvider>
         <AppContent />
-      </AppProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </AppProvider>
   );
 }
 

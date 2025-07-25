@@ -1,24 +1,24 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import LoginForm from "../components/LoginForm";
 import RegisterForm from "../components/RegisterForm";
 import PekodaLogo from "../components/PekodaLogo";
 import { Stars, Sparkles } from "lucide-react";
-import { useApp } from "../contexts/AppContext";
+import { useAuth } from "../contexts/AuthContext";
 
-const AuthPage: React.FC = () => {
+const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const navigate = useNavigate();
-  const { setIsAuthenticated, setCurrentUser } = useApp();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/");
+    }
+  }, [user, loading]);
 
   const toggleMode = () => {
     setIsLogin(!isLogin);
-  };
-
-  const handleAuthSuccess = (userData: any) => {
-    setIsAuthenticated(true);
-    setCurrentUser(userData);
-    navigate("/home");
   };
 
   return (
@@ -115,6 +115,7 @@ const AuthPage: React.FC = () => {
                     Pekoda
                   </h2>
                   <p className="text-gray-600 text-sm">
+                    {isLogin ? "Welcome back!" : "Join our community"}
                   </p>
                 </div>
 
@@ -127,12 +128,7 @@ const AuthPage: React.FC = () => {
                         : "opacity-0 translate-x-4 absolute inset-0 pointer-events-none"
                     }`}
                   >
-                    {isLogin && (
-                      <LoginForm
-                        onToggleMode={toggleMode}
-                        onSuccess={handleAuthSuccess}
-                      />
-                    )}
+                    {isLogin && <LoginForm onToggleMode={toggleMode} />}
                   </div>
 
                   <div
@@ -142,12 +138,7 @@ const AuthPage: React.FC = () => {
                         : "opacity-0 -translate-x-4 absolute inset-0 pointer-events-none"
                     }`}
                   >
-                    {!isLogin && (
-                      <RegisterForm
-                        onToggleMode={toggleMode}
-                        onSuccess={handleAuthSuccess}
-                      />
-                    )}
+                    {!isLogin && <RegisterForm onToggleMode={toggleMode} />}
                   </div>
                 </div>
               </div>

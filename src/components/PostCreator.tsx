@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Image, MapPin, Users, Send } from "lucide-react";
 import { motion } from "framer-motion";
-import DefaultAvatar from "./DefaultAvatar";
 import { useApp } from "../contexts/AppContext";
 
 const PostCreator: React.FC = () => {
