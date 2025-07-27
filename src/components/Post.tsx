@@ -10,7 +10,13 @@ import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
 import Avatar from "./Avatar";
 import { ReactionButton } from "./Reactions";
-import { getUserReactionsForPosts, reactToPost } from "../api";
+import {
+  countCommentsOfPost,
+  getPostReactions,
+  getUserReactionsForPosts,
+  reactToPost,
+} from "../api";
+import { formatDate } from "../utils/ConvertDate";
 
 interface PostProps {
   post: PostType;
@@ -19,65 +25,71 @@ interface PostProps {
 
 const Post = ({ post, onCommentClick }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
+  const [reactionData, setReactionData] = useState<{
+    reactions: any[];
+    counts: { _id: string; count: number }[];
+  }>({ reactions: [], counts: [] });
+  const [ countComments, setCountComments] = useState<number>(0);
 
   useEffect(() => {
     const getReaction = async () => {
       const res = await getUserReactionsForPosts(post._id);
-      console.log("User reaction for post:", res.data);
-      setReaction(res.data.type);
+      const reactionResponse = await getPostReactions(post._id);
+      const resCountComments = await countCommentsOfPost(post._id);
+      console.log("reaction ", reactionResponse.data);
+      setReaction(res.data.type || "");
+      setReactionData(reactionResponse.data || { reactions: [], counts: [] });
+      setCountComments(resCountComments.data || 0);
     };
     getReaction();
   }, [post]);
+
   const handleReactionChange = async (newReaction: string | null) => {
-    setReaction(newReaction);
+    setReaction(newReaction || "");
     // TODO: Gọi API cập nhật reaction ở đây
     await reactToPost({
       post_id: post._id,
-      type: newReaction,
+      reaction_type: newReaction as
+        | "like"
+        | "love"
+        | "haha"
+        | "wow"
+        | "sad"
+        | "angry",
     });
-
   };
 
-  // Helper function to format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+  // Calculate total reactions from counts array
+  const totalReactions = reactionData.counts.reduce(
+    (total, count) => total + count.count,
+    0
+  );
 
-    const diffInMinutes = Math.floor(diffMs / (1000 * 60));
-    const diffInHours = Math.floor(diffMs / (1000 * 60 * 60));
+  // Get reactions for display (first 3 actual reactions)
+  const reactionsDisplay = reactionData.reactions?.slice(0, 3) || [];
 
-    if (diffInMinutes < 1) return "Vừa xong";
-    if (diffInMinutes < 60) return `${diffInMinutes} phút trước`;
-    if (diffInHours < 24) return `${diffInHours} giờ trước`;
+  // For backward compatibility, use totalReactions as likesCount
+  const likesCount = totalReactions;
 
-    const yesterday = new Date();
-    yesterday.setDate(now.getDate() - 1);
-    if (
-      date.getDate() === yesterday.getDate() &&
-      date.getMonth() === yesterday.getMonth() &&
-      date.getFullYear() === yesterday.getFullYear()
-    ) {
-      return `Hôm qua lúc ${date.toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })}`;
+  // Function to get reaction icon
+  const getReactionIcon = (reactionType: string) => {
+    switch (reactionType) {
+      case "like":
+        return "👍";
+      case "love":
+        return "❤️";
+      case "haha":
+        return "😂";
+      case "wow":
+        return "😮";
+      case "sad":
+        return "😢";
+      case "angry":
+        return "😡";
+      default:
+        return "👍";
     }
-
-    // Hiển thị ngày + giờ đầy đủ
-    return date.toLocaleString("vi-VN", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
   };
-
-  // Count reactions
-  const likesCount =
-    post.reactions?.filter((r) => r.type === "like").length || 0;
-  const reactionsDisplay = post.reactions?.slice(0, 3) || [];
 
   return (
     <motion.div
@@ -191,31 +203,33 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           <div className="flex items-center space-x-2">
             {reactionsDisplay.length > 0 && (
               <div className="flex items-center -space-x-1">
-                {reactionsDisplay.map((reaction, index) => (
+                {reactionsDisplay.map((reactionItem, index) => (
                   <motion.span
-                    key={reaction.id}
+                    key={reactionItem._id}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ delay: index * 0.1 }}
                     whileHover={{ scale: 1.3, zIndex: 10 }}
-                    className="w-5 h-5 sm:w-6 sm:h-6 bg-red-500 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer"
+                    className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative`}
+                    title={`${reactionItem.user_id.fullName} reacted ${reactionItem.type}`}
                   >
-                    ❤️
+                    {getReactionIcon(reactionItem.type)}
                   </motion.span>
                 ))}
               </div>
             )}
             {likesCount > 0 && (
               <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                {likesCount.toLocaleString()}
+                {likesCount.toLocaleString()}{" "}
+                {likesCount === 1 ? "reaction" : "reactions"}
               </span>
             )}
           </div>
           <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-            {post.comments_count > 0 && (
-              <span>{post.comments_count} Bình luận</span>
+            {countComments > 0 && (
+              <span>{countComments} Comments</span>
             )}
-            {post.shares_count > 0 && <span>{post.shares_count} Chia sẻ</span>}
+            {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
           </div>
         </div>
       )}
@@ -223,28 +237,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       {/* Action Buttons */}
       <div className="flex items-center justify-between pt-3">
         <div className="flex items-center space-x-4 sm:space-x-6">
-          {/* <motion.button
-            onClick={handleLike}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9, rotate: liked ? 0 : -10 }}
-            className={`flex items-center space-x-1 sm:space-x-2 transition-all duration-300 text-sm ${
-              liked
-                ? "text-red-500"
-                : "text-gray-800 dark:text-gray-400 hover:text-red-500"
-            }`}
-          >
-            <motion.div
-              animate={liked ? { scale: [1, 1.3, 1] } : {}}
-              transition={{ duration: 0.3 }}
-            >
-              <Heart
-                className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                  liked ? "fill-current" : ""
-                }`}
-              />
-            </motion.div>
-            <span className="font-medium hidden sm:inline">Thích</span>
-          </motion.button> */}
           <ReactionButton reaction={reaction} onChange={handleReactionChange} />
 
           <motion.button
@@ -254,7 +246,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
           >
             <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="font-medium hidden sm:inline">Bình luận</span>
+            <span className="font-medium hidden sm:inline">Comment</span>
           </motion.button>
 
           <motion.button
@@ -263,7 +255,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
           >
             <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="font-medium hidden sm:inline">Chia sẻ</span>
+            <span className="font-medium hidden sm:inline">Share</span>
           </motion.button>
         </div>
         <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
