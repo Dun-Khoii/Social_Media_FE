@@ -5,7 +5,7 @@ export interface SendFriendRequestData {
 }
 
 export interface RespondFriendRequestData {
-  status: "accepted" | "rejected";
+  action: "accept" | "decline";
 }
 
 export interface FollowUserData {
@@ -20,7 +20,9 @@ export interface UnfollowUserData {
 export async function sendFriendRequest(data: SendFriendRequestData) {
   return api.post("/friend-request", data);
 }
-
+export async function withdrawFriendRequest(data: SendFriendRequestData) {
+  return api.delete("/friend-request/withdraw", { data });
+}
 export async function respondFriendRequest(
   friendshipId: string,
   data: RespondFriendRequestData

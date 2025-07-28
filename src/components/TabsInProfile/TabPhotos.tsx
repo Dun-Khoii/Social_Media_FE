@@ -1,7 +1,13 @@
-import { MediaItem } from "../api";
+import { MediaItem } from "../../api";
 import { motion } from "framer-motion";
 
-const TabPhotoInProfile = ({ loading, userPhotos }: { loading: boolean; userPhotos: MediaItem[] }) => {
+const TabPhotos = ({
+  loading,
+  userPhotos,
+}: {
+  loading: boolean;
+  userPhotos: MediaItem[];
+}) => {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
       {loading ? (
@@ -43,4 +49,4 @@ const TabPhotoInProfile = ({ loading, userPhotos }: { loading: boolean; userPhot
   );
 };
 
-export default TabPhotoInProfile;
+export default TabPhotos;

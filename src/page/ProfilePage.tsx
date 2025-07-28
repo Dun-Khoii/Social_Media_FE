@@ -42,13 +42,20 @@ import {
   MediaItem,
   MediaStatsResponse,
   getUnfriendedUsers,
+  respondFriendRequest,
+  RespondFriendRequestData,
 } from "../api";
 import Avatar from "../components/Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import Post from "../components/Post";
 import { useApp } from "../contexts/AppContext";
-import { Tab } from "@headlessui/react";
-import TabPhotoInProfile from "../components/TabPhotoInProfile";
+import { formatDate } from "../utils/ConvertDate";
+import Suggestions from "../components/Suggestions";
+import TabVideos from "../components/TabsInProfile/TabVideos";
+import TabFriends from "../components/TabsInProfile/TabFriends";
+import TabPhotos from "../components/TabsInProfile/TabPhotos";
+import TabInvites from "../components/TabsInProfile/TabInvites";
+import TabGroups from "../components/TabsInProfile/TabGroups";
 
 const ProfilePage = () => {
   const { setSelectedPost, setShowCommentPopup } = useApp();
@@ -67,13 +74,77 @@ const ProfilePage = () => {
   const [userPosts, setUserPosts] = useState<PostType[]>([]);
   const [userPhotos, setUserPhotos] = useState<MediaItem[]>([]);
   const [userVideos, setUserVideos] = useState<MediaItem[]>([]);
+  const [userGroups, setUserGroups] = useState<any[]>([]);
   const [mediaStats, setMediaStats] = useState<MediaStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Loading states for each tab
+  const [tabLoading, setTabLoading] = useState<{ [key: string]: boolean }>({
+    posts: false,
+    photos: false,
+    videos: false,
+    friends: false,
+    invites: false,
+    groups: false,
+  });
+
+  // Track which tabs have been loaded
+  const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set(["posts"]));
+
   // Mock data for features not yet implemented in API
-  const suggestedFriends = [] as any[];
   const joinedGroups = [] as any[];
   const groups = [] as any[];
+
+  // Function to load data for specific tab
+  const loadTabData = async (tabId: string) => {
+    if (loadedTabs.has(tabId) || !user?._id) return;
+
+    setTabLoading((prev) => ({ ...prev, [tabId]: true }));
+
+    try {
+      switch (tabId) {
+        case "friends":
+          const friendsResponse = await getFriendsList();
+          if (friendsResponse.status === 200) {
+            setFriends(friendsResponse.data);
+          }
+          break;
+
+        case "invites":
+          const requestsResponse = await getIncomingFriendRequests();
+          if (requestsResponse.status === 200) {
+            setFriendRequests(requestsResponse.data);
+          }
+          break;
+
+        case "photos":
+          const imagesResponse = await getUserImages(user._id);
+          if (imagesResponse.data.success) {
+            setUserPhotos(imagesResponse.data.data);
+          }
+          break;
+
+        case "videos":
+          const videosResponse = await getUserVideos(user._id);
+          if (videosResponse.data.success) {
+            setUserVideos(videosResponse.data.data);
+          }
+          break;
+      }
+
+      setLoadedTabs((prev) => new Set([...prev, tabId]));
+    } catch (error) {
+      console.error(`Error loading ${tabId} data:`, error);
+    } finally {
+      setTabLoading((prev) => ({ ...prev, [tabId]: false }));
+    }
+  };
+
+  // Handle tab change
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
+    loadTabData(tabId);
+  };
   const tabs = [
     { id: "posts", label: "Posts", icon: MessageCircle },
     { id: "photos", label: "Photos", icon: Image },
@@ -85,251 +156,50 @@ const ProfilePage = () => {
 
   const [suggestions, setSuggestions] = useState([] as any[]);
 
-  useEffect(() => {
-    // Fetch unfriended users for suggestions
-    const fetchSuggestions = async () => {
-      try {
-        const response = await getUnfriendedUsers();
-        if (response.status === 200) {
-          setSuggestions(response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching suggestions:", error);
-      }
-    };
-
-    fetchSuggestions();
-  }, []);
-
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case "Administrator":
-        return <Crown className='w-4 h-4 text-yellow-500' />;
-      case "Moderator":
-        return <Shield className='w-4 h-4 text-blue-500' />;
-      default:
-        return null;
-    }
+  const respondToFriendRequest = async (
+    userId: string,
+    action: "accept" | "decline"
+  ) => {
+    // Call API to accept friend request
+    await respondFriendRequest(userId, { action });
+    // Update local state
+    setFriendRequests((prev) =>
+      prev.filter((request) => request.user_id_1 !== userId)
+    );
   };
 
   const renderTabContent = () => {
+    const isTabLoading = tabLoading[activeTab] || false;
+
     switch (activeTab) {
       case "photos":
-        return <TabPhotoInProfile loading={loading} userPhotos={userPhotos} />;
+        return <TabPhotos loading={isTabLoading} userPhotos={userPhotos} />;
       case "videos":
-        return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            {userVideos.map((video) => (
-              <motion.div
-                key={video._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className='group cursor-pointer'
-              >
-                <div className='relative rounded-xl overflow-hidden mb-3'>
-                  <video
-                    src={video.url}
-                    alt={video.post.content}
-                    className='w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200'
-                    controls
-                  />
-                  {/* <div className='absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-200 flex items-center justify-center'>
-                    <div className='w-12 h-12 bg-white/90 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-200'>
-                      <Play className='w-6 h-6 text-gray-800 ml-1' />
-                    </div>
-                  </div> */}
-                  <div className='absolute bottom-2 right-2 bg-black/80 text-white px-2 py-1 rounded text-xs font-medium'>
-                    {/* {video.duration} */}
-                  </div>
-                </div>
-                <div className='space-y-2'>
-                  <h4 className='font-semibold text-gray-900 dark:text-white text-sm line-clamp-2 group-hover:text-purple-500 transition-colors'>
-                    {/* {video.title} */}
-                  </h4>
-                  <div className='flex items-center justify-between text-xs text-gray-500 dark:text-gray-400'>
-                    <div className='flex items-center space-x-3'>
-                      <span className='flex items-center space-x-1'>
-                        <Eye className='w-3 h-3' />
-                        {/* <span>{video.views.toLocaleString()}</span> */}
-                      </span>
-                      <span className='flex items-center space-x-1'>
-                        <Heart className='w-3 h-3' />
-                        {/* <span>{video.likes}</span> */}
-                      </span>
-                    </div>
-                    {/* <span>{video.uploadTime}</span> */}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        );
-
+        return <TabVideos loading={isTabLoading} userVideos={userVideos} />;
       case "friends":
-        return (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            {loading ? (
-              <div className='col-span-full flex justify-center items-center py-8'>
-                <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
-              </div>
-            ) : friends.length > 0 ? (
-              friends.map((friend: User) => {
-                return (
-                  <div
-                    key={friend._id}
-                    className='flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors'
-                  >
-                    <div className='flex items-center space-x-3'>
-                      <div className='relative'>
-                        <Avatar
-                          src={friend.avatar_url}
-                          name={friend.fullName}
-                          size='md'
-                        />
-                        <div className='absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full'></div>
-                      </div>
-                      <div>
-                        <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
-                          {friend.fullName}
-                        </h4>
-                        {/* <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {friend.email}
-                        </p> */}
-                      </div>
-                    </div>
-                    <div className='flex space-x-2'>
-                      <button className='p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105'>
-                        <Send className='w-4 h-4' />
-                      </button>
-                      <button className='p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors'>
-                        <UserMinus className='w-4 h-4' />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className='col-span-full text-center py-8 text-gray-500 dark:text-gray-400'>
-                No friends yet
-              </div>
-            )}
-          </div>
-        );
-
+        return <TabFriends loading={isTabLoading} friends={friends} />;
       case "invites":
         return (
-          <div className='space-y-4'>
-            {loading ? (
-              <div className='flex justify-center items-center py-8'>
-                <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
-              </div>
-            ) : friendRequests.length > 0 ? (
-              friendRequests.map((invite) => (
-                <div
-                  key={invite.id}
-                  className='flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl'
-                >
-                  <div className='flex items-center space-x-3'>
-                    <Avatar
-                      src={invite.requester?.avatar_url}
-                      name={invite.requester?.fullName || "User"}
-                      size='md'
-                    />
-                    <div>
-                      <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
-                        {invite.requester?.fullName || "Unknown User"}
-                      </h4>
-                      <p className='text-xs text-gray-500 dark:text-gray-400'>
-                        {new Date(invite.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <div className='flex space-x-2'>
-                    <button className='px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-1'>
-                      <Check className='w-4 h-4' />
-                      <span>Accept</span>
-                    </button>
-                    <button className='px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors flex items-center space-x-1'>
-                      <X className='w-4 h-4' />
-                      <span>Decline</span>
-                    </button>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
-                No friend requests
-              </div>
-            )}
-          </div>
+          <TabInvites
+            loading={isTabLoading}
+            friendRequests={friendRequests}
+            respondToFriendRequest={respondToFriendRequest}
+          />
         );
-
       case "groups":
-        return (
-          <div className='space-y-4'>
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className='flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors'
-              >
-                <div className='flex items-center space-x-3'>
-                  <div className='relative'>
-                    <Avatar
-                      src={group.cover_url}
-                      name={group.name}
-                      size='md'
-                      className='rounded-xl'
-                    />
-                    {group.isPrivate && (
-                      <div className='absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center'>
-                        <span className='text-white text-xs'>🔒</span>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
-                      {group.name}
-                    </h4>
-                    <div className='flex items-center space-x-2 text-xs text-gray-500 dark:text-gray-400'>
-                      <span>{group.members.toLocaleString()} members</span>
-                      <span>•</span>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium flex items-center space-x-1 ${
-                          group.role === "Administrator"
-                            ? "bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400"
-                            : group.role === "Moderator"
-                            ? "bg-blue-100 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400"
-                            : "bg-gray-100 text-gray-600 dark:bg-gray-600 dark:text-gray-300"
-                        }`}
-                      >
-                        {getRoleIcon(group.role)}
-                        <span>{group.role}</span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className='flex space-x-2'>
-                  <button className='px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-1'>
-                    <Eye className='w-4 h-4' />
-                    <span>Access</span>
-                  </button>
-                  <button className='p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors'>
-                    <LogOut className='w-4 h-4' />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        );
+        return <TabGroups loading={isTabLoading} groups={groups} />;
 
       default:
+        if (isTabLoading) {
+          return (
+            <div className="flex justify-center items-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+            </div>
+          );
+        }
         return (
-          <div className='space-y-6'>
-            {loading ? (
-              <div className='flex justify-center items-center py-8'>
-                <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
-              </div>
-            ) : userPosts.length > 0 ? (
+          <div className="space-y-6">
+            {userPosts.length > 0 ? (
               userPosts.map((post: PostType) => (
                 <Post
                   key={post._id}
@@ -340,7 +210,7 @@ const ProfilePage = () => {
                 />
               ))
             ) : (
-              <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
                 No posts yet
               </div>
             )}
@@ -364,191 +234,174 @@ const ProfilePage = () => {
 
   // Fetch data from APIs
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchInitialData = async () => {
+      if (!user?._id) return;
+
       try {
         setLoading(true);
 
-        if (!user?._id) return;
-
-        // Fetch friends list
-        const friendsResponse = await getFriendsList();
-        if (friendsResponse.status === 200) {
-          setFriends(friendsResponse.data);
-        }
-
-        // Fetch friend requests
-        const requestsResponse = await getIncomingFriendRequests();
-        if (requestsResponse.status === 200) {
-          setFriendRequests(requestsResponse.data);
-        }
-
-        // Fetch user posts
+        // Only fetch posts data initially (default tab)
         const postsResponse = await getUserPosts();
         if (postsResponse.status === 200) {
           setUserPosts(postsResponse.data);
         }
 
-        // Fetch user images
-        const imagesResponse = await getUserImages(user._id);
-        if (imagesResponse.data.success) {
-          setUserPhotos(imagesResponse.data.data);
-        }
-
-        // Fetch user videos
-        const videosResponse = await getUserVideos(user._id);
-        console.log("Videos response:", videosResponse);
-        if (videosResponse.data.success) {
-          setUserVideos(videosResponse.data.data);
-        }
-
-        // Fetch media stats for sidebar
+        // Fetch media stats for sidebar (always needed)
         const statsResponse = await getUserMediaStats(user._id);
         if (statsResponse.data.success) {
           setMediaStats(statsResponse.data.data);
         }
+
+        // Fetch suggestions for sidebar (always needed)
+        const suggestionsResponse = await getUnfriendedUsers();
+        if (suggestionsResponse.status === 200) {
+          setSuggestions(suggestionsResponse.data);
+        }
+
+        setLoadedTabs((prev) => new Set([...prev, "posts"]));
       } catch (error) {
-        console.error("Error fetching profile data:", error);
+        console.error("Error fetching initial profile data:", error);
       } finally {
         setLoading(false);
       }
     };
 
     if (user) {
-      fetchData();
+      fetchInitialData();
     }
   }, [user]);
 
   return (
-    <div className='min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300'>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
       {/* Header */}
       <Header />
 
       {/* Main Content with proper top spacing */}
-      <div className='max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-12 pt-20 sm:pt-18'>
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-12 pt-20 sm:pt-18">
         {/* Main Content */}
-        <div className='flex-1 order-1'>
-          <div className='space-y-6'>
+        <div className="flex-1 order-1">
+          <div className="space-y-6">
             {/* Profile Header */}
-            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
               {/* Cover Photo with Blur Overlay */}
-              <div className='relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden'>
+              <div className="relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
                 {/* Blur overlay to reduce confusion */}
-                <div className='absolute inset-0 bg-black/20 backdrop-blur-[1px]'></div>
-                <div className='absolute inset-0'>
-                  <div className='absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2'>
-                    <div className='w-32 h-32 md:w-40 md:h-40 border-4 border-white/30 rounded-full opacity-80 animate-pulse'></div>
-                    <div className='absolute inset-2 w-28 h-28 md:w-36 md:h-36 border-4 border-white/20 rounded-full opacity-60 animate-pulse delay-300'></div>
+                <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]"></div>
+                <div className="absolute inset-0">
+                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                    <div className="w-32 h-32 md:w-40 md:h-40 border-4 border-white/30 rounded-full opacity-80 animate-pulse"></div>
+                    <div className="absolute inset-2 w-28 h-28 md:w-36 md:h-36 border-4 border-white/20 rounded-full opacity-60 animate-pulse delay-300"></div>
                   </div>
-                  <div className='absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full animate-pulse'></div>
-                  <div className='absolute bottom-4 left-4 w-2 h-2 bg-white/40 rounded-full animate-pulse delay-1000'></div>
+                  <div className="absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
+                  <div className="absolute bottom-4 left-4 w-2 h-2 bg-white/40 rounded-full animate-pulse delay-1000"></div>
                 </div>
-                <button className='absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors'>
-                  <Camera className='w-5 h-5' />
+                <button className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors">
+                  <Camera className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Profile Info */}
-              <div className='relative px-4 sm:px-6 pb-6'>
+              <div className="relative px-4 sm:px-6 pb-6">
                 {/* Avatar - Separated from background with better mobile spacing */}
-                <div className='flex justify-center -mt-12 sm:-mt-16 mb-4'>
-                  <div className='relative'>
-                    <div className='w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800'>
+                <div className="flex justify-center -mt-12 sm:-mt-16 mb-4">
+                  <div className="relative">
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800">
                       <Avatar
                         src={user?.avatar_url}
                         name={user?.fullName}
-                        size='xl'
-                        className='w-full h-full rounded-xl'
+                        size="xl"
+                        className="w-full h-full rounded-xl"
                       />
                     </div>
-                    <button className='absolute bottom-0 right-0 p-1.5 sm:p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105'>
-                      <Camera className='w-3 h-3 sm:w-4 sm:h-4' />
+                    <button className="absolute bottom-0 right-0 p-1.5 sm:p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+                      <Camera className="w-3 h-3 sm:w-4 sm:h-4" />
                     </button>
                   </div>
                 </div>
 
                 {/* User Info */}
-                <div className='text-center mb-6'>
-                  <div className='flex items-center justify-center space-x-2 mb-2'>
-                    <h1 className='text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white font-poppins'>
+                <div className="text-center mb-6">
+                  <div className="flex items-center justify-center space-x-2 mb-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white font-poppins">
                       {userInfo.name}
                     </h1>
-                    <div className='w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center'>
-                      <span className='text-white text-xs'>✓</span>
+                    <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-xs">✓</span>
                     </div>
                   </div>
                   {/* Reduced font size for username */}
-                  <p className='text-gray-500 dark:text-gray-400 mb-2 text-sm'>
+                  <p className="text-gray-500 dark:text-gray-400 mb-2 text-sm">
                     {userInfo.username}
                   </p>
-                  <p className='text-gray-600 dark:text-gray-300 mb-3 text-sm sm:text-base'>
+                  <p className="text-gray-600 dark:text-gray-300 mb-3 text-sm sm:text-base">
                     {userInfo.email}
                   </p>
 
                   {/* Increased padding for bio description */}
-                  <div className='px-4 sm:px-8 mb-4'>
-                    <p className='text-gray-700 dark:text-gray-300 leading-relaxed max-w-md mx-auto'>
+                  <div className="px-4 sm:px-8 mb-4">
+                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-md mx-auto">
                       {userInfo.bio}
                     </p>
                   </div>
 
                   {/* Location and Website */}
-                  <div className='flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4'>
-                    <div className='flex items-center space-x-1'>
-                      <MapPin className='w-3 h-3 sm:w-4 sm:h-4' />
+                  <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    <div className="flex items-center space-x-1">
+                      <MapPin className="w-3 h-3 sm:w-4 sm:h-4" />
                       <span>{userInfo.location}</span>
                     </div>
-                    <div className='flex items-center space-x-1'>
-                      <LinkIcon className='w-3 h-3 sm:w-4 sm:h-4' />
+                    <div className="flex items-center space-x-1">
+                      <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                       <a
                         href={userInfo.website}
-                        className='text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none'
+                        className="text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none"
                       >
                         {userInfo.website}
                       </a>
                     </div>
-                    <div className='flex items-center space-x-1'>
-                      <Calendar className='w-3 h-3 sm:w-4 sm:h-4' />
+                    <div className="flex items-center space-x-1">
+                      <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
                       <span>{userInfo.joinDate}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Stats */}
-                <div className='flex items-center justify-center space-x-6 sm:space-x-8 mb-6'>
-                  <div className='text-center'>
-                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
+                <div className="flex items-center justify-center space-x-6 sm:space-x-8 mb-6">
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
                       {userInfo.posts}
                     </div>
-                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
+                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                       Posts
                     </div>
                   </div>
-                  <div className='text-center'>
-                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
                       {userInfo.followers.toLocaleString()}
                     </div>
-                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
+                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                       Followers
                     </div>
                   </div>
-                  <div className='text-center'>
-                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
+                  <div className="text-center">
+                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
                       {userInfo.following.toLocaleString()}
                     </div>
-                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
+                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
                       Following
                     </div>
                   </div>
                 </div>
 
                 {/* Action Buttons */}
-                <div className='flex flex-col sm:flex-row gap-3 justify-center'>
-                  <button className='bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm sm:text-base'>
-                    <Edit3 className='w-4 h-4' />
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm sm:text-base">
+                    <Edit3 className="w-4 h-4" />
                     <span>Edit Profile</span>
                   </button>
-                  <button className='bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base'>
-                    <Settings className='w-4 h-4' />
+                  <button className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
+                    <Settings className="w-4 h-4" />
                     <span>Settings</span>
                   </button>
                 </div>
@@ -556,13 +409,13 @@ const ProfilePage = () => {
             </div>
 
             {/* Tabs */}
-            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700'>
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
               {/* Mobile: Horizontal Scroll Tabs */}
-              <div className='flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent'>
+              <div className="flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
                 {tabs.map((tab) => (
                   <motion.button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleTabChange(tab.id)}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className={`flex items-center space-x-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl font-medium transition-all duration-200 whitespace-nowrap ${
@@ -571,19 +424,22 @@ const ProfilePage = () => {
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                     }`}
                   >
-                    <tab.icon className='w-4 h-4' />
-                    <span className='text-xs sm:text-sm'>{tab.label}</span>
+                    <tab.icon className="w-4 h-4" />
+                    <span className="text-xs sm:text-sm">{tab.label}</span>
+                    {tabLoading[tab.id] && (
+                      <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                    )}
                   </motion.button>
                 ))}
               </div>
 
-              <div className='p-4 sm:p-6'>{renderTabContent()}</div>
+              <div className="p-4 sm:p-6">{renderTabContent()}</div>
             </div>
           </div>
         </div>
 
         {/* Right Sidebar - Enhanced with new content */}
-        <div className='w-full lg:w-80 order-2 space-y-6'>
+        <div className="w-full lg:w-80 order-2 space-y-6">
           {/* Recent Photos & Videos */}
           {/* <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
@@ -624,71 +480,37 @@ const ProfilePage = () => {
             </div>
           </div> */}
           {/* Suggested Friends */}
-          <div className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700'>
-            <div className='flex items-center justify-between mb-4'>
-              <h3 className='text-lg font-bold text-gray-900 dark:text-white font-poppins'>
-                Friend Suggestions
-              </h3>
-              <button className='text-purple-500 hover:text-purple-600 text-sm font-medium'>
-                View All
-              </button>
-            </div>
-            <div className='space-y-3'>
-              {suggestions.map((friend) => (
-                <div
-                  key={friend._id}
-                  className='flex items-center justify-between'
-                >
-                  <div className='flex items-center space-x-3'>
-                    <img
-                      src={friend.avatar_url}
-                      alt={friend.fullName}
-                      className='w-10 h-10 rounded-full object-cover'
-                    />
-                    <div>
-                      <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
-                        {friend.fullName}
-                      </h4>
-                      {/* <p className='text-xs text-gray-500 dark:text-gray-400'>
-                        {friend.title}
-                      </p> */}
-                    </div>
-                  </div>
-                  <button className='bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:shadow-lg transition-all duration-200 hover:scale-105'>
-                    Add Friend
-                  </button>
-                </div>
-              ))}
-            </div>
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            {Suggestions({ suggestions })}
           </div>
 
           {/* Joined Groups */}
-          <div className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700'>
-            <div className='flex items-center justify-between mb-4'>
-              <h3 className='text-lg font-bold text-gray-900 dark:text-white font-poppins'>
+          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Joined Groups
               </h3>
-              <button className='text-purple-500 hover:text-purple-600 text-sm font-medium'>
+              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
                 View All
               </button>
             </div>
-            <div className='space-y-3'>
+            <div className="space-y-3">
               {joinedGroups.map((group) => (
                 <div
                   key={group.id}
-                  className='flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer'
+                  className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
                 >
-                  <div className='flex items-center space-x-3'>
+                  <div className="flex items-center space-x-3">
                     <img
                       src={group.avatar}
                       alt={group.name}
-                      className='w-10 h-10 rounded-lg object-cover'
+                      className="w-10 h-10 rounded-lg object-cover"
                     />
                     <div>
-                      <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
+                      <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
                         {group.name}
                       </h4>
-                      <p className='text-xs text-gray-500 dark:text-gray-400'>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         {group.members.toLocaleString()} members
                       </p>
                     </div>
