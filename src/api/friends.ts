@@ -20,6 +20,10 @@ export interface UnfollowUserData {
 export async function sendFriendRequest(data: SendFriendRequestData) {
   return api.post("/friend-request", data);
 }
+
+export async function cancelFriendRequest(data: SendFriendRequestData) {
+  return api.post(`/unfriend`, data);
+}
 export async function withdrawFriendRequest(data: SendFriendRequestData) {
   return api.delete("/friend-request/withdraw", { data });
 }
@@ -57,4 +61,13 @@ export async function getFollowers() {
 
 export async function getFollowings() {
   return api.get("/followings");
+}
+export async function searchFriends(query: string) {
+  try {
+    const response = await api.get(`/friends/search?query=${query}`);
+    return response;
+  } catch (error) {
+    console.error("Error searching friends:", error);
+    throw error;
+  }
 }

@@ -17,39 +17,46 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Avatar from "./Avatar";
-import {
-  getChatList,
-  getMessagesWithUser,
-  UserInfo,
-  markMessagesAsRead,
-} from "../api/chat";
 import { useMessaging } from "../hooks/useMessaging";
 import { useAuth } from "../contexts/AuthContext";
+import { getChannelMessages, getUserChannels } from "../api/chat-channel";
+import useDebounce from "../hooks/useDebounce";
+import { creatChannelPrivate } from "../api/chat-channel"; // Import API tạo channel mới
+import { searchFriends } from "../api";
 
-interface ChatItem extends UserInfo {
+interface ChatItem {
   _id: string;
-  fullName: string;
+  channelId: string;
+  type: "private" | "group";
+  name: string;
+  avatar?: string;
   lastMessage?: string;
   time?: string;
   unread: number;
   isOnline: boolean;
   messages?: any[];
+  members?: any[];
 }
 
 const FloatingChatButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
   const [message, setMessage] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
   const [recentChats, setRecentChats] = useState<ChatItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<"private" | "group">("private");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [friendSearchResults, setFriendSearchResults] = useState<any[]>([]);
+  const [isSearchingFriends, setIsSearchingFriends] = useState(false);
   const { user } = useAuth();
   const {
     sendMessage: sendSocketMessage,
     newMessages,
     isConnected,
+    clearNewMessages, // Thêm clearNewMessages ở đây
   } = useMessaging();
+  const [searchInputValue, setSearchInputValue] = useState("");
+  const searchQuery = useDebounce(searchInputValue, 300); // Debounce 300ms
 
   // Thêm state mới để lưu các file ảnh
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -78,31 +85,42 @@ const FloatingChatButton: React.FC = () => {
   useEffect(() => {
     if (newMessages.length > 0) {
       newMessages.forEach((message) => {
-        // Nếu đang chat với người gửi tin nhắn này
-        setSelectedChat((prev) => {
-          if (prev && message.from === prev._id) {
+        // Cập nhật cache nếu đã có tin nhắn của channel này
+        if (messageCache.current.has(message.channelId)) {
+          const cachedMessages =
+            messageCache.current.get(message.channelId) || [];
+
+          // Kiểm tra trùng lặp
+          const messageExists = cachedMessages.some(
+            (msg) => msg.id === message._id
+          );
+          if (!messageExists) {
             const formattedMessage = {
               id: message._id,
               text: message.content,
-              sender: "other" as const,
+              sender: "other",
               time: new Date(message.createdAt).toLocaleTimeString("vi-VN", {
                 hour: "2-digit",
                 minute: "2-digit",
               }),
+              // Thêm phần media nếu có
+              media: message.media?.map((file: any) => ({
+                url: file.url,
+                type: file.type,
+              })),
             };
 
-            return {
-              ...prev,
-              messages: [...(prev.messages || []), formattedMessage],
-            };
+            messageCache.current.set(message.channelId, [
+              ...cachedMessages,
+              formattedMessage,
+            ]);
           }
-          return prev;
-        });
+        }
 
         // Cập nhật lastMessage trong danh sách chat
         setRecentChats((prev) =>
           prev.map((chat) =>
-            chat._id === message.from
+            chat.channelId === message.channelId
               ? {
                   ...chat,
                   lastMessage: message.content,
@@ -112,23 +130,74 @@ const FloatingChatButton: React.FC = () => {
               : chat
           )
         );
+
+        // Cập nhật selectedChat nếu đang xem channel này
+        if (selectedChat && message.channelId === selectedChat.channelId) {
+          setSelectedChat((prev) => {
+            if (!prev) return prev;
+
+            const formattedMessage = {
+              id: message._id,
+              text: message.content,
+              sender: "other",
+              time: new Date(message.createdAt).toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              // Thêm phần media nếu có
+              media: message.media?.map((file: any) => ({
+                url: file.url,
+                type: file.type,
+              })),
+            };
+
+            return {
+              ...prev,
+              messages: [...(prev.messages || []), formattedMessage],
+            };
+          });
+        }
       });
+
+      // Xóa các tin nhắn đã xử lý
+      clearNewMessages();
     }
-  }, [newMessages]);
+  }, [newMessages, clearNewMessages, selectedChat]);
 
   const fetchChatList = async () => {
     try {
       setLoading(true);
-      const response = await getChatList();
-      if (response.status === 200) {
-        const chats: ChatItem[] = response.data.map((chat: any) => ({
-          _id: chat._id,
-          fullName: chat.fullName,
-          avatar_url: chat.avatar_url,
-          lastMessage: chat.lastMessage.content || "Nhấn để xem tin nhắn",
-          unread: chat.unread,
-          isOnline: Math.random() > 0.5,
-        }));
+      const response = await getUserChannels();
+      if (response.success) {
+        const chats: ChatItem[] = response.data.map((channel: any) => {
+          // Tìm tên hiển thị cho channel
+          let displayName = "";
+          let displayAvatar = "";
+
+          if (channel.type === "group") {
+            displayName = channel.name || "Group Chat";
+            displayAvatar = channel.avatar;
+          } else {
+            // Với private channel, tìm member còn lại (không phải current user)
+            const otherMember = channel.members?.find(
+              (member: any) => member.userId._id !== user?._id
+            );
+            displayName = otherMember?.userId.fullName || "Unknown User";
+            displayAvatar = otherMember?.userId.avatar_url;
+          }
+
+          return {
+            _id: channel._id,
+            channelId: channel.channelId,
+            type: channel.type,
+            name: displayName,
+            avatar: displayAvatar,
+            lastMessage: "Nhấn để xem tin nhắn",
+            unread: 0, // TODO: Tính từ backend
+            isOnline: Math.random() > 0.5, // TODO: Từ socket status
+            members: channel.members,
+          };
+        });
         setRecentChats(chats);
       }
     } catch (error) {
@@ -138,13 +207,34 @@ const FloatingChatButton: React.FC = () => {
     }
   };
 
+  // Thêm cache để lưu trữ tin nhắn đã fetch
+  const messageCache = useRef(new Map<string, any[]>());
   const fetchMessages = useCallback(
-    async (userId: string, chatData: ChatItem) => {
+    async (channelId: string, forceRefresh = false) => {
       try {
+        // Kiểm tra cache trước khi fetch
+        if (!forceRefresh && messageCache.current.has(channelId)) {
+          const cachedMessages = messageCache.current.get(channelId);
+          setSelectedChat((currentSelectedChat) => {
+            if (
+              currentSelectedChat &&
+              currentSelectedChat.channelId === channelId
+            ) {
+              return {
+                ...currentSelectedChat,
+                messages: cachedMessages,
+              };
+            }
+            return currentSelectedChat;
+          });
+          return;
+        }
+
         setLoading(true);
-        const response = await getMessagesWithUser(userId);
-        if (response.data.success) {
-          const messages = response.data.messages.map((msg: any) => ({
+        const response = await getChannelMessages(channelId);
+
+        if (response.success) {
+          const messages = response.messages.map((msg: any) => ({
             id: msg._id,
             text: msg.content,
             sender: msg.from === user?._id ? "me" : "other",
@@ -158,17 +248,20 @@ const FloatingChatButton: React.FC = () => {
               type: file.type,
             })),
           }));
-          // Đánh dấu đã đọc cho các tin nhắn trong cuộc trò chuyện này
-          await markMessagesAsRead(userId);
+
+          // Lưu vào cache
+          messageCache.current.set(channelId, messages);
+
+          // Cập nhật UI
           setSelectedChat((currentSelectedChat) => {
-            // Only update if this is still the selected chat
-            if (currentSelectedChat && currentSelectedChat._id === userId) {
-              const updatedChat = {
+            if (
+              currentSelectedChat &&
+              currentSelectedChat.channelId === channelId
+            ) {
+              return {
                 ...currentSelectedChat,
                 messages,
               };
-              console.log("Updated chat with messages:", updatedChat);
-              return updatedChat;
             }
             return currentSelectedChat;
           });
@@ -185,18 +278,18 @@ const FloatingChatButton: React.FC = () => {
   const filteredChats = useMemo(
     () =>
       recentChats.filter((chat) =>
-        chat.fullName.toLowerCase().includes(searchQuery.toLowerCase())
+        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
       ),
-    [recentChats, searchQuery]
+    [recentChats, searchQuery] // Sử dụng searchQuery đã debounced
   );
 
   const handleSendMessage = async () => {
     // Điều kiện gửi: có tin nhắn chữ HOẶC có file được chọn
     if ((message.trim() || selectedFiles.length > 0) && selectedChat) {
       try {
-        // Dữ liệu để gửi qua socket, khớp với những gì backend mong đợi
+        // Dữ liệu để gửi qua socket, sử dụng channelId thay vì to
         const payload = {
-          to: selectedChat._id,
+          channelId: selectedChat.channelId,
           content: message.trim(),
           media: selectedFiles, // Gửi mảng các đối tượng File
         };
@@ -232,7 +325,7 @@ const FloatingChatButton: React.FC = () => {
         // Cập nhật danh sách chat bên ngoài
         setRecentChats((prev) =>
           prev.map((chat) =>
-            chat._id === selectedChat._id
+            chat.channelId === selectedChat.channelId
               ? {
                   ...chat,
                   lastMessage: updatedChat.lastMessage,
@@ -243,7 +336,6 @@ const FloatingChatButton: React.FC = () => {
         );
 
         // 2. Gửi dữ liệu thật qua socket
-        // Giả sử sendSocketMessage giờ đây chỉ cần emit payload
         sendSocketMessage(payload);
 
         // 3. Reset state sau khi gửi
@@ -262,11 +354,13 @@ const FloatingChatButton: React.FC = () => {
 
   const handleChatSelect = useCallback(
     async (chat: ChatItem) => {
-      setSearchQuery("");
+      setSearchInputValue("");
 
       // Reset unread count for this chat
       setRecentChats((prev) =>
-        prev.map((c) => (c._id === chat._id ? { ...c, unread: 0 } : c))
+        prev.map((c) =>
+          c.channelId === chat.channelId ? { ...c, unread: 0 } : c
+        )
       );
 
       // Set selected chat first without messages
@@ -276,10 +370,53 @@ const FloatingChatButton: React.FC = () => {
       });
 
       // Then fetch messages for this chat
-      await fetchMessages(chat._id, chat);
+      await fetchMessages(chat.channelId);
     },
     [fetchMessages]
   );
+
+  // Xử lý khi click vào bạn bè chưa có channel
+  const handleCreateNewChannel = async (friend: any) => {
+    try {
+      setLoading(true);
+      // Tạo channel mới
+      const response = await creatChannelPrivate({
+        userAId: user?._id,
+        userBId: friend._id,
+      });
+
+      if (response.status === 200 || response.status === 201 || response.success) {
+        // Fetch lại danh sách chat
+        await fetchChatList();
+
+        // Tìm channel vừa tạo
+        const newChannel = response.data;
+
+        // Tạo ChatItem từ channel mới
+        const newChatItem: ChatItem = {
+          _id: newChannel._id,
+          channelId: newChannel.channelId,
+          type: "private",
+          name: friend.fullName,
+          avatar: friend.avatar_url,
+          lastMessage: "Nhấn để bắt đầu trò chuyện",
+          unread: 0,
+          isOnline: false, // Cần cập nhật từ socket
+          members: newChannel.members,
+        };
+
+        // Select chat mới tạo
+        handleChatSelect(newChatItem);
+
+        // Reset search
+        setSearchInputValue("");
+      }
+    } catch (error) {
+      console.error("Error creating new channel:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleBackToList = useCallback(() => {
     setSelectedChat(null);
@@ -288,7 +425,7 @@ const FloatingChatButton: React.FC = () => {
   const handleClose = useCallback(() => {
     setIsOpen(false);
     setSelectedChat(null);
-    setSearchQuery("");
+    setSearchInputValue("");
   }, []);
 
   const totalUnread = useMemo(() => {
@@ -313,6 +450,48 @@ const FloatingChatButton: React.FC = () => {
       }, 100);
     }
   }, [selectedChat?.messages, scrollToBottom]);
+
+  // Tìm kiếm bạn bè khi query thay đổi
+  useEffect(() => {
+    // Chỉ tìm kiếm bạn bè nếu không tìm thấy trong chat list và query không rỗng
+    const searchInFriends = async () => {
+      if (!searchQuery.trim()) {
+        setFriendSearchResults([]);
+        return;
+      }
+
+      // Kiểm tra nếu không có kết quả trong danh sách chat hiện tại
+      const chatResults = recentChats.filter((chat) =>
+        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      if (chatResults.length === 0) {
+        try {
+          setIsSearchingFriends(true);
+          const response = await searchFriends(searchQuery);
+          // Lọc những người đã có chat với user
+          const channelUserIds = recentChats
+            .filter((chat) => chat.type === "private")
+            .flatMap((chat) => chat.members?.map((m) => m.userId._id) || []);
+
+          // Lọc bỏ những bạn bè đã có channel
+          const filteredFriends = response.data.filter(
+            (friend: any) => !channelUserIds.includes(friend._id)
+          );
+
+          setFriendSearchResults(filteredFriends);
+        } catch (error) {
+          console.error("Error searching friends:", error);
+        } finally {
+          setIsSearchingFriends(false);
+        }
+      } else {
+        setFriendSearchResults([]);
+      }
+    };
+
+    searchInFriends();
+  }, [searchQuery, recentChats]);
 
   return (
     <>
@@ -374,7 +553,7 @@ const FloatingChatButton: React.FC = () => {
                 {/* Header */}
                 <div className='bg-gradient-to-r from-purple-500 to-pink-500 p-4 text-white flex items-center justify-between'>
                   <div className='flex items-center space-x-2'>
-                    <h3 className='font-bold text-lg font-poppins'>Tin nhắn</h3>
+                    <h3 className='font-bold text-lg font-poppins'>Message</h3>
                     <div
                       className={`w-2 h-2 rounded-full ${
                         isConnected ? "bg-green-400" : "bg-red-400"
@@ -398,11 +577,16 @@ const FloatingChatButton: React.FC = () => {
                     <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400' />
                     <input
                       type='text'
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      value={searchInputValue} // Sử dụng giá trị input gốc
+                      onChange={(e) => setSearchInputValue(e.target.value)} // Cập nhật state input
                       placeholder='Tìm kiếm...'
                       className='w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-700 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400'
                     />
+                    {searchInputValue !== searchQuery && (
+                      <div className='absolute right-3 top-1/2 transform -translate-y-1/2'>
+                        <div className='w-3 h-3 rounded-full border-2 border-gray-300 border-t-purple-500 animate-spin'></div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -412,50 +596,131 @@ const FloatingChatButton: React.FC = () => {
                     <div className='flex justify-center items-center h-full'>
                       <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
                     </div>
-                  ) : filteredChats.length > 0 ? (
-                    filteredChats.map((chat) => (
-                      <motion.div
-                        key={chat._id}
-                        onClick={() => handleChatSelect(chat)}
-                        whileHover={{
-                          backgroundColor: "rgba(147, 51, 234, 0.05)",
-                        }}
-                        className='flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50'
-                      >
-                        <div className='relative'>
-                          <Avatar
-                            src={chat.avatar_url}
-                            name={chat.fullName}
-                            size='md'
-                          />
-                          {chat.isOnline && (
-                            <div className='absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full' />
+                  ) : (
+                    <>
+                      {/* Hiển thị kết quả tìm kiếm trong chat */}
+                      {filteredChats.length > 0 && (
+                        <>
+                          {searchQuery && (
+                            <div className='px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700'>
+                              Kết quả từ trò chuyện
+                            </div>
                           )}
-                        </div>
-                        <div className='flex-1 min-w-0'>
-                          <div className='flex items-center justify-between'>
-                            <h4 className='font-semibold text-gray-900 dark:text-white text-sm truncate'>
-                              {chat.fullName}
-                            </h4>
-                            <span className='text-xs text-gray-500 dark:text-gray-400 flex-shrink-0'>
-                              {chat.time}
-                            </span>
+                          {filteredChats.map((chat) => (
+                            <motion.div
+                              key={chat._id}
+                              onClick={() => handleChatSelect(chat)}
+                              whileHover={{
+                                backgroundColor: "rgba(147, 51, 234, 0.05)",
+                              }}
+                              className='flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50'
+                            >
+                              <div className='relative'>
+                                <Avatar
+                                  src={chat.avatar}
+                                  name={chat.name}
+                                  size='md'
+                                />
+                                {chat.isOnline && (
+                                  <div className='absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full' />
+                                )}
+                              </div>
+                              <div className='flex-1 min-w-0'>
+                                <div className='flex items-center justify-between'>
+                                  <h4 className='font-semibold text-gray-900 dark:text-white text-sm truncate'>
+                                    {chat.name}
+                                  </h4>
+                                  <span className='text-xs text-gray-500 dark:text-gray-400 flex-shrink-0'>
+                                    {chat.time}
+                                  </span>
+                                </div>
+                                <p className='text-sm text-gray-600 dark:text-gray-400 truncate'>
+                                  {chat.lastMessage}
+                                </p>
+                              </div>
+                              {chat.unread > 0 && (
+                                <div className='w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold flex-shrink-0'>
+                                  {chat.unread > 9 ? "9+" : chat.unread}
+                                </div>
+                              )}
+                            </motion.div>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Hiển thị kết quả tìm kiếm trong bạn bè */}
+                      {friendSearchResults.length > 0 && (
+                        <>
+                          <div className='px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700'>
+                            Kết quả từ bạn bè
                           </div>
-                          <p className='text-sm text-gray-600 dark:text-gray-400 truncate'>
-                            {chat.lastMessage}
-                          </p>
+                          {friendSearchResults.map((friend) => (
+                            <motion.div
+                              key={friend._id}
+                              onClick={() => handleCreateNewChannel(friend)}
+                              whileHover={{
+                                backgroundColor: "rgba(147, 51, 234, 0.05)",
+                              }}
+                              className='flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50'
+                            >
+                              <div className='relative'>
+                                <Avatar
+                                  src={friend.avatar_url}
+                                  name={friend.fullName}
+                                  size='md'
+                                />
+                                {friend.isOnline && (
+                                  <div className='absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full' />
+                                )}
+                              </div>
+                              <div className='flex-1 min-w-0'>
+                                <div className='flex items-center justify-between'>
+                                  <h4 className='font-semibold text-gray-900 dark:text-white text-sm truncate'>
+                                    {friend.fullName}
+                                  </h4>
+                                </div>
+                                <p className='text-sm text-gray-600 dark:text-gray-400 truncate'>
+                                  Nhấn để bắt đầu trò chuyện
+                                </p>
+                              </div>
+                              <div className='text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300 rounded-full'>
+                                Mới
+                              </div>
+                            </motion.div>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Hiển thị loading khi đang tìm kiếm bạn bè */}
+                      {isSearchingFriends && (
+                        <div className='flex justify-center items-center py-4'>
+                          <div className='animate-spin rounded-full h-5 w-5 border-b-2 border-purple-500'></div>
+                          <span className='ml-2 text-sm text-gray-500 dark:text-gray-400'>
+                            Đang tìm kiếm...
+                          </span>
                         </div>
-                        {chat.unread > 0 && (
-                          <div className='w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold flex-shrink-0'>
-                            {chat.unread > 9 ? "9+" : chat.unread}
+                      )}
+
+                      {/* Thông báo không tìm thấy kết quả */}
+                      {filteredChats.length === 0 &&
+                        friendSearchResults.length === 0 &&
+                        !isSearchingFriends &&
+                        searchQuery && (
+                          <div className='flex flex-col justify-center items-center h-32 text-gray-500 dark:text-gray-400'>
+                            <p>Không tìm thấy kết quả</p>
+                            <p className='text-xs mt-1'>
+                              Thử từ khóa khác hoặc tạo cuộc trò chuyện mới
+                            </p>
                           </div>
                         )}
-                      </motion.div>
-                    ))
-                  ) : (
-                    <div className='flex justify-center items-center h-full text-gray-500 dark:text-gray-400'>
-                      <p>Không có cuộc trò chuyện nào</p>
-                    </div>
+
+                      {/* Hiển thị khi không có tìm kiếm */}
+                      {!searchQuery && filteredChats.length === 0 && (
+                        <div className='flex justify-center items-center h-full text-gray-500 dark:text-gray-400'>
+                          <p>Không có cuộc trò chuyện nào</p>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               </>
@@ -473,8 +738,8 @@ const FloatingChatButton: React.FC = () => {
                     </button>
                     <div className='relative'>
                       <Avatar
-                        src={selectedChat.avatar_url}
-                        name={selectedChat.fullName}
+                        src={selectedChat.avatar}
+                        name={selectedChat.name}
                         size='sm'
                       />
                       {selectedChat.isOnline && (
@@ -483,7 +748,7 @@ const FloatingChatButton: React.FC = () => {
                     </div>
                     <div>
                       <h3 className='font-semibold text-sm'>
-                        {selectedChat.fullName}
+                        {selectedChat.name}
                       </h3>
                       <p className='text-xs text-white/80'>
                         {selectedChat.isOnline ? "Active now" : "Active 2h ago"}
@@ -531,7 +796,7 @@ const FloatingChatButton: React.FC = () => {
                           <p>{msg.text}</p>
                           {/* Hiển thị media nếu có */}
                           <div className='message-media'>
-                            {msg.media?.map((file, index) =>
+                            {msg.media?.map((file: any, index: number) =>
                               file.type.startsWith("image") ? (
                                 <img
                                   key={index}
@@ -563,7 +828,7 @@ const FloatingChatButton: React.FC = () => {
                     ))
                   ) : (
                     <div className='flex justify-center items-center h-full text-gray-500 dark:text-gray-400'>
-                      <p>Chưa có tin nhắn nào</p>
+                      <p>Not message</p>
                     </div>
                   )}
                   {/* Scroll anchor */}
@@ -631,7 +896,7 @@ const FloatingChatButton: React.FC = () => {
                       onKeyPress={(e) =>
                         e.key === "Enter" && handleSendMessage()
                       }
-                      placeholder='Nhập tin nhắn...'
+                      placeholder='Enter your messages...'
                       className='flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-800 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400'
                     />
 

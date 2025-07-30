@@ -1,39 +1,24 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Edit3,
   MapPin,
   Calendar,
   Link as LinkIcon,
-  MoreHorizontal,
-  Heart,
   MessageCircle,
-  Share2,
   Image,
   Video,
   Camera,
   Settings,
   Users,
   UserPlus,
-  UserMinus,
-  Send,
-  Check,
-  X,
-  LogOut,
-  Eye,
-  Play,
-  Crown,
-  Shield,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
 import FloatingChatButton from "../components/FloatingChatButton";
 import {
-  Friendship,
   getFriendsList,
   getIncomingFriendRequests,
-  getAllPosts,
   Post as PostType,
-  getPostById,
   getUserPosts,
   User,
   getUserImages,
@@ -43,21 +28,24 @@ import {
   MediaStatsResponse,
   getUnfriendedUsers,
   respondFriendRequest,
-  RespondFriendRequestData,
+  getFollowers,
+  getFollowings,
 } from "../api";
 import Avatar from "../components/Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import Post from "../components/Post";
 import { useApp } from "../contexts/AppContext";
-import { formatDate } from "../utils/ConvertDate";
 import Suggestions from "../components/Suggestions";
 import TabVideos from "../components/TabsInProfile/TabVideos";
 import TabFriends from "../components/TabsInProfile/TabFriends";
 import TabPhotos from "../components/TabsInProfile/TabPhotos";
 import TabInvites from "../components/TabsInProfile/TabInvites";
 import TabGroups from "../components/TabsInProfile/TabGroups";
+import { formatDate } from "../utils/ConvertDate";
+import { useParams } from "react-router-dom";
 
 const ProfilePage = () => {
+  const { userId } = useParams<{ userId: string }>();
   const { setSelectedPost, setShowCommentPopup } = useApp();
 
   const handleCommentClick = (post: PostType) => {
@@ -77,6 +65,8 @@ const ProfilePage = () => {
   const [userGroups, setUserGroups] = useState<any[]>([]);
   const [mediaStats, setMediaStats] = useState<MediaStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [followers, setFollowers] = useState<User[]>([]);
+  const [following, setFollowing] = useState<User[]>([]);
 
   // Loading states for each tab
   const [tabLoading, setTabLoading] = useState<{ [key: string]: boolean }>({
@@ -162,6 +152,11 @@ const ProfilePage = () => {
   ) => {
     // Call API to accept friend request
     await respondFriendRequest(userId, { action });
+    alert(
+      action === "accept"
+        ? "Friend request accepted successfully"
+        : "Friend request declined successfully"
+    );
     // Update local state
     setFriendRequests((prev) =>
       prev.filter((request) => request.user_id_1 !== userId)
@@ -223,13 +218,13 @@ const ProfilePage = () => {
     name: user?.fullName || "User Name",
     email: user?.email || "email@example.com",
     username: user?.email?.split("@")[0] || "username",
-    bio: "Software Developer passionate about creating amazing user experiences",
-    location: "San Francisco, CA",
-    website: "https://example.com",
-    joinDate: "Joined December 2020",
+    bio: user?.bio || "",
+    location: user?.location || "San Francisco, CA",
+    website: user?.website || "https://example.com",
+    joinDate: formatDate(user?.createdAt),
     posts: userPosts.length,
-    followers: 1250, // TODO: Implement followers API
-    following: 890, // TODO: Implement following API
+    followers: followers.length,
+    following: following.length,
   };
 
   // Fetch data from APIs
@@ -256,6 +251,17 @@ const ProfilePage = () => {
         const suggestionsResponse = await getUnfriendedUsers();
         if (suggestionsResponse.status === 200) {
           setSuggestions(suggestionsResponse.data);
+        }
+
+        // Fetch followers and following lists
+        const followersResponse = await getFollowers();
+        if (followersResponse.status === 200) {
+          setFollowers(followersResponse.data);
+        }
+
+        const followingResponse = await getFollowings();
+        if (followingResponse.status === 200) {
+          setFollowing(followingResponse.data);
         }
 
         setLoadedTabs((prev) => new Set([...prev, "posts"]));
@@ -287,14 +293,19 @@ const ProfilePage = () => {
               <div className="relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
                 {/* Blur overlay to reduce confusion */}
                 <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]"></div>
-                <div className="absolute inset-0">
+                {/* <div className="absolute inset-0">
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                     <div className="w-32 h-32 md:w-40 md:h-40 border-4 border-white/30 rounded-full opacity-80 animate-pulse"></div>
                     <div className="absolute inset-2 w-28 h-28 md:w-36 md:h-36 border-4 border-white/20 rounded-full opacity-60 animate-pulse delay-300"></div>
                   </div>
                   <div className="absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
                   <div className="absolute bottom-4 left-4 w-2 h-2 bg-white/40 rounded-full animate-pulse delay-1000"></div>
-                </div>
+                </div> */}
+                <img
+                  src={user?.cover_photo_url}
+                  alt="Cover"
+                  className="w-full h-full object-cover"
+                />
                 <button className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors">
                   <Camera className="w-5 h-5" />
                 </button>
@@ -480,50 +491,52 @@ const ProfilePage = () => {
             </div>
           </div> */}
           {/* Suggested Friends */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-            {Suggestions({ suggestions })}
-          </div>
-
-          {/* Joined Groups */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
-                Joined Groups
-              </h3>
-              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
-                View All
-              </button>
+          <div className="fixed">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+              {Suggestions({ suggestions })}
             </div>
-            <div className="space-y-3">
-              {joinedGroups.map((group) => (
-                <div
-                  key={group.id}
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center space-x-3">
-                    <img
-                      src={group.avatar}
-                      alt={group.name}
-                      className="w-10 h-10 rounded-lg object-cover"
-                    />
-                    <div>
-                      <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
-                        {group.name}
-                      </h4>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {group.members.toLocaleString()} members
-                      </p>
-                    </div>
-                  </div>
+
+            {/* Joined Groups */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mt-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
+                  Joined Groups
+                </h3>
+                <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
+                  View All
+                </button>
+              </div>
+              <div className="space-y-3">
+                {joinedGroups.map((group) => (
                   <div
-                    className={`w-2 h-2 rounded-full ${
-                      group.isActive
-                        ? "bg-green-500"
-                        : "bg-gray-300 dark:bg-gray-600"
-                    }`}
-                  ></div>
-                </div>
-              ))}
+                    key={group.id}
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <img
+                        src={group.avatar}
+                        alt={group.name}
+                        className="w-10 h-10 rounded-lg object-cover"
+                      />
+                      <div>
+                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                          {group.name}
+                        </h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {group.members.toLocaleString()} members
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        group.isActive
+                          ? "bg-green-500"
+                          : "bg-gray-300 dark:bg-gray-600"
+                      }`}
+                    ></div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

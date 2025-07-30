@@ -17,6 +17,7 @@ import MessagingPopup from "./components/MessagingPopup";
 import CommentPopup from "./components/CommentPopup";
 import SettingsPopup from "./components/SettingsPopup";
 import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import FlutterEmbed from "./page/GamePage";
 
 function AppContent() {
   //gắn tạm logout
@@ -26,6 +27,7 @@ function AppContent() {
       <Router>
         <Routes>
           <Route path="/login" element={<AuthPage />} />
+          <Route path="/game" element={<FlutterEmbed />} />
           <Route
             path="/"
             element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
