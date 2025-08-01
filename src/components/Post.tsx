@@ -21,7 +21,6 @@ import { formatDate } from "../utils/ConvertDate";
 interface PostProps {
   post: PostType;
   onCommentClick?: () => void;
-  // onShareClick?: () => void;
 }
 
 const Post = ({ post, onCommentClick }: PostProps) => {
@@ -58,10 +57,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         | "sad"
         | "angry",
     });
-  };
-  const handleShare = () => {
- 
-    setShowSharePopup(true);
   };
 
   // Calculate total reactions from counts array
@@ -134,8 +129,8 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       </div>
 
       {/* Post Content */}
-      <div className="mb-4 relative overflow-hidden break-words">
-        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap overflow-hidden relative">
+      <div className="mb-4">
+        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
           {post.content}
         </p>
       </div>
@@ -254,8 +249,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             <span className="font-medium hidden sm:inline">Comment</span>
           </motion.button>
 
-          {/* <motion.button
-            onClick={onShareClick}
+          <motion.button
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.9 }}
             className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
@@ -271,40 +265,8 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           </span>
         </div>
       </div>
-
-      {/* Ad CTA for ad posts */}
-      {post.isAd && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mt-4 p-3 sm:p-4 bg-purple-100/80 dark:bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-200/50 dark:border-purple-700/50"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">
-            <div>
-              <h4 className="font-semibold text-purple-900 dark:text-purple-100 text-sm">
-                Want to promote your content?
-              </h4>
-              <p className="text-purple-700 dark:text-purple-300 text-xs">
-                Create an ad and reach more people!
-              </p>
-            </div>
-            <motion.button
-              whileHover={{
-                scale: 1.05,
-                boxShadow: "0 10px 25px rgba(147, 51, 234, 0.4)",
-              }}
-              whileTap={{ scale: 0.95 }}
-              className="bg-gradient-to-r from-[#E02F75] to-[#c078af] text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 w-full sm:w-auto shadow-lg"
-            >
-              Create Ad
-            </motion.button>
-          </div>
-        </motion.div>
-      )}
     </motion.div>
   );
 };
-
 
 export default Post;
