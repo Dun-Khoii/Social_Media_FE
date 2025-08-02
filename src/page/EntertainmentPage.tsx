@@ -238,15 +238,15 @@ const EntertainmentPage: React.FC = () => {
 
             {/* Quick Actions */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 font-poppins">Hành động nhanh</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 font-poppins">Act quickly</h3>
               <div className="space-y-3">
                 <button className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2">
                   <Play className="w-4 h-4" />
-                  <span>Tạo video gaming</span>
+                  <span>Create gaming video</span>
                 </button>
                 <button className="w-full bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2">
                   <Gamepad2 className="w-4 h-4" />
-                  <span>Tải gameplay lên</span>
+                  <span>Upload gameplay</span>
                 </button>
               </div>
             </div>

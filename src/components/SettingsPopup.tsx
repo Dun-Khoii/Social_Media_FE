@@ -19,8 +19,9 @@ import {
   Phone,
   Camera,
 } from "lucide-react";
-import DefaultAvatar from "./DefaultAvatar";
 import { useTheme } from "../contexts/ThemeContext";
+import Avatar from "./Avatar";
+import { useAuth } from "../contexts/AuthContext";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -33,11 +34,14 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const { user } = useAuth();
 
   const [accountData, setAccountData] = useState({
-    username: "ledoteam",
-    email: "evgen@pekoda.com",
-    phone: "+84 123 456 789",
+    username: user?.username || "ledoteam",
+    email: user?.email || "evgen@pekoda.com",
+    phone: user?.phone || "+84 123 456 789",
+    fullName: user?.fullName || "Evgen Ledo",
+    avatar_url: user?.avatar_url || "https://example.com/avatar.jpg",
     bio: "Hello",
     location: "Hà Nội, Việt Nam",
   });
@@ -82,7 +86,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     <div className="space-y-4">
       <div className="text-center">
         <div className="relative inline-block">
-          <DefaultAvatar name="Evgen Ledo" size="lg" />
+          <Avatar name="Evgen Ledo" src={accountData.avatar_url} size="lg" />
           <button className="absolute bottom-0 right-0 p-1.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
             <Camera className="w-3 h-3" />
           </button>
@@ -567,7 +571,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>Đổi mật khẩu</span>
+                  <span>Change password</span>
                 </button>
                 <button
                   onClick={handleSave}

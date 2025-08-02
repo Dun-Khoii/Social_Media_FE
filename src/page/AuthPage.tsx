@@ -99,7 +99,7 @@ const AuthPage = () => {
             </div>
 
             {/* Right side - Auth forms */}
-            <div className="lg:w-1/2 p-3 sm:p-4 lg:p-6 flex flex-col justify-center animate-slide-in-right bg-white overflow-y-auto">
+            <div className="lg:w-1/2 p-3 sm:p-4 lg:p-6 flex flex-col justify-center animate-slide-in-right bg-white overflow-y-hidden">
               <div className="w-full max-w-sm mx-auto">
                 {/* Header */}
                 <div className="text-center mb-3 sm:mb-4">

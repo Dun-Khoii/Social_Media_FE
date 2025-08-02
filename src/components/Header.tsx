@@ -22,6 +22,7 @@ import { logoutApi } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { TokenService } from "../api/tokenManager";
 import { useNotification } from "../hooks/useNotification";
+import SettingsPopup from "./SettingsPopup";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -29,7 +30,7 @@ interface HeaderProps {
 
 const Header = ({ onMenuClick }: HeaderProps) => {
   const { isDark, toggleTheme } = useTheme();
-  const { setShowSettingsPopup } = useApp();
+  const { showSettingsPopup, setShowSettingsPopup } = useApp();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
@@ -108,8 +109,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search for friends, groups, posts..."
-                  className="w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-300 text-sm"
+                  placeholder="Tìm kiếm bạn bè, nhóm, bài viết..."
+                  className="w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-primary dark:text-primary-dark placeholder-muted dark:placeholder-muted-dark transition-all duration-300 text-sm font-inter"
                   style={{
                     backdropFilter: "blur(10px)",
                     WebkitBackdropFilter: "blur(10px)",
@@ -430,6 +431,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
           onClick={() => setShowNotifications(false)}
         />
       )}
+      {showSettingsPopup && <SettingsPopup isOpen={showSettingsPopup} onClose={() => setShowSettingsPopup(false)} />}
     </motion.header>
   );
 };

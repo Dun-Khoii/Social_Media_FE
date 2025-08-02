@@ -20,6 +20,7 @@ const MainFeed: React.FC = () => {
   const handleCommentClick = (post: PostType) => {
     setSelectedPost(post);
     setShowCommentPopup(true);
+    
   };
 
   const [posts, setPosts] = useState([]);

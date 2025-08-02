@@ -98,7 +98,7 @@ const Sidebar: React.FC = () => {
                 whileTap={{ scale: 0.98 }}
                 className={`w-full flex items-center justify-between px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-all duration-300 text-sm group ${
                   item.active
-                    ? 'bg-gradient-to-r from-[#1B2062] to-[#67003A] text-white shadow-lg shadow-[#E02F75]/25'
+                    ? 'bg-gradient-to-r from-[#e05a57] to-[#c078af] text-white shadow-lg shadow-[#E02F75]/25'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-[#FCCBF0]/30 hover:to-[#FF5A57]/20 dark:hover:bg-gradient-to-r dark:hover:from-[#1B2062]/50 dark:hover:to-[#6700A3]/30 backdrop-blur-sm'
                 }`}
               >

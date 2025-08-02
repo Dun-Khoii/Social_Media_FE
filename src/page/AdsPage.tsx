@@ -273,10 +273,10 @@ const AdsPage: React.FC = () => {
         <div className="space-y-6">
           {/* Campaign Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            {/* <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
               Campaign Type
-            </label>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            </label> */}
+            {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 border-2 border-purple-500 bg-purple-50 dark:bg-purple-900/20 rounded-xl cursor-pointer">
                 <div className="text-center">
                   <Zap className="w-8 h-8 text-purple-500 mx-auto mb-2" />
@@ -298,7 +298,7 @@ const AdsPage: React.FC = () => {
                   <p className="text-sm text-gray-600 dark:text-gray-400">Expand your brand's reach</p>
                 </div>
               </div>
-            </div>
+            </div> */}
           </div>
 
           {/* Target Audience */}
@@ -379,12 +379,12 @@ const AdsPage: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200 dark:border-gray-700">
-            <button className="px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
+            {/* <button className="px-6 py-3 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
               Save as Draft
             </button>
             <button className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
               Preview
-            </button>
+            </button> */}
             <button className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105">
               Create Campaign
             </button>

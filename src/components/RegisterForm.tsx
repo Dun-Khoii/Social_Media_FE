@@ -324,7 +324,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
             onClick={onToggleMode}
             className='font-medium text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline'
           >
-            Login here
+            Log in here
           </button>
         </p>
       </div>
