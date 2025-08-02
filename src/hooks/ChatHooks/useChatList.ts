@@ -1,0 +1,334 @@
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { getUserChannels, creatChannelPrivate } from "../../api/chat-channel";
+import { searchFriends } from "../../api";
+import { useAuth } from "../../contexts/AuthContext";
+import useDebounce from "../useDebounce";
+
+interface ChatItem {
+  _id: string;
+  channelId: string;
+  type: "private" | "group";
+  name: string;
+  avatar?: string;
+  lastMessage?: string;
+  time?: string;
+  unread: number;
+  isOnline: boolean;
+  messages?: any[];
+  members?: any[];
+}
+
+export const useChatList = () => {
+  const [recentChats, setRecentChats] = useState<ChatItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchInputValue, setSearchInputValue] = useState("");
+  const [friendSearchResults, setFriendSearchResults] = useState<any[]>([]);
+  const [isSearchingFriends, setIsSearchingFriends] = useState(false);
+
+  // Refs để tránh infinite loop
+  const searchAbortController = useRef<AbortController | null>(null);
+  const lastSearchQuery = useRef<string>("");
+  const hasInitialFetch = useRef<boolean>(false);
+
+  const { user } = useAuth();
+  const searchQuery = useDebounce(searchInputValue, 300);
+
+  // Memoize user ID để tránh dependency thay đổi liên tục
+  const userId = useMemo(() => user?._id, [user?._id]);
+
+  // Fetch chat list - loại bỏ dependency user
+  const fetchChatList = useCallback(async () => {
+    if (!userId) return; // Early return nếu chưa có user
+
+    try {
+      setLoading(true);
+      const response = await getUserChannels();
+      if (response.success) {
+        const chats: ChatItem[] = response.data.map((channel: any) => {
+          let displayName = "";
+          let displayAvatar = "";
+
+          if (channel.type === "group") {
+            displayName = channel.name || "Group Chat";
+            displayAvatar = channel.avatar;
+          } else {
+            const otherMember = channel.members?.find(
+              (member: any) => member.userId._id !== userId
+            );
+            displayName = otherMember?.userId.fullName || "Unknown User";
+            displayAvatar = otherMember?.userId.avatar_url;
+          }
+
+          return {
+            _id: channel._id,
+            channelId: channel.channelId,
+            type: channel.type,
+            name: displayName,
+            avatar: displayAvatar,
+            lastMessage: "Click to show messages",
+            unread: 0,
+            isOnline: Math.random() > 0.5,
+            members: channel.members,
+          };
+        });
+        setRecentChats(chats);
+      }
+    } catch (error) {
+      console.error("Error fetching chat list:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]); // Chỉ depend vào userId (memoized)
+
+  // Handle create new channel
+  const handleCreateNewChannel = useCallback(
+    async (friend: any) => {
+      if (!userId) return;
+
+      try {
+        setLoading(true);
+        const response = await creatChannelPrivate({
+          userAId: userId,
+          userBId: friend._id,
+        });
+
+        if (
+          response.status === 200 ||
+          response.status === 201 ||
+          response.success
+        ) {
+          // Fetch lại chat list thay vì gọi fetchChatList (tránh dependency)
+          const newResponse = await getUserChannels();
+          if (newResponse.success) {
+            const chats: ChatItem[] = newResponse.data.map((channel: any) => {
+              let displayName = "";
+              let displayAvatar = "";
+
+              if (channel.type === "group") {
+                displayName = channel.name || "Group Chat";
+                displayAvatar = channel.avatar;
+              } else {
+                const otherMember = channel.members?.find(
+                  (member: any) => member.userId._id !== userId
+                );
+                displayName = otherMember?.userId.fullName || "Unknown User";
+                displayAvatar = otherMember?.userId.avatar_url;
+              }
+
+              return {
+                _id: channel._id,
+                channelId: channel.channelId,
+                type: channel.type,
+                name: displayName,
+                avatar: displayAvatar,
+                lastMessage: "Click to show messages",
+                unread: 0,
+                isOnline: Math.random() > 0.5,
+                members: channel.members,
+              };
+            });
+            setRecentChats(chats);
+          }
+
+          const newChannel = response.data;
+          const newChatItem: ChatItem = {
+            _id: newChannel._id,
+            channelId: newChannel.channelId,
+            type: "private",
+            name: friend.fullName,
+            avatar: friend.avatar_url,
+            lastMessage: "Click to start a conversation",
+            unread: 0,
+            isOnline: false,
+            members: newChannel.members,
+          };
+
+          setSearchInputValue("");
+          return newChatItem;
+        }
+      } catch (error) {
+        console.error("Error creating new channel:", error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [userId] // Chỉ depend vào userId
+  );
+
+  // Mark chat as read
+  const markChatAsRead = useCallback((channelId: string) => {
+    setRecentChats((prev) =>
+      prev.map((chat) =>
+        chat.channelId === channelId ? { ...chat, unread: 0 } : chat
+      )
+    );
+  }, []);
+
+  // Update chat with new message
+  const updateChatWithNewMessage = useCallback(
+    (channelId: string, message: any) => {
+      setRecentChats((prev) =>
+        prev.map((chat) =>
+          chat.channelId === channelId
+            ? {
+                ...chat,
+                lastMessage: message.content || "Attachment sent",
+                time: "Just now",
+                unread: (chat.unread || 0) + 1,
+              }
+            : chat
+        )
+      );
+    },
+    []
+  );
+
+  // Update chat when user sends message
+  const updateChatWithSentMessage = useCallback(
+    (channelId: string, lastMessage: string, time: string) => {
+      setRecentChats((prev) =>
+        prev.map((chat) =>
+          chat.channelId === channelId ? { ...chat, lastMessage, time } : chat
+        )
+      );
+    },
+    []
+  );
+
+  // Get filtered chats
+  const filteredChats = useMemo(
+    () =>
+      recentChats.filter((chat) =>
+        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    [recentChats, searchQuery]
+  );
+
+  // Calculate total unread
+  const totalUnread = useMemo(() => {
+    return recentChats.reduce(
+      (total, chat) =>
+        total + (typeof chat.unread === "number" ? chat.unread : 0),
+      0
+    );
+  }, [recentChats]);
+
+  // Memoize channel user IDs - STABLE reference
+  const channelUserIds = useMemo(() => {
+    return recentChats
+      .filter((chat) => chat.type === "private")
+      .flatMap((chat) => chat.members?.map((m) => m.userId._id) || [])
+      .join(","); // Convert to string để so sánh stable
+  }, [recentChats]);
+
+  // Auto-fetch ONLY on mount và khi có userId
+  useEffect(() => {
+    if (userId && !hasInitialFetch.current) {
+      hasInitialFetch.current = true;
+      fetchChatList();
+    }
+  }, [userId, fetchChatList]);
+
+  // Friend search effect - OPTIMIZED
+  useEffect(() => {
+    const searchInFriends = async () => {
+      // Early returns
+      if (!searchQuery.trim()) {
+        setFriendSearchResults([]);
+        lastSearchQuery.current = "";
+        return;
+      }
+
+      if (searchQuery === lastSearchQuery.current) {
+        return;
+      }
+
+      // Cancel previous search
+      if (searchAbortController.current) {
+        searchAbortController.current.abort();
+      }
+
+      try {
+        setIsSearchingFriends(true);
+        searchAbortController.current = new AbortController();
+
+        // Always search friends when there's a search query, don't depend on chat results
+        const response = await searchFriends(searchQuery);
+
+        if (searchAbortController.current?.signal.aborted) {
+          return;
+        }
+
+        // Parse channelUserIds từ string
+        const userIdsArray = channelUserIds
+          ? channelUserIds.split(",").filter(Boolean)
+          : [];
+
+        const filteredFriends = response.data.filter(
+          (friend: any) => !userIdsArray.includes(friend._id)
+        );
+
+        setFriendSearchResults(filteredFriends);
+        lastSearchQuery.current = searchQuery;
+      } catch (error: any) {
+        if (error.name !== "AbortError") {
+          console.error("Error searching friends:", error);
+          setFriendSearchResults([]);
+        }
+      } finally {
+        setIsSearchingFriends(false);
+      }
+    };
+
+    const timeoutId = setTimeout(searchInFriends, 300); // Tăng debounce time
+
+    return () => {
+      clearTimeout(timeoutId);
+      if (searchAbortController.current) {
+        searchAbortController.current.abort();
+      }
+    };
+  }, [searchQuery, channelUserIds]); // Loại bỏ filteredChats dependency
+
+  // Separate effect for clearing search results when input is empty
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFriendSearchResults([]);
+      lastSearchQuery.current = "";
+    }
+  }, [searchQuery]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (searchAbortController.current) {
+        searchAbortController.current.abort();
+      }
+    };
+  }, []);
+
+  return {
+    // Display data (read-only)
+    chats: filteredChats,
+    totalUnread,
+    loading,
+
+    // Search state
+    searchInputValue,
+    setSearchInputValue,
+    searchQuery,
+    friendSearchResults,
+    isSearchingFriends,
+
+    // Actions
+    fetchChatList,
+    handleCreateNewChannel,
+
+    // Internal actions for coordination
+    markChatAsRead,
+    updateSentMessage: updateChatWithSentMessage,
+    updateNewMessage: updateChatWithNewMessage,
+  };
+};
+
+export type { ChatItem };

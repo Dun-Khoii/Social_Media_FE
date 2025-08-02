@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
-import FloatingChatButton from "../components/FloatingChatButton";
 import {
   getFriendsList,
   getIncomingFriendRequests,
@@ -43,6 +42,7 @@ import TabInvites from "../components/TabsInProfile/TabInvites";
 import TabGroups from "../components/TabsInProfile/TabGroups";
 import { formatDate } from "../utils/ConvertDate";
 import { useParams } from "react-router-dom";
+import ChatWidget from "../components/ChatWidget";
 
 const ProfilePage = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -187,13 +187,13 @@ const ProfilePage = () => {
       default:
         if (isTabLoading) {
           return (
-            <div className="flex justify-center items-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+            <div className='flex justify-center items-center py-8'>
+              <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
             </div>
           );
         }
         return (
-          <div className="space-y-6">
+          <div className='space-y-6'>
             {userPosts.length > 0 ? (
               userPosts.map((post: PostType) => (
                 <Post
@@ -205,7 +205,7 @@ const ProfilePage = () => {
                 />
               ))
             ) : (
-              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+              <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
                 No posts yet
               </div>
             )}
@@ -278,21 +278,21 @@ const ProfilePage = () => {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <div className='min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300'>
       {/* Header */}
       <Header />
 
       {/* Main Content with proper top spacing */}
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-12 pt-20 sm:pt-18">
+      <div className='max-w-7xl mx-auto flex flex-col lg:flex-row gap-7 p-4 lg:p-12 pt-20 sm:pt-18'>
         {/* Main Content */}
-        <div className="flex-1 order-1">
-          <div className="space-y-6">
+        <div className='flex-1 order-1'>
+          <div className='space-y-6'>
             {/* Profile Header */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden'>
               {/* Cover Photo with Blur Overlay */}
-              <div className="relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
+              <div className='relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden'>
                 {/* Blur overlay to reduce confusion */}
-                <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]"></div>
+                <div className='absolute inset-0 bg-black/20 backdrop-blur-[1px]'></div>
                 {/* <div className="absolute inset-0">
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                     <div className="w-32 h-32 md:w-40 md:h-40 border-4 border-white/30 rounded-full opacity-80 animate-pulse"></div>
@@ -303,116 +303,116 @@ const ProfilePage = () => {
                 </div> */}
                 <img
                   src={user?.cover_photo_url}
-                  alt="Cover"
-                  className="w-full h-full object-cover"
+                  alt='Cover'
+                  className='w-full h-full object-cover'
                 />
-                <button className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors">
-                  <Camera className="w-5 h-5" />
+                <button className='absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors'>
+                  <Camera className='w-5 h-5' />
                 </button>
               </div>
 
               {/* Profile Info */}
-              <div className="relative px-4 sm:px-6 pb-6">
+              <div className='relative px-4 sm:px-6 pb-6'>
                 {/* Avatar - Separated from background with better mobile spacing */}
-                <div className="flex justify-center -mt-12 sm:-mt-16 mb-4">
-                  <div className="relative">
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800">
+                <div className='flex justify-center -mt-12 sm:-mt-16 mb-4'>
+                  <div className='relative'>
+                    <div className='w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800'>
                       <Avatar
                         src={user?.avatar_url}
                         name={user?.fullName}
-                        size="xl"
-                        className="w-full h-full rounded-xl"
+                        size='xl'
+                        className='w-full h-full rounded-xl'
                       />
                     </div>
-                    <button className="absolute bottom-0 right-0 p-1.5 sm:p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
-                      <Camera className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <button className='absolute bottom-0 right-0 p-1.5 sm:p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105'>
+                      <Camera className='w-3 h-3 sm:w-4 sm:h-4' />
                     </button>
                   </div>
                 </div>
 
                 {/* User Info */}
-                <div className="text-center mb-6">
-                  <div className="flex items-center justify-center space-x-2 mb-2">
-                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white font-poppins">
+                <div className='text-center mb-6'>
+                  <div className='flex items-center justify-center space-x-2 mb-2'>
+                    <h1 className='text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white font-poppins'>
                       {userInfo.name}
                     </h1>
-                    <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                      <span className="text-white text-xs">✓</span>
+                    <div className='w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center'>
+                      <span className='text-white text-xs'>✓</span>
                     </div>
                   </div>
                   {/* Reduced font size for username */}
-                  <p className="text-gray-500 dark:text-gray-400 mb-2 text-sm">
+                  <p className='text-gray-500 dark:text-gray-400 mb-2 text-sm'>
                     {userInfo.username}
                   </p>
-                  <p className="text-gray-600 dark:text-gray-300 mb-3 text-sm sm:text-base">
+                  <p className='text-gray-600 dark:text-gray-300 mb-3 text-sm sm:text-base'>
                     {userInfo.email}
                   </p>
 
                   {/* Increased padding for bio description */}
-                  <div className="px-4 sm:px-8 mb-4">
-                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-md mx-auto">
+                  <div className='px-4 sm:px-8 mb-4'>
+                    <p className='text-gray-700 dark:text-gray-300 leading-relaxed max-w-md mx-auto'>
                       {userInfo.bio}
                     </p>
                   </div>
 
                   {/* Location and Website */}
-                  <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">
-                    <div className="flex items-center space-x-1">
-                      <MapPin className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <div className='flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4'>
+                    <div className='flex items-center space-x-1'>
+                      <MapPin className='w-3 h-3 sm:w-4 sm:h-4' />
                       <span>{userInfo.location}</span>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <div className='flex items-center space-x-1'>
+                      <LinkIcon className='w-3 h-3 sm:w-4 sm:h-4' />
                       <a
                         href={userInfo.website}
-                        className="text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none"
+                        className='text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none'
                       >
                         {userInfo.website}
                       </a>
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <div className='flex items-center space-x-1'>
+                      <Calendar className='w-3 h-3 sm:w-4 sm:h-4' />
                       <span>{userInfo.joinDate}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Stats */}
-                <div className="flex items-center justify-center space-x-6 sm:space-x-8 mb-6">
-                  <div className="text-center">
-                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+                <div className='flex items-center justify-center space-x-6 sm:space-x-8 mb-6'>
+                  <div className='text-center'>
+                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
                       {userInfo.posts}
                     </div>
-                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
                       Posts
                     </div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+                  <div className='text-center'>
+                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
                       {userInfo.followers.toLocaleString()}
                     </div>
-                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
                       Followers
                     </div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+                  <div className='text-center'>
+                    <div className='text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white'>
                       {userInfo.following.toLocaleString()}
                     </div>
-                    <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                    <div className='text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
                       Following
                     </div>
                   </div>
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm sm:text-base">
-                    <Edit3 className="w-4 h-4" />
+                <div className='flex flex-col sm:flex-row gap-3 justify-center'>
+                  <button className='bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm sm:text-base'>
+                    <Edit3 className='w-4 h-4' />
                     <span>Edit Profile</span>
                   </button>
-                  <button className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
-                    <Settings className="w-4 h-4" />
+                  <button className='bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base'>
+                    <Settings className='w-4 h-4' />
                     <span>Settings</span>
                   </button>
                 </div>
@@ -420,9 +420,9 @@ const ProfilePage = () => {
             </div>
 
             {/* Tabs */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+            <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700'>
               {/* Mobile: Horizontal Scroll Tabs */}
-              <div className="flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+              <div className='flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent'>
                 {tabs.map((tab) => (
                   <motion.button
                     key={tab.id}
@@ -435,22 +435,22 @@ const ProfilePage = () => {
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
                     }`}
                   >
-                    <tab.icon className="w-4 h-4" />
-                    <span className="text-xs sm:text-sm">{tab.label}</span>
+                    <tab.icon className='w-4 h-4' />
+                    <span className='text-xs sm:text-sm'>{tab.label}</span>
                     {tabLoading[tab.id] && (
-                      <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                      <div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
                     )}
                   </motion.button>
                 ))}
               </div>
 
-              <div className="p-4 sm:p-6">{renderTabContent()}</div>
+              <div className='p-4 sm:p-6'>{renderTabContent()}</div>
             </div>
           </div>
         </div>
 
         {/* Right Sidebar - Enhanced with new content */}
-        <div className="w-full lg:w-80 order-2 space-y-6">
+        <div className='w-full lg:w-80 order-2 space-y-6'>
           {/* Recent Photos & Videos */}
           {/* <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between mb-4">
@@ -491,38 +491,38 @@ const ProfilePage = () => {
             </div>
           </div> */}
           {/* Suggested Friends */}
-          <div className="fixed">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className='fixed'>
+            <div className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700'>
               {Suggestions({ suggestions })}
             </div>
 
             {/* Joined Groups */}
-            <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mt-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
+            <div className='bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mt-6'>
+              <div className='flex items-center justify-between mb-4'>
+                <h3 className='text-lg font-bold text-gray-900 dark:text-white font-poppins'>
                   Joined Groups
                 </h3>
-                <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
+                <button className='text-purple-500 hover:text-purple-600 text-sm font-medium'>
                   View All
                 </button>
               </div>
-              <div className="space-y-3">
+              <div className='space-y-3'>
                 {joinedGroups.map((group) => (
                   <div
                     key={group.id}
-                    className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                    className='flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer'
                   >
-                    <div className="flex items-center space-x-3">
+                    <div className='flex items-center space-x-3'>
                       <img
                         src={group.avatar}
                         alt={group.name}
-                        className="w-10 h-10 rounded-lg object-cover"
+                        className='w-10 h-10 rounded-lg object-cover'
                       />
                       <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                        <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
                           {group.name}
                         </h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                        <p className='text-xs text-gray-500 dark:text-gray-400'>
                           {group.members.toLocaleString()} members
                         </p>
                       </div>
@@ -542,8 +542,8 @@ const ProfilePage = () => {
         </div>
       </div>
 
-      {/* Floating Chat Button */}
-      <FloatingChatButton />
+      {/* Chat Widget */}
+      <ChatWidget />
     </div>
   );
 };
