@@ -89,7 +89,7 @@ export default {
     },
   },
   plugins: [
-    function({ addUtilities, addComponents }) {
+    function ({ addUtilities, addComponents }) {
       const newUtilities = {
         '.scrollbar-thin': {
           'scrollbar-width': 'thin',
@@ -134,8 +134,15 @@ export default {
           '-webkit-backdrop-filter': 'blur(20px)',
           'border': '1px solid rgba(255, 255, 255, 0.1)',
         },
+        '.scrollbar-hide': {
+          'scrollbar-width': 'none', /* Firefox */
+          '-ms-overflow-style': 'none', /* IE and Edge */
+        },
+        '.scrollbar-hide::-webkit-scrollbar': {
+          display: 'none', /* Chrome, Safari, Opera */
+        },
       }
-      
+
       const newComponents = {
         '.btn-glow': {
           'position': 'relative',
@@ -175,7 +182,7 @@ export default {
           },
         },
       }
-      
+
       addUtilities(newUtilities)
       addComponents(newComponents)
     }

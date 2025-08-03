@@ -32,6 +32,24 @@ export interface ChangeMemberRoleData {
   role: "admin" | "member";
 }
 
+export interface BanMemberData {
+  group_id: string;
+  user_id: string;
+  ban_reason?: string;
+}
+
+export interface RestrictMemberData {
+  group_id: string;
+  user_id: string;
+  days: number;
+  restrict_reason?: string;
+}
+
+export interface UnbanMemberData {
+  group_id: string;
+  user_id: string;
+}
+
 // Group CRUD operations
 export async function createGroup(data: CreateGroupData) {
   const formData = new FormData();
@@ -101,4 +119,24 @@ export async function handleJoinRequest(
 
 export async function changeMemberRole(data: ChangeMemberRoleData) {
   return api.post("/group/change-role", data);
+}
+
+export async function banMember(data: BanMemberData) {
+  return api.post("/group/ban-member", data);
+}
+
+export async function unbanMember(data: UnbanMemberData) {
+  return api.post("/group/unban-member", data);
+}
+
+export async function restrictMember(data: RestrictMemberData) {
+  return api.post("/group/restrict-member", data);
+}
+
+export async function getBannedMembers(groupId: string) {
+  return api.get(`/group/banned-members/${groupId}`);
+}
+
+export async function getRestrictMembers(groupId: string) {
+  return api.get(`/group/restrict-members/${groupId}`);
 }

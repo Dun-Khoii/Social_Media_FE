@@ -22,6 +22,7 @@ import {
   Shield
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import Avatar from "../components/Avatar";
 import { useTheme } from '../contexts/ThemeContext';
 
 const GroupPage: React.FC = () => {
@@ -153,7 +154,7 @@ const GroupPage: React.FC = () => {
                 <div key={member.id} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
                   <div className="flex items-center space-x-3">
                     <div className="relative">
-                      <DefaultAvatar name={member.name} size="md" />
+                      <Avatar name={member.name} size="md" />
                       {member.isOnline && (
                         <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
                       )}
@@ -250,7 +251,7 @@ const GroupPage: React.FC = () => {
             {/* Post Creator */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
               <div className="flex items-start space-x-4">
-                <DefaultAvatar name="Current User" size="md" />
+                <Avatar name="Current User" size="md" />
                 <div className="flex-1">
                   <textarea
                     value={postContent}
@@ -324,7 +325,7 @@ const GroupPage: React.FC = () => {
                 {/* Post Header */}
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-3">
-                    <DefaultAvatar name={post.author} size="md" />
+                    <Avatar name={post.author} size="md" />
                     <div>
                       <div className="flex items-center space-x-2">
                         <h3 className="font-semibold text-gray-900 dark:text-white">{post.author}</h3>

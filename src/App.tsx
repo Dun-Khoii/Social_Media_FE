@@ -17,6 +17,7 @@ import MessagingPopup from "./components/MessagingPopup";
 import CommentPopup from "./components/CommentPopup";
 import SettingsPopup from "./components/SettingsPopup";
 import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import GroupManagementPage from "./page/GroupManagementPage";
 
 function AppContent() {
   //gắn tạm logout
@@ -64,6 +65,10 @@ function AppContent() {
           <Route
             path="/group/:groupId"
             element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/group"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
           />
           <Route
             path="/entertainment"
