@@ -53,12 +53,20 @@ export interface UnbanMemberData {
 // Group CRUD operations
 export async function createGroup(data: CreateGroupData) {
   const formData = new FormData();
+
   formData.append("name", data.name);
-  if (data.description) formData.append("description", data.description);
-  formData.append("privacy", data.privacy);
-  if (data.media) {
-    data.media.forEach((file) => formData.append("media", file));
+  if (data.description) {
+    formData.append("description", data.description);
   }
+  formData.append(
+    "privacy",
+    data.privacy.charAt(0).toUpperCase() + data.privacy.slice(1)
+  );
+
+  if (data.media && data.media.length > 0) {
+    formData.append("media", data.media[0]); // Chỉ lấy file đầu tiên
+  }
+
   return api.post("/group", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });

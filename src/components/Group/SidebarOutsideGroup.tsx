@@ -21,6 +21,7 @@ interface GroupSidebarProps {
     unreadPosts: number;
   }[];
   getRoleIcon: (role: string) => React.ReactNode;
+  handleCreateGroup: () => void;
 }
 
 const SidebarOutsideGroup: React.FC<GroupSidebarProps> = ({
@@ -31,6 +32,7 @@ const SidebarOutsideGroup: React.FC<GroupSidebarProps> = ({
   filters,
   filteredGroups,
   getRoleIcon,
+  handleCreateGroup,
 }) => {
   const navigate = useNavigate();
 
@@ -100,7 +102,10 @@ const SidebarOutsideGroup: React.FC<GroupSidebarProps> = ({
         </div>
 
         <div className="mb-4">
-          <button className="bg-gradient-to-r from-[#e05a57] to-[#c078af] text-white px-4 sm:px-6 py-2 rounded-xl font-medium transition-all duration-300 flex items-center justify-center space-x-2 text-sm sm:text-base w-full sm:w-auto shadow-lg hover:shadow-purple-500/25 hover:scale-105">
+          <button
+            onClick={handleCreateGroup}
+            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2"
+          >
             <Plus className="w-4 h-4" />
             <span>Create Group</span>
           </button>

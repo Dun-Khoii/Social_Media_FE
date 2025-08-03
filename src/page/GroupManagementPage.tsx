@@ -24,6 +24,7 @@ import SidebarOutsideGroup from "../components/Group/SidebarOutsideGroup";
 import GroupCardGrid from "../components/Group/GroupCardGrid";
 import GroupPostCard from "../components/Group/GroupPostCard";
 import GroupCommentPopup from "../components/Group/GroupCommentPopup";
+import GroupForm from "../components/Group/GroupForm";
 import { getMyGroups } from "../api/groups";
 import { getGroupFeed } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
@@ -31,6 +32,8 @@ import { useTheme } from "../contexts/ThemeContext";
 
 const GroupManagementPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  
   const [searchQuery, setSearchQuery] = useState("");
   type TabType = "all" | "admin" | "member";
   const [activeFilter, setActiveFilter] = useState<TabType>("all");
@@ -42,23 +45,40 @@ const GroupManagementPage: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
 
+  // Logic để xác định có hiển thị form tạo nhóm không
+  const showCreateForm = location.pathname.includes("/create");
+
+  // Hàm xử lý chuyển trang tạo nhóm
+  const handleCreateGroup = () => {
+    navigate("/groups/create");
+  };
+
+  // Hàm xử lý khi tạo nhóm thành công
+  const handleGroupCreated = (groupData: any) => {
+    console.log("Creating group with data:", groupData);
+    // Sau khi tạo thành công, quay lại trang chính
+    navigate("/group");
+    fetchGroups();
+  };
+
   const handleGroupCommentClick = (post: any) => {
     setSelectedGroupPost(post);
     setShowGroupCommentPopup(true);
   };
 
+  const fetchGroups = async () => {
+    setLoading(true);
+    try {
+      const res = await getMyGroups();
+      setUserGroups(res.data.groups);
+    } catch (err) {
+      console.error("Failed to fetch user groups", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchGroups = async () => {
-      setLoading(true);
-      try {
-        const res = await getMyGroups();
-        setUserGroups(res.data.groups);
-      } catch (err) {
-        console.error("Failed to fetch user groups", err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchGroups();
   }, []);
 
@@ -71,7 +91,6 @@ const GroupManagementPage: React.FC = () => {
             let commentsCount = 0;
 
             try {
-              // Lấy số lượng comment cho mỗi post
               const countRes = await getGroupPostCommentCount(post._id);
               commentsCount = countRes.data.count || 0;
             } catch (error) {
@@ -114,7 +133,7 @@ const GroupManagementPage: React.FC = () => {
     fetchGroupPosts();
   }, []);
 
-  //Map lại dữ liệu
+  // Map lại dữ liệu
   const mappedGroups = userGroups.map((group) => ({
     id: group._id,
     name: group.name,
@@ -141,7 +160,6 @@ const GroupManagementPage: React.FC = () => {
     { id: "member", label: "Member", count: memberCount },
   ];
 
-  // Thay filteredGroups này bằng logic BE khi tích hợp
   const filteredGroups = mappedGroups.filter((group) => {
     const matchesFilter =
       activeFilter === "all" || group.role.toLowerCase() === activeFilter;
@@ -150,7 +168,7 @@ const GroupManagementPage: React.FC = () => {
       group.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesFilter && matchesSearch;
   });
-  // này là biến lọc role của nhóm, có thể là Admin hoặc Member
+
   const getRoleIcon = (role: string) => {
     switch (role) {
       case "admin":
@@ -179,42 +197,53 @@ const GroupManagementPage: React.FC = () => {
           filters={filters}
           filteredGroups={filteredGroups}
           getRoleIcon={getRoleIcon}
+          handleCreateGroup={handleCreateGroup} // Thêm prop này
         />
 
         {/* Main Content */}
         <div className="flex-1 ml-[28%]">
-          <div className="space-y-6">
-            {/* GroupsCard Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              {filteredGroups.slice(0, 4).map((group) => (
-                <GroupCardGrid
-                  key={group.id}
-                  group={group}
-                  onClick={() => navigate(`/group/${group.id}`)}
-                  getRoleIcon={getRoleIcon}
-                />
-              ))}
-            </div>
-
-            {/* Combined Feed */}
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 font-poppins">
-                Recent Group Activity
-              </h2>
-              <div className="space-y-6">
-                {groupPosts.slice(0, 4).map((post) => (
-                  <GroupPostCard
-                    key={post.id}
-                    post={post}
-                    onCommentClick={() => handleGroupCommentClick(post)}
+          {showCreateForm ? (
+            /* Hiển thị form tạo nhóm */
+            <GroupForm
+              onSubmit={handleGroupCreated}
+              onCancel={() => navigate("/group")}
+            />
+          ) : (
+            /* Hiển thị nội dung chính */
+            <div className="space-y-6">
+              {/* GroupsCard Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                {filteredGroups.slice(0, 4).map((group) => (
+                  <GroupCardGrid
+                    key={group.id}
+                    group={group}
+                    onClick={() => navigate(`/group/${group.id}`)}
+                    getRoleIcon={getRoleIcon}
                   />
                 ))}
               </div>
+
+              {/* Combined Feed */}
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 font-poppins">
+                  Recent Group Activity
+                </h2>
+                <div className="space-y-6">
+                  {groupPosts.slice(0, 4).map((post) => (
+                    <GroupPostCard
+                      key={post.id}
+                      post={post}
+                      onCommentClick={() => handleGroupCommentClick(post)}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
-      {/*Thêm GroupCommentPopup */}
+
+      {/* GroupCommentPopup */}
       <GroupCommentPopup
         isOpen={showGroupCommentPopup}
         onClose={() => {

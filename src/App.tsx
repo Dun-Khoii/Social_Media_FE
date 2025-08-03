@@ -71,6 +71,10 @@ function AppContent() {
             element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
           />
           <Route
+            path="/groups/create"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
+          />
+          <Route
             path="/entertainment"
             element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
           />
