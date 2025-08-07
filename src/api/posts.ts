@@ -42,6 +42,14 @@ export async function getUserPosts() {
   return api.get(`/post`);
 }
 
+export async function getPostsByUserId(userId: string) {
+  return api.get(`/post/user/${userId}`);
+}
+
+export async function searchPostQuery(query: string) {
+  return api.get(`/post/search?query=${query}`);
+}
+
 export async function getPostById(id: string) {
   return api.get(`/post/${id}`);
 }

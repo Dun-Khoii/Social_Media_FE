@@ -1,42 +1,14 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
 import { TokenService } from "../api/tokenManager";
-import { 
-  api, 
-  getMe, 
-  loginApi, 
-  logoutAllApi, 
-  logoutApi,
-  updateProfile,
-  updateAvatar,
-  getUserSettings,
-  updateUserSetting,
-  convertNotificationSettingsToBE,
-  convertBESettingsToFE,
-  UpdateProfileData,
-  UpdateAvatarData,
-  UserSetting,
-  UpdateUserSettingData,
-  deleteAccount
-} from "../api";
+import { api, getMe, loginApi, logoutApi, User } from "../api";
+import { AxiosError } from "axios";
 
-interface User {
-  _id: string;
-  email: string;
-  fullName: string;
-  avatar_url: string;
-  username?: string;
-  bio?: string;
-  location?: string;
-  phone?: string;
-  website?: string;
-}
-
-interface User {
-  _id: string;
-  email: string;
-  fullName: string;
-  avatar_url: string;
-}
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
@@ -50,54 +22,75 @@ interface AuthContextType {
   updateNotificationSettings: (userId: string, settings: any) => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
 }
-const AuthContext = createContext<AuthContextType | null>(null);
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  useEffect(() => {
-    const init = async () => {
-      let token = TokenService.getAccessToken();
+  // Sử dụng useCallback để memoize hàm init
+  const init = useCallback(async () => {
+    let token = TokenService.getAccessToken();
 
-      try {
-        // Nếu chưa có access token → thử refresh từ cookie
-        if (!token) {
-          const res = await api.post("/refresh", {}, { withCredentials: true });
-          const newToken = res.data.accessToken;
+    try {
+      // 1. Tự động refresh token nếu cần
+      if (!token) {
+        const refreshRes = await api.post(
+          "/refresh",
+          {},
+          { withCredentials: true }
+        );
+        const newToken = refreshRes.data.accessToken;
+        TokenService.setAccessToken(newToken);
+      }
 
-          TokenService.setAccessToken(newToken);
-        }
-
-        // Dù là token cũ hay mới thì cũng gọi getMe()
-        const meRes = await getMe();
-        setUser(meRes.data);
-      } catch (err) {
-        console.error("Auth init error", err);
+      // 2. Lấy thông tin người dùng với token đã có
+      const meRes = await getMe();
+      setUser(meRes.data);
+    } catch (err) {
+      if (err instanceof AxiosError && err.response?.status === 401) {
+        // Token hết hạn hoặc không hợp lệ, xóa token và đặt user về null
         TokenService.clear();
         setUser(null);
-      } finally {
-        setLoading(false);
+      } else {
+        console.error("Auth init error", err);
       }
-    };
+    } finally {
+      setLoading(false);
+    }
+  }, []); // Phụ thuộc rỗng vì hàm này chỉ cần chạy 1 lần khi mount
 
+  useEffect(() => {
     init();
-  }, []);
+  }, [init]);
 
-  // Hàm login (FE gọi BE login, lưu token, load user)
+  // Hàm login
   const login = async (email: string, password: string) => {
-    const res = await loginApi({ email, password }, true); // true để withCredentials
-    TokenService.setAccessToken(res.data.accessToken);
+    try {
+      const res = await loginApi({ email, password }, true);
+      TokenService.setAccessToken(res.data.accessToken);
 
-    const userRes = await getMe();
-    setUser(userRes.data);
+      // Nếu API login đã trả về thông tin user, dùng nó luôn
+      // Nếu không, gọi getMe() để lấy thông tin
+      const userRes = await getMe();
+      setUser(userRes.data);
+    } catch (err) {
+      console.error("Login failed", err);
+      throw err; // Ném lỗi ra để component có thể xử lý
+    }
   };
 
-  // Hàm logout (xóa token, reset user)
+  // Hàm logout
   const logout = async () => {
-    await logoutApi();
-    TokenService.clear();
-    setUser(null);
+    try {
+      await logoutApi();
+    } catch (err) {
+      console.error("Logout error", err);
+    } finally {
+      TokenService.clear();
+      setUser(null);
+    }
   };
 
   // Hàm cập nhật user data trong context
@@ -173,7 +166,7 @@ export const AuthProvider = ({ children }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;

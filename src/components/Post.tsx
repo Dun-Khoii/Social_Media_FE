@@ -17,6 +17,7 @@ import {
   reactToPost,
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
+import { Link } from "react-router-dom";
 
 interface PostProps {
   post: PostType;
@@ -107,7 +108,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     >
       {/* Post Header */}
       <div className="flex items-start justify-between mb-4">
-        <div className="flex items-start space-x-3">
+        <Link to={`/profile/${post.author._id}`} className="flex items-start space-x-3">
           <div className="flex-shrink-0">
             <Avatar
               src={post.author.avatar_url}
@@ -116,7 +117,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             />
           </div>
           <div className="flex-grow">
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 hover:underline">
               <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
                 {post.author.fullName}
               </h3>
@@ -125,7 +126,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
               {formatDate(post.createdAt)}
             </p>
           </div>
-        </div>
+        </Link>
 
         <motion.button
           whileHover={{ scale: 1.1 }}
