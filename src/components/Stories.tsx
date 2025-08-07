@@ -1,6 +1,6 @@
 import React from "react";
 import { Plus } from "lucide-react";
-import DefaultAvatar from "./DefaultAvatar";
+// import DefaultAvatar from "./DefaultAvatar"; // Đã xoá
 
 const Stories: React.FC = () => {
   const stories = [

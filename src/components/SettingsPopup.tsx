@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog, Tab } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -18,10 +18,13 @@ import {
   Mail,
   Phone,
   Camera,
+  AlertCircle,
+  CheckCircle,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "./Avatar";
 import { useAuth } from "../contexts/AuthContext";
+import { convertBESettingsToFE } from "../api";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -30,20 +33,31 @@ interface SettingsPopupProps {
 
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const { isDark, toggleTheme } = useTheme();
+  const { 
+    user, 
+    updateProfile, 
+    updateAvatar, 
+    updateNotificationSettings,
+    updateUserSetting,
+    getUserSettings
+  } = useAuth();
+  
   const [activeTab, setActiveTab] = useState(0);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   const [accountData, setAccountData] = useState({
-    username: user?.username || "ledoteam",
-    email: user?.email || "evgen@pekoda.com",
-    phone: user?.phone || "+84 123 456 789",
-    fullName: user?.fullName || "Evgen Ledo",
-    avatar_url: user?.avatar_url || "https://example.com/avatar.jpg",
-    bio: "Hello",
-    location: "Hà Nội, Việt Nam",
+    username: user?.username || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    fullName: user?.fullName || "",
+    avatar_url: user?.avatar_url || "",
+    bio: user?.bio || "",
+    location: user?.location || "",
+    website: user?.website || "",
   });
 
   const [securityData, setSecurityData] = useState({
@@ -53,22 +67,62 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     twoFactorEnabled: false,
   });
 
+  // Notification settings - phù hợp với BE keys
   const [notificationSettings, setNotificationSettings] = useState({
     emailNotifications: true,
     pushNotifications: true,
     messageNotifications: true,
-    likeNotifications: false,
-    commentNotifications: true,
-    followNotifications: true,
     groupNotifications: true,
   });
 
   const [privacySettings, setPrivacySettings] = useState({
-    profileVisibility: "public",
-    messagePrivacy: "friends",
+    profileVisibility: "public" as "public" | "private" | "friends",
+    messagePrivacy: "friends" as "public" | "friends" | "none",
     onlineStatus: true,
     readReceipts: true,
   });
+
+  // Load user settings when component mounts
+  useEffect(() => {
+    if (isOpen && user?._id) {
+      loadUserSettings();
+    }
+  }, [isOpen, user]);
+
+  // Update account data when user changes
+  useEffect(() => {
+    if (user) {
+      setAccountData({
+        username: user.username || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        fullName: user.fullName || "",
+        avatar_url: user.avatar_url || "",
+        bio: user.bio || "",
+        location: user.location || "",
+        website: user.website || "",
+      });
+    }
+  }, [user]);
+
+  const loadUserSettings = async () => {
+    try {
+      const response = await getUserSettings(user!._id);
+      // getUserSettings trả về trực tiếp array, không có status/data
+      const feSettings = convertBESettingsToFE(response);
+      setNotificationSettings(prev => ({
+        ...prev,
+        ...feSettings
+      }));
+    } catch (error) {
+      console.error("Error loading user settings:", error);
+    }
+  };
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 3000);
+  };
 
   const tabs = [
     { name: "Account", icon: User },
@@ -77,19 +131,99 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     { name: "Interface", icon: Palette },
   ];
 
-  const handleSave = () => {
-    console.log("Saving settings...");
-    onClose();
+  const handleSaveAccount = async () => {
+    setLoading(true);
+    try {
+      const updateData = {
+        username: accountData.username,
+        fullName: accountData.fullName,
+        bio: accountData.bio,
+        location: accountData.location,
+        phone: accountData.phone,
+        website: accountData.website,
+      };
+      
+      const response = await updateProfile(updateData);
+      console.log("Profile update response:", response);
+      showMessage('success', 'Profile updated successfully!');
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      showMessage('error', 'Failed to update profile. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setLoading(true);
+    try {
+      await updateAvatar({ avatar: file });
+      showMessage('success', 'Avatar updated successfully!');
+    } catch (error) {
+      console.error("Error updating avatar:", error);
+      showMessage('error', 'Failed to update avatar. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    setLoading(true);
+    try {
+      await updateNotificationSettings(user!._id, notificationSettings);
+      showMessage('success', 'Notification settings updated!');
+    } catch (error) {
+      console.error("Error updating notifications:", error);
+      showMessage('error', 'Failed to update notification settings.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSavePrivacy = async () => {
+    setLoading(true);
+    try {
+      // Convert privacy settings to BE format
+      const privacySettingsForBE = [
+        {
+          key: "profile.friend",
+          value: privacySettings.profileVisibility,
+          privacy_level: privacySettings.profileVisibility
+        }
+      ];
+      
+      // Update privacy settings using updateUserSetting
+      const promises = privacySettingsForBE.map(setting => 
+        updateUserSetting(user!._id, setting)
+      );
+      
+      await Promise.all(promises);
+      showMessage('success', 'Privacy settings updated!');
+    } catch (error) {
+      console.error("Error updating privacy:", error);
+      showMessage('error', 'Failed to update privacy settings.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderAccountTab = () => (
     <div className="space-y-4">
       <div className="text-center">
         <div className="relative inline-block">
-          <Avatar name="Evgen Ledo" src={accountData.avatar_url} size="lg" />
-          <button className="absolute bottom-0 right-0 p-1.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105">
+          <Avatar name={accountData.fullName} src={accountData.avatar_url} size="lg" />
+          <label className="absolute bottom-0 right-0 p-1.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer">
             <Camera className="w-3 h-3" />
-          </button>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
+          </label>
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
           Click to change avatar
@@ -112,15 +246,26 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Full Name
+          </label>
+          <input
+            type="text"
+            value={accountData.fullName}
+            onChange={(e) =>
+              setAccountData((prev) => ({ ...prev, fullName: e.target.value }))
+            }
+            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
             Email
           </label>
           <input
             type="email"
             value={accountData.email}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, email: e.target.value }))
-            }
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            disabled
+            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed"
           />
         </div>
         <div>
@@ -138,13 +283,26 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Address
+            Location
           </label>
           <input
             type="text"
             value={accountData.location}
             onChange={(e) =>
               setAccountData((prev) => ({ ...prev, location: e.target.value }))
+            }
+            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Website
+          </label>
+          <input
+            type="url"
+            value={accountData.website}
+            onChange={(e) =>
+              setAccountData((prev) => ({ ...prev, website: e.target.value }))
             }
             className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           />
@@ -160,10 +318,24 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           onChange={(e) =>
             setAccountData((prev) => ({ ...prev, bio: e.target.value }))
           }
-          rows={2}
+          rows={3}
           className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
+          placeholder="Tell us about yourself..."
         />
       </div>
+
+      <button
+        onClick={handleSaveAccount}
+        disabled={loading}
+        className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {loading ? (
+          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        ) : (
+          <Save className="w-4 h-4" />
+        )}
+        <span>{loading ? "Saving..." : "Save Changes"}</span>
+      </button>
     </div>
   );
 
@@ -315,7 +487,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               onChange={(e) =>
                 setPrivacySettings((prev) => ({
                   ...prev,
-                  profileVisibility: e.target.value,
+                  profileVisibility: e.target.value as "public" | "private" | "friends",
                 }))
               }
               className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
@@ -334,7 +506,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               onChange={(e) =>
                 setPrivacySettings((prev) => ({
                   ...prev,
-                  messagePrivacy: e.target.value,
+                  messagePrivacy: e.target.value as "public" | "friends" | "none",
                 }))
               }
               className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
@@ -346,6 +518,18 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
       </div>
+      <button
+        onClick={handleSavePrivacy}
+        disabled={loading}
+        className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {loading ? (
+          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        ) : (
+          <Save className="w-4 h-4" />
+        )}
+        <span>{loading ? "Saving..." : "Save Changes"}</span>
+      </button>
     </div>
   );
 
@@ -366,9 +550,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   {key === "emailNotifications" && "Email Notifications"}
                   {key === "pushNotifications" && "Push Notifications"}
                   {key === "messageNotifications" && "Message Notifications"}
-                  {key === "likeNotifications" && "Like Notifications"}
-                  {key === "commentNotifications" && "Comment Notifications"}
-                  {key === "followNotifications" && "Follow Notifications"}
                   {key === "groupNotifications" && "Group Notifications"}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
@@ -378,12 +559,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                     "Receive push notifications on devices"}
                   {key === "messageNotifications" &&
                     "Get notified when there are new messages"}
-                  {key === "likeNotifications" &&
-                    "Get notified when someone likes a post"}
-                  {key === "commentNotifications" &&
-                    "Get notified when there are new comments"}
-                  {key === "followNotifications" &&
-                    "Get notified when someone follows you"}
                   {key === "groupNotifications" &&
                     "Group activity notifications"}
                 </p>
@@ -411,6 +586,18 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           ))}
         </div>
       </div>
+      <button
+        onClick={handleSaveNotifications}
+        disabled={loading}
+        className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {loading ? (
+          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+        ) : (
+          <Save className="w-4 h-4" />
+        )}
+        <span>{loading ? "Saving..." : "Save Changes"}</span>
+      </button>
     </div>
   );
 
@@ -528,6 +715,15 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 </button>
               </div>
 
+              {message && (
+                <div className={`p-3 rounded-lg ${message.type === 'success' ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200' : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'}`}>
+                  <div className="flex items-center">
+                    {message.type === 'success' ? <CheckCircle className="w-5 h-5 mr-2" /> : <AlertCircle className="w-5 h-5 mr-2" />}
+                    <span>{message.text}</span>
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col lg:flex-row h-[calc(85vh-100px)]">
                 {/* Sidebar */}
                 <div className="w-full lg:w-56 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-gray-700 p-2">
@@ -574,7 +770,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   <span>Change password</span>
                 </button>
                 <button
-                  onClick={handleSave}
+                  onClick={handleSaveAccount}
                   className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
                 >
                   <Save className="w-3 h-3" />

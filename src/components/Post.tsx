@@ -33,13 +33,21 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   useEffect(() => {
     const getReaction = async () => {
-      const res = await getUserReactionsForPosts(post._id);
-      const reactionResponse = await getPostReactions(post._id);
-      const resCountComments = await countCommentsOfPost(post._id);
-      console.log("reaction ", reactionResponse.data);
-      setReaction(res.data.type || "");
-      setReactionData(reactionResponse.data || { reactions: [], counts: [] });
-      setCountComments(resCountComments.data || 0);
+      try {
+        const res = await getUserReactionsForPosts(post._id);
+        const reactionResponse = await getPostReactions(post._id);
+        const resCountComments = await countCommentsOfPost(post._id);
+        console.log("reaction ", reactionResponse.data);
+        setReaction(res.data.type || "");
+        setReactionData(reactionResponse.data || { reactions: [], counts: [] });
+        setCountComments(resCountComments.data || 0);
+      } catch (error) {
+        console.warn("Error loading reactions:", error);
+        // Set default values if API fails
+        setReaction("");
+        setReactionData({ reactions: [], counts: [] });
+        setCountComments(0);
+      }
     };
     getReaction();
   }, [post]);

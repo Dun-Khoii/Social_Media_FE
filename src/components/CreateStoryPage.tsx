@@ -17,11 +17,11 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Header from "../components/Header";
-import DefaultAvatar from "../components/DefaultAvatar";
 import PekodaLogo from "../components/PekodaLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import AppHeaderLayout from "../components/AppHeaderLayout";
 import GroupSidebar from "../components/GroupSidebar";
+import Avatar from "./Avatar";
 
 const CreateStoryPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -643,7 +643,7 @@ const CreateStoryPage: React.FC = () => {
                   <div className="absolute inset-0 flex flex-col justify-between p-6">
                     {/* Header */}
                     <div className="flex items-center space-x-3">
-                      <DefaultAvatar name="Your Name" size="sm" />
+                      <Avatar name="Your Name" size="sm" />
                       <div>
                         <h3 className="text-white font-semibold text-sm">
                           Your Name

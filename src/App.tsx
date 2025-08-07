@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
-import ProfilePage from "./page/ProfilePage";
 import GroupPage from "./page/GroupPage";
 import EntertainmentPage from "./page/EntertainmentPage";
 import AdsPage from "./page/AdsPage";
@@ -11,12 +10,11 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
+import CreateStoryPage from "./components/CreateStoryPage";
+import OtherUserProfilePage from "./components/OtherUserProfilePage";
+import SearchResultsPage from "./page/SearchResultsPage";
 import { useAuth } from "./contexts/AuthContext";
-import PostPopup from "./components/PostPopup";
-import MessagingPopup from "./components/MessagingPopup";
-import CommentPopup from "./components/CommentPopup";
-import SettingsPopup from "./components/SettingsPopup";
-import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import ProfilePage from "./page/ProfilePage";
 
 function AppContent() {
   //gắn tạm logout
@@ -76,6 +74,14 @@ function AppContent() {
           <Route
             path="/ads"
             element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/stories"
+            element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/search"
+            element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
           />
         </Routes>
       </Router>
