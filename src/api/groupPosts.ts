@@ -60,8 +60,8 @@ export async function shareGroupPostToWall(data: ShareGroupPostData) {
   return api.post("/group-post/share", data);
 }
 
-export async function getGroupFeed() {
-  return api.get("/group-post/feed");
+export async function getGroupFeed(page: number = 1, limit: number = 10) {
+  return api.get(`/group-post/feed?page=${page}&limit=${limit}`);
 }
 
 // Group Post reactions

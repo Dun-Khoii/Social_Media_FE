@@ -89,6 +89,9 @@ const GroupCommentPopup = ({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [editingComment, setEditingComment] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
+  const [expandedComments, setExpandedComments] = useState<Set<number>>(
+    new Set()
+  );
   const { user } = useAuth();
 
   const formatDate = (dateString: string): string => {
@@ -226,11 +229,21 @@ const GroupCommentPopup = ({
     setEditText("");
   };
 
+  const depthColors = ["gray-300", "blue-400", "purple-500", "pink-500"];
+
+  const scrollToComment = (commentId: number) => {
+    const el = document.getElementById(`comment-${commentId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-2", "ring-purple-400");
+      setTimeout(() => el.classList.remove("ring-2", "ring-purple-400"), 2000);
+    }
+  };
+
   useEffect(() => {
     const fetchComments = async () => {
       if (!post) return;
       try {
-        // Sử dụng getCommentsOfGroupPost thay vì getCommentsOfPost
         const res = await getCommentsOfGroupPost(post.id);
         if (res?.data?.comments) {
           const commentsData = res.data.comments;
@@ -286,6 +299,7 @@ const GroupCommentPopup = ({
       setImagePreview(null);
       setEditingComment(null);
       setEditText("");
+      setExpandedComments(new Set());
       fetchComments();
     }
   }, [isOpen, post?.id]);
@@ -312,9 +326,8 @@ const GroupCommentPopup = ({
     if ((!newCommentText.trim() && !selectedImage) || !post || !user) return;
 
     try {
-      // Sử dụng CreateGroupPostCommentData
       const data: CreateGroupPostCommentData = {
-        postgr_id: post.id, // Sử dụng postgr_id thay vì post_id
+        postgr_id: post.id,
         content: newCommentText.trim(),
         parent_comment_id: replyTo?.toString(),
       };
@@ -323,7 +336,6 @@ const GroupCommentPopup = ({
         data.media = [selectedImage];
       }
 
-      // Sử dụng createGroupPostComment
       const res = await createGroupPostComment(data);
       if (res?.data?.comment) {
         const newCommentData = {
@@ -377,117 +389,127 @@ const GroupCommentPopup = ({
     }
   };
 
-  //Sử dụng lại CommentItem và CommentList từ CommentPopup
   const CommentItem = ({
     comment,
     isReply = false,
+    depth = 0,
   }: {
     comment: Comment;
     isReply?: boolean;
+    depth?: number;
   }) => {
+    const depthColor = depthColors[depth] || "gray-400";
+    const isEditing = editingComment === comment._id;
+
     return (
-      <div className={`${isReply ? "ml-2" : ""} my-3`}>
-        <div className="flex items-start space-x-3">
-          <img
-            src={comment.user_id.avatar_url}
-            className="w-8 h-8 rounded-full"
-          />
-          <div className="flex-1">
-            <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
-              <div className="text-sm font-semibold text-gray-800 dark:text-white">
-                {comment.user_id.fullName}
-              </div>
-
-              {editingComment === comment._id ? (
-                <div className="mt-2">
-                  <input
-                    type="text"
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    className="w-full p-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter") {
-                        handleEditComment(comment._id, editText);
-                      } else if (e.key === "Escape") {
-                        cancelEditComment();
-                      }
-                    }}
-                    autoFocus
-                  />
-                  <div className="flex space-x-2 mt-2">
-                    <button
-                      onClick={() => handleEditComment(comment._id, editText)}
-                      className="flex items-center space-x-1 text-green-600 hover:text-green-700 text-xs"
-                    >
-                      <Check className="w-3 h-3" />
-                      <span>Save</span>
-                    </button>
-                    <button
-                      onClick={cancelEditComment}
-                      className="flex items-center space-x-1 text-gray-500 hover:text-gray-700 text-xs"
-                    >
-                      <XCircle className="w-3 h-3" />
-                      <span>Cancel</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-sm text-gray-700 dark:text-gray-200">
-                  {comment.content}
-                </div>
-              )}
-
-              {comment.media && comment.media.media_type === "image" && (
-                <div className="mt-2">
-                  <img
-                    src={comment.media.url}
-                    alt="Comment attachment"
-                    className="max-w-full h-auto max-h-64 rounded-lg object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                    onClick={() => window.open(comment.media!.url, "_blank")}
-                  />
-                </div>
-              )}
-
-              {comment.media && comment.media.media_type === "video" && (
-                <div className="mt-2">
-                  <video
-                    src={comment.media.url}
-                    controls
-                    className="max-w-full h-auto max-h-64 rounded-lg"
-                  />
-                </div>
-              )}
-            </div>
-            <div className="text-xs text-gray-500 mt-1 flex items-center space-x-3">
-              <span>{formatDate(comment.createdAt)}</span>
-
-              <ReactionButton
-                reaction={comment.userReaction || null}
-                onChange={(newReaction) =>
-                  handleReactionChange(comment._id, newReaction)
-                }
-              />
-
-              <button
-                onClick={() => setReplyTo(comment._id)}
-                className="flex items-center space-x-1 hover:text-purple-500 transition-colors"
+      <div
+        id={`comment-${comment._id}`}
+        className="relative flex space-x-2 items-start group transition-all duration-300 p-1 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700"
+      >
+        <div className={`w-1 rounded-full bg-${depthColor} mt-2`} />
+        <div className="flex-1">
+          {comment.parent_comment_id && (
+            <div className="text-xs text-gray-500 italic mb-1">
+              Replying to{" "}
+              <span
+                className="underline cursor-pointer hover:text-blue-500"
+                onClick={() => scrollToComment(comment.parent_comment_id!)}
               >
-                <Reply className="w-3 h-3" />
-                <span>Reply</span>
-              </button>
-
-              {user &&
-                comment.user_id._id === user._id &&
-                editingComment !== comment._id && (
+                {findCommentById(comment.parent_comment_id!, comments)?.user_id
+                  .fullName || "user"}
+              </span>
+            </div>
+          )}
+          <div className="flex items-start space-x-3">
+            <img
+              src={comment.user_id.avatar_url}
+              className="w-8 h-8 rounded-full"
+            />
+            <div className="flex-1">
+              <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                <div className="text-sm font-semibold text-gray-800 dark:text-white">
+                  {comment.user_id.fullName}
+                </div>
+                {isEditing ? (
+                  <>
+                    <input
+                      type="text"
+                      value={editText}
+                      onChange={(e) => setEditText(e.target.value)}
+                      className="w-full mt-2 p-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          handleEditComment(comment._id, editText);
+                        } else if (e.key === "Escape") {
+                          cancelEditComment();
+                        }
+                      }}
+                      autoFocus
+                    />
+                    <div className="flex space-x-2 mt-2 text-xs">
+                      <button
+                        onClick={() => handleEditComment(comment._id, editText)}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <Check className="inline w-3 h-3 mr-1" />
+                        Save
+                      </button>
+                      <button
+                        onClick={cancelEditComment}
+                        className="text-gray-500 hover:text-gray-700"
+                      >
+                        <XCircle className="inline w-3 h-3 mr-1" />
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-sm text-gray-700 dark:text-gray-200 mt-1">
+                    {comment.content}
+                  </div>
+                )}
+                {comment.media && comment.media.media_type === "image" && (
+                  <div className="mt-2">
+                    <img
+                      src={comment.media.url}
+                      alt="Comment attachment"
+                      className="max-w-full h-auto max-h-64 rounded-lg object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => window.open(comment.media!.url, "_blank")}
+                    />
+                  </div>
+                )}
+                {comment.media && comment.media.media_type === "video" && (
+                  <div className="mt-2">
+                    <video
+                      src={comment.media.url}
+                      controls
+                      className="max-w-full h-auto max-h-64 rounded-lg"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="text-xs text-gray-500 mt-1 flex items-center space-x-3">
+                <span>{formatDate(comment.createdAt)}</span>
+                <ReactionButton
+                  reaction={comment.userReaction || null}
+                  onChange={(newReaction) =>
+                    handleReactionChange(comment._id, newReaction)
+                  }
+                />
+                <button
+                  onClick={() => setReplyTo(comment._id)}
+                  className="hover:text-purple-500 transition-colors underline"
+                >
+                  Reply
+                </button>
+                {user && comment.user_id._id === user._id && !isEditing && (
                   <>
                     <button
                       onClick={() => startEditComment(comment)}
-                      className="flex items-center space-x-1 hover:text-blue-500 transition-colors"
+                      className="hover:text-blue-500 transition-colors underline"
                     >
-                      <Edit3 className="w-3 h-3" />
-                      <span>Edit</span>
+                      Edit
                     </button>
-
                     <button
                       onClick={() => {
                         if (
@@ -498,33 +520,85 @@ const GroupCommentPopup = ({
                           handleDeleteComment(comment._id);
                         }
                       }}
-                      className="flex items-center space-x-1 hover:text-red-500 transition-colors"
+                      className="hover:text-red-500 transition-colors underline"
                     >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Delete</span>
+                      Delete
                     </button>
                   </>
                 )}
-            </div>
-
-            {comment.replies && comment.replies.length > 0 && (
-              <div className="mt-2 space-y-2">
-                {comment.replies.map((reply) => (
-                  <CommentItem key={reply._id} comment={reply} isReply={true} />
-                ))}
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
     );
   };
 
+  const flattenReplies = (replies: Comment[]): Comment[] => {
+    const result: Comment[] = [];
+    const collectReplies = (commentList: Comment[]) => {
+      for (const comment of commentList) {
+        result.push({ ...comment, depth: 1 });
+        if (comment.replies && comment.replies.length > 0) {
+          collectReplies(comment.replies);
+        }
+      }
+    };
+    collectReplies(replies);
+    return result;
+  };
+
   const CommentList = ({ comments }: { comments: Comment[] }) => {
+    const toggleReplies = (commentId: number) => {
+      setExpandedComments((prev) => {
+        const newSet = new Set(prev);
+        if (newSet.has(commentId)) {
+          newSet.delete(commentId);
+        } else {
+          newSet.add(commentId);
+        }
+        return newSet;
+      });
+    };
+
     return (
       <div className="space-y-4">
         {comments.map((comment) => (
-          <CommentItem key={comment._id} comment={comment} />
+          <div key={comment._id}>
+            <CommentItem comment={comment} depth={0} />
+            {comment.replies && comment.replies.length > 0 && (
+              <div className="ml-6">
+                {!expandedComments.has(comment._id) ? (
+                  <button
+                    onClick={() => toggleReplies(comment._id)}
+                    className="text-blue-500 hover:text-blue-700 text-sm underline mt-2"
+                  >
+                    See {comment.replies.length} more repl
+                    {comment.replies.length === 1 ? "y" : "ies"}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={() => toggleReplies(comment._id)}
+                      className="text-blue-500 hover:text-blue-700 text-sm underline mt-2"
+                    >
+                      Hide replies
+                    </button>
+                    <div className="space-y-4 mt-2">
+                      {flattenReplies(comment.replies).map((reply) => (
+                        <CommentItem
+                          key={reply._id}
+                          comment={reply}
+                          isReply={true}
+                          depth={1}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         ))}
       </div>
     );
@@ -543,7 +617,6 @@ const GroupCommentPopup = ({
           className="relative z-50"
         >
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
-
           <div className="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto scrollbar-hide">
             <Dialog.Panel
               as={motion.div}
@@ -552,8 +625,7 @@ const GroupCommentPopup = ({
               exit={{ scale: 0.9, opacity: 0 }}
               className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-scroll my-8 scrollbar-hide"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500 sticky top-0 z-10">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500 sticky top-0 z-10">
                 <Dialog.Title className="text-xl font-bold text-white font-poppins">
                   Group Comments
                 </Dialog.Title>
@@ -564,18 +636,14 @@ const GroupCommentPopup = ({
                   <X className="w-5 h-5" />
                 </button>
               </div>
-
-              {/* Original Group Post */}
+              <div></div>
               <GroupPostCard post={post} />
 
-              {/* Comments */}
-              <div className="flex-1 overflow-y-auto max-h-96 p-6 scrollbar-hide">
+              <div className="flex-1 min-h-0 overflow-y-auto p-6 scrollbar-hide">
                 <div className="space-y-6">
                   <CommentList comments={comments} />
                 </div>
               </div>
-
-              {/* Add Comment */}
               <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 sticky bottom-0">
                 {replyTo && (
                   <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 rounded">
@@ -594,7 +662,6 @@ const GroupCommentPopup = ({
                     </div>
                   </div>
                 )}
-
                 <div className="flex space-x-3">
                   <Avatar
                     src={user?.avatar_url}
@@ -617,7 +684,6 @@ const GroupCommentPopup = ({
                         </button>
                       </div>
                     )}
-
                     <div className="flex space-x-2">
                       <input
                         type="text"
@@ -634,7 +700,6 @@ const GroupCommentPopup = ({
                           }
                         }}
                       />
-
                       <input
                         type="file"
                         accept="image/*"
@@ -648,7 +713,6 @@ const GroupCommentPopup = ({
                       >
                         <ImageIcon className="w-5 h-5" />
                       </label>
-
                       <button className="p-3 text-gray-400 hover:text-yellow-500 transition-colors">
                         <Smile className="w-5 h-5" />
                       </button>

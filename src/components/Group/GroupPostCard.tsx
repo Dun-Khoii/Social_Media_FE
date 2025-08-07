@@ -45,11 +45,13 @@ type GroupPost = {
 interface GroupPostCardProps {
   post: GroupPost;
   onCommentClick?: () => void;
+  showGroupBadge?: boolean;
 }
 
 const GroupPostCard: React.FC<GroupPostCardProps> = ({
   post,
   onCommentClick,
+  showGroupBadge = true,
 }) => {
   const navigate = useNavigate();
   const [reaction, setReaction] = useState<string>("");
@@ -166,17 +168,19 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   return (
     <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
       {/* Group Badge */}
-      <div className="flex items-center space-x-2 mb-4">
-        <div className="w-6 h-6 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-          <Users className="w-4 h-4 text-white" />
+      {showGroupBadge && (
+        <div className="flex items-center space-x-2 mb-4">
+          <div className="w-6 h-6 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+            <Users className="w-4 h-4 text-white" />
+          </div>
+          <span
+            onClick={() => navigate(`/group/${post.groupId}`)}
+            className="text-sm font-medium text-purple-500 hover:text-purple-600 cursor-pointer"
+          >
+            {post.groupName}
+          </span>
         </div>
-        <span
-          onClick={() => navigate(`/group/${post.groupId}`)}
-          className="text-sm font-medium text-purple-500 hover:text-purple-600 cursor-pointer"
-        >
-          {post.groupName}
-        </span>
-      </div>
+      )}
 
       {/* Post Header */}
       <div className="flex items-center justify-between mb-4">

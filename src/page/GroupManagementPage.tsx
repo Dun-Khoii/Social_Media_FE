@@ -1,25 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  ArrowLeft,
-  Users,
-  Search,
-  Filter,
-  Plus,
-  Settings,
   Crown,
   Shield,
-  Globe,
-  Lock,
-  MessageCircle,
-  Heart,
-  Share2,
-  Eye,
-  MoreHorizontal,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import Header from "../components/Header";
-import Avatar from "../components/Avatar";
 import SidebarOutsideGroup from "../components/Group/SidebarOutsideGroup";
 import GroupCardGrid from "../components/Group/GroupCardGrid";
 import GroupPostCard from "../components/Group/GroupPostCard";
@@ -28,7 +13,8 @@ import GroupForm from "../components/Group/GroupForm";
 import { getMyGroups } from "../api/groups";
 import { getGroupFeed } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
-import { useTheme } from "../contexts/ThemeContext";
+// import InfinityScrollContainer from "../components/InfinityScrollContainer";
+// import { useInfinityScroll } from "../hooks/useInfinityScroll";
 
 const GroupManagementPage: React.FC = () => {
   const navigate = useNavigate();
@@ -229,7 +215,7 @@ const GroupManagementPage: React.FC = () => {
                   Recent Group Activity
                 </h2>
                 <div className="space-y-6">
-                  {groupPosts.slice(0, 4).map((post) => (
+                  {groupPosts.slice(0, 10).map((post) => (
                     <GroupPostCard
                       key={post.id}
                       post={post}
