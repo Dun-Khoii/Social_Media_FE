@@ -290,13 +290,6 @@ export const useChatList = () => {
     };
   }, [searchQuery, channelUserIds]); // Loại bỏ filteredChats dependency
 
-  // Separate effect for clearing search results when input is empty
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFriendSearchResults([]);
-      lastSearchQuery.current = "";
-    }
-  }, [searchQuery]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -318,6 +311,7 @@ export const useChatList = () => {
     setSearchInputValue,
     searchQuery,
     friendSearchResults,
+    setFriendSearchResults,
     isSearchingFriends,
 
     // Actions

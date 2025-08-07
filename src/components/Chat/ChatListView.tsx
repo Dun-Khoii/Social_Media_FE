@@ -6,7 +6,7 @@ import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 
 interface ChatListViewProps {
   isConnected: boolean;
-  handleCreateGroup: () => void;
+  handleShowCreateGroup: () => void;
   handleClose: () => void;
   searchInputValue: string;
   setSearchInputValue: (value: string) => void;
@@ -21,7 +21,7 @@ interface ChatListViewProps {
 
 const ChatListView: React.FC<ChatListViewProps> = ({
   isConnected,
-  handleCreateGroup,
+  handleShowCreateGroup,
   handleClose,
   searchInputValue,
   setSearchInputValue,
@@ -55,7 +55,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
     { key: "all", label: "All" },
     { key: "unread", label: "Unread" },
     { key: "group", label: "Group" },
-    { key: "private", label: "Private" },
+    { key: "private", label: "Friends" },
   ] as const;
   return (
     <>
@@ -71,7 +71,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
           />
         </div>
         <div className='flex items-center space-x-2'>
-          <button onClick={handleCreateGroup}>
+          <button onClick={handleShowCreateGroup}>
             <Plus className='w-5 h-5' />
           </button>
           <button

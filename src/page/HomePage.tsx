@@ -43,7 +43,7 @@ const HomePage = () => {
         {/* Header positioned to align with main feed */}
         <div className='fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4'>
           <div className='lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]'>
-            <Header onMenuClick={handleMenuClick} />
+            <Header />
           </div>
         </div>
 
@@ -84,16 +84,15 @@ const HomePage = () => {
           isOpen={showPostPopup}
           onClose={() => setShowPostPopup(false)}
         />
-        {showCommentPopup && (
-          <CommentPopup
-            isOpen={showCommentPopup}
-            onClose={() => setShowCommentPopup(false)}
-            post={selectedPost}
-          />
-        )}
       </div>
-      {/* Chat Widget */}
       <ChatWidget />
+      {showCommentPopup && (
+        <CommentPopup
+          isOpen={showCommentPopup}
+          onClose={() => setShowCommentPopup(false)}
+          post={selectedPost}
+        />
+      )}
     </>
   );
 };

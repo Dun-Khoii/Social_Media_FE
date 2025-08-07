@@ -168,7 +168,8 @@ export const useConversation = (channelId: string | null) => {
         const formattedMessage: Message = {
           id: newMessage._id,
           text: newMessage.content || "",
-          sender: "other",
+          sender: (newMessage.from._id || newMessage.from) === user?._id ? "me" : "other",
+          sender_id: newMessage.from._id || newMessage.from,
           time: new Date(newMessage.createdAt).toLocaleTimeString("vi-VN", {
             hour: "2-digit",
             minute: "2-digit",

@@ -22,7 +22,7 @@ interface ChatWindowProps {
   isSearchingFriends: boolean;
   handleChatSelect: (chat: ChatItem) => void;
   handleCreateNewChannel: (friend: any) => void;
-  handleCreateGroup: () => void;
+  handleShowCreateGroup: () => void;
 
   // Conversation props
   messages: Message[];
@@ -55,7 +55,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
       {!selectedChat ? (
         <ChatListView
           isConnected={props.isConnected}
-          handleCreateGroup={props.handleCreateGroup}
+          handleShowCreateGroup={props.handleShowCreateGroup}
           handleClose={props.handleClose}
           searchInputValue={props.searchInputValue}
           setSearchInputValue={props.setSearchInputValue}

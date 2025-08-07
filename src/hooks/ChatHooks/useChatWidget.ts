@@ -3,6 +3,7 @@ import { useMessaging } from "../useMessaging";
 import { useChatList, ChatItem } from "./useChatList";
 import { useConversation } from "./useConversation";
 import { useCreateGroup } from "./useCreateGroup";
+import { searchFriends } from "../../api";
 
 export const useChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -101,6 +102,25 @@ export const useChatWidget = () => {
     }
   }, [newMessages, clearNewMessages, chatList, conversation]);
 
+  const handleSearchFriends = useCallback(
+    async (query: string) => {
+      await searchFriends(query)
+        .then((response) => {
+          // Handle successful search results
+          chatList.setFriendSearchResults(response.data);
+        })
+        .catch((error) => {
+          // Handle errors
+          console.error("Error searching friends:", error);
+        });
+    },
+    [searchFriends]
+  );
+
+  useEffect(() => {
+    handleSearchFriends(chatList.searchInputValue);
+  }, [chatList.searchInputValue]);
+
   return {
     // Widget state
     isOpen,
@@ -139,10 +159,7 @@ export const useChatWidget = () => {
 
     // Create group props
     showCreateGroup: createGroup.showCreateGroup,
-    groupName: createGroup.groupName,
-    setGroupName: createGroup.setGroupName,
-    selectedMembers: createGroup.selectedMembers,
-    handleCreateGroup: createGroup.showCreateGroupModal,
+    handleShowCreateGroup: createGroup.handleShowCreateGroup,
     handleCloseCreateGroup: createGroup.hideCreateGroupModal,
     handleCreateGroupComplete,
   };

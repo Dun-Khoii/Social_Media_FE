@@ -49,7 +49,7 @@ export async function creatChannelPrivate(data: createChatChannel) {
 }
 
 // Create group channel
-export async function createGroupChannel(data: createGroupChannel) {
+export async function createGroupChannel(data: FormData) {
   try {
     const res = await api.post("/channels/group", data);
     return res.data;

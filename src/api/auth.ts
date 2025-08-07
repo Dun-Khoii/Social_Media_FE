@@ -62,3 +62,7 @@ export async function resetPassword(data: ResetPasswordData) {
 export const getMe = () => {
   return api.get("/user");
 };
+
+export const getUserById = (userId: string) => {
+  return api.get(`/user/${userId}`);
+};

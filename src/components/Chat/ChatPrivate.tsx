@@ -45,32 +45,32 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   return (
     <>
       {/* Private Chat Header */}
-      <div className='bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white'>
-        <div className='flex items-center justify-between'>
-          <div className='flex items-center space-x-3'>
+      <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
             <button
               onClick={handleBackToList}
-              className='p-1 hover:bg-white/20 rounded-lg transition-colors'
+              className="p-1 hover:bg-white/20 rounded-lg transition-colors"
             >
-              <ArrowLeft className='w-4 h-4' />
+              <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className='relative'>
+            <div className="relative">
               <Avatar
                 src={selectedChat.avatar || otherUser?.avatar_url}
                 name={selectedChat.name || otherUser?.fullName}
-                size='sm'
+                size="sm"
               />
               {selectedChat.isOnline && (
-                <div className='absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full' />
+                <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
               )}
             </div>
 
-            <div className='flex-1'>
-              <h3 className='font-semibold text-sm'>
+            <div className="flex-1">
+              <h3 className="font-semibold text-sm">
                 {selectedChat.name || otherUser?.fullName || "Unknown User"}
               </h3>
-              <p className='text-xs text-white/80'>
+              <p className="text-xs text-white/80">
                 {selectedChat.isOnline
                   ? "Đang hoạt động"
                   : "Hoạt động 2 giờ trước"}
@@ -78,60 +78,62 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             </div>
           </div>
 
-          <div className='flex items-center space-x-1'>
+          <div className="flex items-center space-x-1">
+            {/* Audio Call Button */}
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Gọi thoại'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Gọi thoại"
             >
-              <Phone className='w-4 h-4' />
+              <Phone className="w-4 h-4" />
+            </motion.button>
+
+            {/* Video Call Button */}
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Gọi video"
+            >
+              <Video className="w-4 h-4" />
             </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Gọi video'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Tùy chọn"
             >
-              <Video className='w-4 h-4' />
-            </motion.button>
-
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Tùy chọn'
-            >
-              <MoreVertical className='w-4 h-4' />
+              <MoreVertical className="w-4 h-4" />
             </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={handleClose}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Đóng'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Đóng"
             >
-              <X className='w-4 h-4' />
+              <X className="w-4 h-4" />
             </motion.button>
           </div>
         </div>
       </div>
 
       {/* Messages Container */}
-      <div className='flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900'>
+      <div className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900">
         {conversationLoading ? (
-          <div className='flex justify-center items-center h-full'>
-            <div className='flex flex-col items-center gap-2'>
-              <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500'></div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
+          <div className="flex justify-center items-center h-full">
+            <div className="flex flex-col items-center gap-2">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 Đang tải tin nhắn...
               </p>
             </div>
           </div>
         ) : messages.length > 0 ? (
-          <div className='space-y-2'>
+          <div className="space-y-2">
             {messages.map((msg, index) => {
               const isConsecutive =
                 index > 0 &&
@@ -153,24 +155,24 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                   <div
                     className={`flex ${
                       msg.sender === "me" ? "flex-row-reverse" : "flex-row"
-                    } items-start gap-2 max-w-[75%]`} // Thay đổi từ items-end thành items-start
+                    } items-start gap-2 max-w-[75%]`}
                   >
                     {/* Avatar for other user */}
                     {msg.sender !== "me" && !isConsecutive && (
-                      <div className='mt-0.5'> {/* Thêm margin-top nhỏ để align với text */}
+                      <div className="mt-0.5">
                         <Avatar
                           src={selectedChat.avatar || otherUser?.avatar_url}
                           name={selectedChat.name || otherUser?.fullName}
-                          size='sm' // Thay đổi từ sm thành xs để nhỏ gọn hơn
+                          size="sm"
                         />
                       </div>
                     )}
 
                     {msg.sender !== "me" && isConsecutive && (
-                      <div className='w-6' /> // Spacer for consecutive messages
+                      <div className="w-6" />
                     )}
 
-                    <div className='flex flex-col'>
+                    <div className="flex flex-col">
                       {/* Message bubble */}
                       <div
                         className={`px-4 py-2 rounded-2xl text-sm break-words ${
@@ -181,22 +183,22 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                       >
                         {/* Text content */}
                         {msg.text && (
-                          <p className='whitespace-pre-wrap'>{msg.text}</p>
+                          <p className="whitespace-pre-wrap">{msg.text}</p>
                         )}
 
                         {/* Media content */}
                         {msg.media && msg.media.length > 0 && (
-                          <div className='mt-2 space-y-2'>
+                          <div className="mt-2 space-y-2">
                             {msg.media.map((file, mediaIndex) => (
                               <div
                                 key={mediaIndex}
-                                className='rounded-lg overflow-hidden'
+                                className="rounded-lg overflow-hidden"
                               >
                                 {file.type.startsWith("image") ? (
                                   <img
                                     src={file.url}
                                     alt={`Hình ảnh ${mediaIndex + 1}`}
-                                    className='max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity'
+                                    className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                                     onClick={() =>
                                       window.open(file.url, "_blank")
                                     }
@@ -205,8 +207,8 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                                   <video
                                     src={file.url}
                                     controls
-                                    className='max-w-full h-auto rounded-lg'
-                                    preload='metadata'
+                                    className="max-w-full h-auto rounded-lg"
+                                    preload="metadata"
                                   >
                                     Trình duyệt không hỗ trợ video.
                                   </video>
@@ -234,22 +236,22 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             })}
           </div>
         ) : (
-          <div className='flex flex-col justify-center items-center h-full text-center'>
-            <div className='mb-4'>
+          <div className="flex flex-col justify-center items-center h-full text-center">
+            <div className="mb-4">
               <Avatar
                 src={selectedChat.avatar || otherUser?.avatar_url}
                 name={selectedChat.name || otherUser?.fullName}
-                size='xl'
+                size="xl"
               />
             </div>
-            <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
               {selectedChat.name || otherUser?.fullName || "Unknown User"}
             </h3>
-            <p className='text-gray-500 dark:text-gray-400 mb-4'>
+            <p className="text-gray-500 dark:text-gray-400 mb-4">
               Bạn và {selectedChat.name || otherUser?.fullName || "người này"}{" "}
               đang kết nối trên Social Media
             </p>
-            <p className='text-sm text-gray-400 dark:text-gray-500'>
+            <p className="text-sm text-gray-400 dark:text-gray-500">
               Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn đầu tiên
             </p>
           </div>

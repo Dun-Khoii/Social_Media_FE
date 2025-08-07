@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, X, Search, CameraIcon } from "lucide-react";
 import Avatar from "../Avatar";
-import { useChatWidget } from "../../hooks/ChatHooks/useChatWidget";
+import { useCreateGroup } from "../../hooks/ChatHooks/useCreateGroup";
 
 interface CreateGroupProps {
   onClose: () => void;
@@ -14,15 +14,17 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
   onGroupCreated,
 }) => {
   const {
-    searchInputValue,
-    setSearchInputValue,
-    friendSearchResults,
+    friendList,
+    searchFriendsInputValue,
+    setSearchFriendsInputValue,
+    handleAvatarChange,
+    groupAvatarPreview,
     handleCreateGroup,
     selectedMembers,
     setSelectedMembers,
     groupName,
     setGroupName,
-  } = useChatWidget();
+  } = useCreateGroup();
 
   const handleCreateNewGroup = async () => {
     try {
@@ -42,7 +44,6 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
       document.body.classList.remove("overflow-hidden");
     };
   }, []);
-
   return (
     <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60'>
       <motion.div
@@ -61,7 +62,7 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
             >
               <ArrowLeft className='w-5 h-5' />
             </button>
-            <h2 className='text-lg font-semibold'>Create Group</h2>
+            <h2 className='text-lg font-semibold'>Create Group Chat</h2>
           </div>
           <button
             onClick={onClose}
@@ -72,14 +73,16 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
         </div>
 
         {/* Content */}
-        <div className='flex-1 p-5 overflow-y-auto space-y-5'>
+        <div className='flex-1 p-5 overflow-y-auto space-y-5 scrollbar-hide'>
           {/* Group Avatar */}
-          <div className='flex items-center space-x-4'>
+          <div className='flex items-center space-x-4 justify-center'>
             <div className='relative'>
               <Avatar
-                src='https://res.cloudinary.com/doxtbwyyc/image/upload/v1754065338/image_copy_yjz7dz.png'
-                name='Group Avatar'
-                size='lg'
+                src={
+                  groupAvatarPreview ||
+                  "https://res.cloudinary.com/doxtbwyyc/image/upload/v1754065338/image_copy_yjz7dz.png"
+                }
+                size='xl'
                 className='ring-2 ring-purple-500'
               />
               <label className='absolute bottom-0 right-0 p-1 bg-white rounded-full shadow cursor-pointer'>
@@ -87,15 +90,10 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
                 <input
                   type='file'
                   accept='image/*'
-                  onChange={() => {}}
+                  onChange={handleAvatarChange}
                   className='absolute inset-0 opacity-0 cursor-pointer'
                 />
               </label>
-            </div>
-            <div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
-                Upload a group avatar
-              </p>
             </div>
           </div>
 
@@ -122,8 +120,8 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
               <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400' />
               <input
                 type='text'
-                value={searchInputValue}
-                onChange={(e) => setSearchInputValue(e.target.value)}
+                value={searchFriendsInputValue}
+                onChange={(e) => setSearchFriendsInputValue(e.target.value)}
                 placeholder='Search friends...'
                 className='w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 outline-none'
               />
@@ -166,31 +164,39 @@ const CreateGroup: React.FC<CreateGroupProps> = ({
 
           {/* Friend List */}
           <div className='space-y-2 max-h-[200px] overflow-y-auto pr-1'>
-            {friendSearchResults.map((friend) => (
-              <div
-                key={friend._id}
-                className='flex items-center justify-between px-3 py-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:shadow-sm transition'
-              >
-                <div className='flex items-center space-x-3'>
-                  <Avatar
-                    src={friend.avatar_url}
-                    name={friend.fullName}
-                    size='sm'
-                  />
-                  <span className='text-gray-800 dark:text-gray-100 font-medium'>
-                    {friend.fullName}
-                  </span>
-                </div>
-                <button
-                  onClick={() =>
-                    setSelectedMembers((prev) => [...prev, friend])
-                  }
-                  className='text-sm text-purple-600 hover:text-purple-800 font-semibold'
-                >
-                  Add
-                </button>
-              </div>
-            ))}
+            {friendList.length > 0 &&
+              friendList
+                .filter(
+                  (friend) =>
+                    !selectedMembers.some(
+                      (selected) => selected._id === friend._id
+                    )
+                )
+                .map((friend) => (
+                  <div
+                    key={friend._id}
+                    className='flex items-center justify-between px-3 py-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 hover:shadow-sm transition'
+                  >
+                    <div className='flex items-center space-x-3'>
+                      <Avatar
+                        src={friend.avatar_url}
+                        name={friend.fullName}
+                        size='sm'
+                      />
+                      <span className='text-gray-800 dark:text-gray-100 font-medium'>
+                        {friend.fullName}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setSelectedMembers((prev) => [...prev, friend])
+                      }
+                      className='text-sm text-purple-600 hover:text-purple-800 font-semibold'
+                    >
+                      Add
+                    </button>
+                  </div>
+                ))}
           </div>
         </div>
 

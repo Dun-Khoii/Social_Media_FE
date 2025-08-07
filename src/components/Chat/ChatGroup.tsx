@@ -50,7 +50,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
 }) => {
   const [showMembersList, setShowMembersList] = useState(false);
   const [showGroupSettings, setShowGroupSettings] = useState(false);
-const { user } = useAuth();
+  const { user } = useAuth();
   // Group members
   const members = selectedChat.members || [];
   const memberCount = members.length;
@@ -64,67 +64,67 @@ const { user } = useAuth();
   return (
     <>
       {/* Group Chat Header */}
-      <div className='bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white'>
-        <div className='flex items-center justify-between'>
-          <div className='flex items-center space-x-3 flex-1'>
+      <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3 flex-1">
             <button
               onClick={handleBackToList}
-              className='p-1 hover:bg-white/20 rounded-lg transition-colors'
+              className="p-1 hover:bg-white/20 rounded-lg transition-colors"
             >
-              <ArrowLeft className='w-4 h-4' />
+              <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className='relative'>
+            <div className="relative">
               <Avatar
                 src={selectedChat.avatar}
                 name={selectedChat.name}
-                size='sm'
+                size="sm"
               />
-              <div className='absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full' />
+              <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
             </div>
 
-            <div className='flex-1 min-w-0'>
-              <div className='flex items-center gap-2'>
-                <h3 className='font-semibold text-sm truncate'>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-sm truncate">
                   {selectedChat.name || "Nhóm chat"}
                 </h3>
                 {selectedChat.type === "group" && (
-                  <Users className='w-3 h-3 flex-shrink-0' />
+                  <Users className="w-3 h-3 flex-shrink-0" />
                 )}
               </div>
-              <p className='text-xs text-white/80 truncate'>
+              <p className="text-xs text-white/80 truncate">
                 {memberCount} members
               </p>
             </div>
           </div>
 
-          <div className='flex items-center space-x-1'>
+          <div className="flex items-center space-x-1">
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Gọi thoại nhóm'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Gọi thoại nhóm"
             >
-              <Phone className='w-4 h-4' />
+              <Phone className="w-4 h-4" />
             </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Gọi video nhóm'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Gọi video nhóm"
             >
-              <Video className='w-4 h-4' />
+              <Video className="w-4 h-4" />
             </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => setShowMembersList(!showMembersList)}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='View members'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="View members"
             >
-              <Users className='w-4 h-4' />
+              <Users className="w-4 h-4" />
             </motion.button>
 
             {isAdmin && (
@@ -132,10 +132,10 @@ const { user } = useAuth();
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={() => setShowGroupSettings(!showGroupSettings)}
-                className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-                title='Cài đặt nhóm'
+                className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+                title="Cài đặt nhóm"
               >
-                <Settings className='w-4 h-4' />
+                <Settings className="w-4 h-4" />
               </motion.button>
             )}
 
@@ -143,10 +143,10 @@ const { user } = useAuth();
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               onClick={handleClose}
-              className='p-1.5 hover:bg-white/20 rounded-lg transition-colors'
-              title='Đóng'
+              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              title="Đóng"
             >
-              <X className='w-4 h-4' />
+              <X className="w-4 h-4" />
             </motion.button>
           </div>
         </div>
@@ -158,37 +158,37 @@ const { user } = useAuth();
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className='mt-3 pt-3 border-t border-white/20'
+              className="mt-3 pt-3 border-t border-white/20"
             >
-              <div className='flex items-center justify-between mb-2'>
-                <h4 className='text-sm font-medium'>
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="text-sm font-medium">
                   Thành viên ({memberCount})
                 </h4>
                 {isAdmin && (
-                  <button className='text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors flex items-center gap-1'>
-                    <UserPlus className='w-3 h-3' />
+                  <button className="text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors flex items-center gap-1">
+                    <UserPlus className="w-3 h-3" />
                     Thêm
                   </button>
                 )}
               </div>
-              <div className='max-h-32 overflow-y-auto space-y-1'>
+              <div className="max-h-32 overflow-y-auto space-y-1">
                 {members.map((member: any, index: number) => (
                   <div
                     key={index}
-                    className='flex items-center gap-2 p-1 rounded hover:bg-white/10 transition-colors'
+                    className="flex items-center gap-2 p-1 rounded hover:bg-white/10 transition-colors"
                   >
                     <Avatar
                       src={member.userId?.avatar_url}
                       name={member.userId?.fullName}
-                      size='sm'
+                      size="sm"
                     />
-                    <div className='flex-1 min-w-0'>
-                      <p className='text-xs font-medium truncate'>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium truncate">
                         {member.userId?.fullName || "Unknown User"}
                       </p>
                     </div>
                     {member.role === "admin" && (
-                      <Crown className='w-3 h-3 text-yellow-300 flex-shrink-0' />
+                      <Crown className="w-3 h-3 text-yellow-300 flex-shrink-0" />
                     )}
                   </div>
                 ))}
@@ -199,18 +199,18 @@ const { user } = useAuth();
       </div>
 
       {/* Messages Container */}
-      <div className='flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900'>
+      <div className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900">
         {conversationLoading ? (
-          <div className='flex justify-center items-center h-full'>
-            <div className='flex flex-col items-center gap-2'>
-              <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-green-500'></div>
-              <p className='text-sm text-gray-500 dark:text-gray-400'>
+          <div className="flex justify-center items-center h-full">
+            <div className="flex flex-col items-center gap-2">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 Đang tải tin nhắn...
               </p>
             </div>
           </div>
         ) : messages.length > 0 ? (
-          <div className='space-y-2'>
+          <div className="space-y-2">
             {messages.map((msg, index) => {
               const isConsecutive =
                 index > 0 &&
@@ -242,33 +242,33 @@ const { user } = useAuth();
                       msg.sender === "me" ? "flex-row-reverse" : "flex-row"
                     } items-start gap-2 max-w-[75%]`}
                   >
-                    <div className='flex flex-col'>
+                    <div className="flex flex-col">
                       {/* Sender name for group messages */}
                       {msg.sender !== "me" && !isConsecutive && (
-                        <div className='flex items-center gap-1 mb-1 ml-10'>
-                          <p className='text-xs text-gray-500 dark:text-gray-400 font-medium'>
+                        <div className="flex items-center gap-1 mb-1 ml-10">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                             {senderName}
                           </p>
                           {senderMember?.role === "admin" && (
-                            <Crown className='w-3 h-3 text-yellow-500 flex-shrink-0' />
+                            <Crown className="w-3 h-3 text-yellow-500 flex-shrink-0" />
                           )}
                         </div>
                       )}
 
-                      <div className='flex items-start gap-2'>
+                      <div className="flex items-start gap-2">
                         {/* Avatar for other users - now aligned with message bubble */}
                         {msg.sender !== "me" && !isConsecutive && (
                           <div className="flex-shrink-0">
                             <Avatar
                               src={senderAvatar}
                               name={senderName}
-                              size='sm'
+                              size="sm"
                             />
                           </div>
                         )}
 
                         {msg.sender !== "me" && isConsecutive && (
-                          <div className='w-8 flex-shrink-0' />
+                          <div className="w-8 flex-shrink-0" />
                         )}
 
                         {/* Message bubble */}
@@ -281,22 +281,22 @@ const { user } = useAuth();
                         >
                           {/* Text content */}
                           {msg.text && (
-                            <p className='whitespace-pre-wrap'>{msg.text}</p>
+                            <p className="whitespace-pre-wrap">{msg.text}</p>
                           )}
 
                           {/* Media content */}
                           {msg.media && msg.media.length > 0 && (
-                            <div className='mt-2 space-y-2'>
+                            <div className="mt-2 space-y-2">
                               {msg.media.map((file, mediaIndex) => (
                                 <div
                                   key={mediaIndex}
-                                  className='rounded-lg overflow-hidden'
+                                  className="rounded-lg overflow-hidden"
                                 >
                                   {file.type.startsWith("image") ? (
                                     <img
                                       src={file.url}
                                       alt={`Hình ảnh ${mediaIndex + 1}`}
-                                      className='max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity'
+                                      className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                                       onClick={() =>
                                         window.open(file.url, "_blank")
                                       }
@@ -305,8 +305,8 @@ const { user } = useAuth();
                                     <video
                                       src={file.url}
                                       controls
-                                      className='max-w-full h-auto rounded-lg'
-                                      preload='metadata'
+                                      className="max-w-full h-auto rounded-lg"
+                                      preload="metadata"
                                     >
                                       Trình duyệt không hỗ trợ video.
                                     </video>
@@ -335,26 +335,26 @@ const { user } = useAuth();
             })}
           </div>
         ) : (
-          <div className='flex flex-col justify-center items-center h-full text-center'>
-            <div className='mb-4'>
-              <div className='relative'>
+          <div className="flex flex-col justify-center items-center h-full text-center">
+            <div className="mb-4">
+              <div className="relative">
                 <Avatar
                   src={selectedChat.avatar}
                   name={selectedChat.name}
-                  size='xl'
+                  size="xl"
                 />
-                <div className='absolute -bottom-1 -right-1 bg-green-500 p-1 rounded-full'>
-                  <Users className='w-4 h-4 text-white' />
+                <div className="absolute -bottom-1 -right-1 bg-green-500 p-1 rounded-full">
+                  <Users className="w-4 h-4 text-white" />
                 </div>
               </div>
             </div>
-            <h3 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
               {selectedChat.name || "Nhóm chat"}
             </h3>
-            <p className='text-gray-500 dark:text-gray-400 mb-2'>
+            <p className="text-gray-500 dark:text-gray-400 mb-2">
               Nhóm có {memberCount} thành viên
             </p>
-            <p className='text-sm text-gray-400 dark:text-gray-500'>
+            <p className="text-sm text-gray-400 dark:text-gray-500">
               Hãy bắt đầu cuộc trò chuyện nhóm bằng cách gửi tin nhắn đầu tiên
             </p>
           </div>

@@ -34,8 +34,8 @@ export async function respondFriendRequest(
   return api.patch(`/friend-request/${friendshipId}`, data);
 }
 
-export async function getFriendsList() {
-  return api.get("/friends");
+export async function getFriendsList(userId: string) {
+  return api.get(`/friends/${userId}`);
 }
 
 export async function getUnfriendedUsers() {

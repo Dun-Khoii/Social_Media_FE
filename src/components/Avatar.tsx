@@ -13,7 +13,6 @@ interface AvatarProps {
 const Avatar = ({
   src,
   alt,
-  name,
   size = "md",
   className = "",
   showOnlineStatus = false,
