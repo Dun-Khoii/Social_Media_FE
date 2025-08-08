@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Dialog } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Copy, Check, MessageCircle, Mail, Share2 } from "lucide-react";
-import DefaultAvatar from "./DefaultAvatar";
+import Avatar from "./Avatar";
 
 type SharePopupProps = {
   isOpen: boolean;
@@ -52,12 +52,12 @@ const SharePopup: React.FC<SharePopupProps> = ({ isOpen, onClose }) => {
   ];
   // Thay thế mảng friends này bằng dữ liệu bạn bè thực từ BE
   const friends = [
-    { id: 1, name: "Sarah Chen", isOnline: true },
-    { id: 2, name: "Mike Rodriguez", isOnline: false },
-    { id: 3, name: "Emily Davis", isOnline: true },
-    { id: 4, name: "David Wilson", isOnline: false },
-    { id: 5, name: "Lisa Wang", isOnline: true },
-    { id: 6, name: "Alex Johnson", isOnline: false },
+    { id: 1, fullName: "Sarah Chen", avatar_url: "", isOnline: true },
+    { id: 2, fullName: "Mike Rodriguez", avatar_url: "", isOnline: false },
+    { id: 3, fullName: "Emily Davis", avatar_url: "", isOnline: true },
+    { id: 4, fullName: "David Wilson", avatar_url: "", isOnline: false },
+    { id: 5, fullName: "Lisa Wang", avatar_url: "", isOnline: true },
+    { id: 6, fullName: "Alex Johnson", avatar_url: "", isOnline: false },
   ];
   // Thay selectedFriends bằng state thực tế khi tích hợp BE
   const copied = false;
@@ -164,14 +164,14 @@ const SharePopup: React.FC<SharePopupProps> = ({ isOpen, onClose }) => {
                         }`}
                       >
                         <div className="relative">
-                          <DefaultAvatar name={friend.name} size="sm" />
+                          <Avatar name={friend.fullName} src={friend.avatar_url} size="sm" />
                           {friend.isOnline && (
                             <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
                           )}
                         </div>
                         <div className="flex-1">
                           <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-                            {friend.name}
+                            {friend.fullName}
                           </h4>
                           <p className="text-xs text-gray-500 dark:text-gray-400">
                             {friend.isOnline ? "Online" : "Offline"}

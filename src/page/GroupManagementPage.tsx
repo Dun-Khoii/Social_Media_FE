@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Crown,
   Shield,
+  Lock,
 } from "lucide-react";
 import Header from "../components/Header";
 import SidebarOutsideGroup from "../components/Group/SidebarOutsideGroup";
@@ -16,10 +17,17 @@ import { getGroupPostCommentCount } from "../api/comments";
 // import InfinityScrollContainer from "../components/InfinityScrollContainer";
 // import { useInfinityScroll } from "../hooks/useInfinityScroll";
 
+import { motion } from "framer-motion";
+import AppHeaderLayout from "../components/AppHeaderLayout";
+import GroupSidebar from "../components/GroupSidebar";
+import GroupAdminView from "../components/GroupAdminView";
+
 const GroupManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
+
+  // State bộ lọc và tìm kiếm
   const [searchQuery, setSearchQuery] = useState("");
   type TabType = "all" | "admin" | "member";
   const [activeFilter, setActiveFilter] = useState<TabType>("all");
@@ -155,6 +163,7 @@ const GroupManagementPage: React.FC = () => {
     return matchesFilter && matchesSearch;
   });
 
+  // TODO: Sửa lại icon nếu BE có thêm role mới
   const getRoleIcon = (role: string) => {
     switch (role) {
       case "admin":

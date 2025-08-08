@@ -1,40 +1,146 @@
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { UserPlus, X, Loader } from "lucide-react";
+import { sendFriendRequest } from "../api";
+
 const Suggestions = ({ suggestions }: any) => {
+  const [requestedUsers, setRequestedUsers] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState<Set<string>>(new Set());
+
+  const addFriend = async (user_id: string) => {
+    // Prevent multiple requests
+    if (loading.has(user_id)) return;
+
+    setLoading((prev) => new Set(prev).add(user_id));
+
+    try {
+      // Logic to add friend - API expects object with user_id
+      await sendFriendRequest({ user_id });
+      setRequestedUsers((prev) => new Set(prev).add(user_id));
+    } catch (error) {
+      console.error("Error sending friend request:", error);
+      // Optionally show error message
+    } finally {
+      setLoading((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(user_id);
+        return newSet;
+      });
+    }
+  };
+
+  const cancelRequest = async (user_id: string) => {
+    // Prevent multiple requests
+    if (loading.has(user_id)) return;
+
+    setLoading((prev) => new Set(prev).add(user_id));
+
+    try {
+      // Logic to cancel friend request
+      // TODO: Implement cancel friend request API
+      // For now, just remove from UI
+      setRequestedUsers((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(user_id);
+        return newSet;
+      });
+    } catch (error) {
+      console.error("Error canceling friend request:", error);
+    } finally {
+      setLoading((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(user_id);
+        return newSet;
+      });
+    }
+  };
   return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
+    <div className='mb-8'>
+      <div className='flex items-center justify-between mb-4'>
+        <h3 className='text-xl font-bold text-gray-900 dark:text-white font-poppins'>
           Friend suggestions
         </h3>
-        <button className="text-sm text-purple-500 hover:text-purple-600 transition-colors">
-          View all
-        </button>
       </div>
-      <div className="space-y-4">
-        {suggestions.map((suggestion) => (
+      <div className='space-y-4'>
+        {suggestions.map((suggestion: any) => (
           <div
-            key={suggestion.id}
-            className="flex items-center justify-between"
+            key={suggestion._id}
+            className='flex items-center justify-between'
           >
-            <div className="flex items-center space-x-3">
+            <div className='flex items-center space-x-3'>
               <img
                 src={suggestion.avatar_url}
                 alt={suggestion.fullName}
-                className="w-12 h-12 rounded-full object-cover"
+                className='w-12 h-12 rounded-full object-cover'
               />
               <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
                   {suggestion.fullName}
                 </h4>
-                {suggestion.mutualFriends > 0 && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                {requestedUsers.has(suggestion._id) ? (
+                  <p className='text-xs text-green-600 dark:text-green-400'>
+                    Đã gửi lời mời kết bạn
+                  </p>
+                ) : suggestion.mutualFriends > 0 ? (
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
                     {suggestion.mutualFriends} Mutual friends
+                  </p>
+                ) : (
+                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                    Suggested for you
                   </p>
                 )}
               </div>
             </div>
-            <button className="bg-gradient-to-r from-[#e05a57] to-[#c078af] text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105">
-              Add
-            </button>
+            <AnimatePresence mode='wait'>
+              {requestedUsers.has(suggestion._id) ? (
+                <motion.button
+                  key='cancel'
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.2 }}
+                  className='bg-gray-400 dark:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500 hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2'
+                  onClick={() => cancelRequest(suggestion._id)}
+                  disabled={loading.has(suggestion._id)}
+                >
+                  {loading.has(suggestion._id) ? (
+                    <>
+                      <Loader className='w-4 h-4 animate-spin' />
+                      <span>Đang xử lý...</span>
+                    </>
+                  ) : (
+                    <>
+                      <X className='w-4 h-4' />
+                      <span>Hủy</span>
+                    </>
+                  )}
+                </motion.button>
+              ) : (
+                <motion.button
+                  key='add'
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.2 }}
+                  className='bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2'
+                  onClick={() => addFriend(suggestion._id)}
+                  disabled={loading.has(suggestion._id)}
+                >
+                  {loading.has(suggestion._id) ? (
+                    <>
+                      <Loader className='w-4 h-4 animate-spin' />
+                      <span>Đang gửi...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className='w-4 h-4' />
+                      <span>Add</span>
+                    </>
+                  )}
+                </motion.button>
+              )}
+            </AnimatePresence>
           </div>
         ))}
       </div>

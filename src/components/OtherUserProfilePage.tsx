@@ -19,8 +19,8 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Header from "./Header";
-import DefaultAvatar from "./DefaultAvatar";
 import { useTheme } from "../contexts/ThemeContext";
+import Avatar from "./Avatar";
 
 const OtherUserProfilePage: React.FC = () => {
   const navigate = useNavigate();
@@ -301,7 +301,8 @@ const OtherUserProfilePage: React.FC = () => {
             <div className="flex justify-center -mt-16 mb-4">
               <div className="relative">
                 <div className="w-24 h-24 md:w-32 md:h-32 bg-white dark:bg-gray-800 rounded-2xl p-1 shadow-xl border-4 border-white dark:border-gray-800">
-                  <DefaultAvatar
+                  <Avatar
+                    src="./asset/image.png"
                     name={userInfo.name}
                     size="xl"
                     className="w-full h-full rounded-xl"

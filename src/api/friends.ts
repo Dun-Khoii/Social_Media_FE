@@ -5,7 +5,7 @@ export interface SendFriendRequestData {
 }
 
 export interface RespondFriendRequestData {
-  status: "accepted" | "rejected";
+  action: "accept" | "decline";
 }
 
 export interface FollowUserData {
@@ -21,6 +21,12 @@ export async function sendFriendRequest(data: SendFriendRequestData) {
   return api.post("/friend-request", data);
 }
 
+export async function cancelFriendRequest(data: SendFriendRequestData) {
+  return api.post(`/unfriend`, data);
+}
+export async function withdrawFriendRequest(data: SendFriendRequestData) {
+  return api.delete("/friend-request/withdraw", { data });
+}
 export async function respondFriendRequest(
   friendshipId: string,
   data: RespondFriendRequestData
@@ -28,8 +34,8 @@ export async function respondFriendRequest(
   return api.patch(`/friend-request/${friendshipId}`, data);
 }
 
-export async function getFriendsList() {
-  return api.get("/friends");
+export async function getFriendsList(userId: string) {
+  return api.get(`/friends/${userId}`);
 }
 
 export async function getUnfriendedUsers() {
@@ -55,4 +61,13 @@ export async function getFollowers() {
 
 export async function getFollowings() {
   return api.get("/followings");
+}
+export async function searchFriends(query: string) {
+  try {
+    const response = await api.get(`/friends/search?query=${query}`);
+    return response;
+  } catch (error) {
+    console.error("Error searching friends:", error);
+    throw error;
+  }
 }

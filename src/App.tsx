@@ -8,7 +8,7 @@ import AdsPage from "./page/AdsPage";
 import PhotosPage from "./components/PhotosPage";
 import ProtectedRoute from "./components/PrivateRoute";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { AppProvider, useApp } from "./contexts/AppContext";
+import { AppProvider } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
 import { useAuth } from "./contexts/AuthContext";
@@ -18,37 +18,33 @@ import CommentPopup from "./components/CommentPopup";
 import SettingsPopup from "./components/SettingsPopup";
 import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
+import FlutterEmbed from "./page/GamePage";
+import CreateStoryPage from "./components/CreateStoryPage";
+import OtherUserProfilePage from "./components/OtherUserProfilePage";
+import SearchResultsPage from "./page/SearchResultsPage";
 
 function AppContent() {
-  //gắn tạm logout
-  const { logout } = useAuth();
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
       <Router>
         <Routes>
           <Route path="/login" element={<AuthPage />} />
+          <Route path="/game" element={<FlutterEmbed />} />
           <Route
             path="/"
             element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
           />
           <Route
-            path="/logout"
-            element={
-              <PrivateRoute>
-                <button
-                  onClick={() => {
-                    logout();
-                  }}
-                  className="bg-red-500 text-white px-4 py-2 rounded"
-                >
-                  Logout
-                </button>
-              </PrivateRoute>
-            }
-          />
-          <Route
             path="/home"
             element={<ProtectedRoute>{<HomePage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/profile/:userId"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/profile"
@@ -85,6 +81,14 @@ function AppContent() {
           <Route
             path="/ads"
             element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/stories"
+            element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/search"
+            element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
           />
         </Routes>
       </Router>

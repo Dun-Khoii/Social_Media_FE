@@ -2,18 +2,40 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "../contexts/AuthContext";
 
+// Cập nhật interface Message để phù hợp với model từ backend
 interface Message {
   _id: string;
-  from: string;
-  to: string;
-  content: string;
+  from: {
+    _id: string;
+    fullName: string;
+    avatar_url?: string;
+  };
+  channelId: string;
+  content?: string;
+  media?: {
+    url: string;
+    type: "image" | "video";
+  }[];
   createdAt: string;
+  readBy?: {
+    userId: string;
+    readAt: string;
+  }[];
+  // Thông tin thêm từ backend
+  channelType?: "private" | "group";
+  channelName?: string;
+}
+
+interface MessageError {
+  message: string;
 }
 
 export function useMessaging() {
   const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [newMessages, setNewMessages] = useState<Message[]>([]);
+  const [sentMessages, setSentMessages] = useState<Message[]>([]);
+  const [errors, setErrors] = useState<MessageError[]>([]);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -51,19 +73,33 @@ export function useMessaging() {
       setNewMessages((prev) => [...prev, message]);
     });
 
+    // Lắng nghe xác nhận tin nhắn đã gửi
+    socket.on("message_sent", (message: Message) => {
+      console.log("Message sent confirmation:", message);
+      setSentMessages((prev) => [...prev, message]);
+    });
+
+    // Lắng nghe thông báo lỗi
+    socket.on("error_message", (error: string) => {
+      console.error("Message error:", error);
+      setErrors((prev) => [...prev, { message: error }]);
+    });
+
     return () => {
       console.log("Disconnecting messaging socket");
       socket.disconnect();
     };
-  }, [user?._id]); // Thêm user._id vào dependencies
+  }, [user?._id]);
 
+  // Cập nhật sendMessage để sử dụng channelId thay vì to
   const sendMessage = useCallback(
-    (payload: { to: string; content: string; media: File[] }) => {
+    (payload: { channelId: string; content?: string; media?: File[] }) => {
       if (socketRef.current?.connected && user?._id) {
         console.log("Sending message via socket:", payload);
         socketRef.current.emit("send_message", {
           from: user._id,
           ...payload,
+          media: payload.media || [], // Đảm bảo media luôn là array
         });
         return true;
       }
@@ -72,17 +108,40 @@ export function useMessaging() {
       );
       return false;
     },
-    [user?._id] // Thêm user._id vào dependencies
+    [user?._id]
+  );
+
+  // Thêm function để đánh dấu tin nhắn đã đọc
+  const markMessageAsRead = useCallback(
+    (messageId: string) => {
+      if (socketRef.current?.connected && user?._id) {
+        socketRef.current.emit("mark_message_read", {
+          messageId,
+          userId: user._id,
+        });
+        return true;
+      }
+      return false;
+    },
+    [user?._id]
   );
 
   const clearNewMessages = useCallback(() => {
     setNewMessages([]);
   }, []);
 
+  const clearErrors = useCallback(() => {
+    setErrors([]);
+  }, []);
+
   return {
     isConnected,
     sendMessage,
     newMessages,
+    sentMessages,
+    errors,
     clearNewMessages,
+    clearErrors,
+    markMessageAsRead,
   };
 }

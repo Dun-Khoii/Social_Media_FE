@@ -20,13 +20,23 @@ export interface User {
   _id: string;
   username: string;
   email: string;
+  phone?: string;
   fullName: string;
+  dateOfBirth?: string;
   avatar_url?: string;
   bio?: string;
   created_at: string;
   updated_at: string;
+  isActive: boolean;
+  isPrivate: boolean;
+  EmailVerified: boolean;
+  PhoneVerified: boolean;
+  isBlocked: boolean;
+  isDeleted: boolean;
+  createdAt: string;
+  updatedAt: string;
+  cover_photo_url: string;
 }
-
 // Post types
 export interface Post {
   _id: string;

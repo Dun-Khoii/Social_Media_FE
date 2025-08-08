@@ -42,6 +42,10 @@ export async function getCommentsOfPost(postId: string) {
   return api.get(`/comment/${postId}`);
 }
 
+export async function countCommentsOfPost(postId: string) {
+  return api.get(`/comment/count/${postId}`);
+}
+
 export async function updateComment(
   commentId: string,
   data: UpdateCommentData
