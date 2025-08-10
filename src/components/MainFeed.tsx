@@ -6,6 +6,7 @@ import { useApp } from "../contexts/AppContext";
 import { Post as PostType } from "../api/types";
 import { getAllPosts } from "../api";
 import CommentPopup from "./CommentPopup";
+import ResharedPost from "./ResharedPost";
 
 const MainFeed: React.FC = () => {
   const {
@@ -20,7 +21,6 @@ const MainFeed: React.FC = () => {
   const handleCommentClick = (post: PostType) => {
     setSelectedPost(post);
     setShowCommentPopup(true);
-    
   };
 
   const [posts, setPosts] = useState([]);
@@ -80,15 +80,21 @@ const MainFeed: React.FC = () => {
             </p>
           </div>
         ) : (
-          posts.map((post: PostType) => (
-            <Post
-              key={post._id}
-              post={post}
-              onCommentClick={() => {
-                handleCommentClick(post);
-              }}
-            />
-          ))
+          posts.map((post: PostType) =>
+            post.isReshared ? (
+              <ResharedPost
+                key={post._id}
+                post={post}
+                onCommentClick={() => handleCommentClick(post)}
+              />
+            ) : (
+              <Post
+                key={post._id}
+                post={post}
+                onCommentClick={() => handleCommentClick(post)}
+              />
+            )
+          )
         )}
       </div>
     </div>
