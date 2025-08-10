@@ -16,6 +16,7 @@ interface ChatItem {
   isOnline: boolean;
   messages?: any[];
   members?: any[];
+  lastMessageTime?: string; // Add timestamp for sorting
 }
 
 export const useChatList = () => {
@@ -72,9 +73,19 @@ export const useChatList = () => {
             unread: channel.unreadCount || 0, // Backend đã tính unreadCount
             isOnline: Math.random() > 0.5,
             members: channel.members,
+            lastMessageTime:
+              channel.lastMessageTime || channel.updatedAt || channel.createdAt, // Add timestamp for sorting
           };
         });
-        setRecentChats(chats);
+
+        // Sort chats by last message time (newest first)
+        const sortedChats = chats.sort((a, b) => {
+          const timeA = new Date(a.lastMessageTime || 0).getTime();
+          const timeB = new Date(b.lastMessageTime || 0).getTime();
+          return timeB - timeA; // Newest first
+        });
+
+        setRecentChats(sortedChats);
       }
     } catch (error) {
       console.error("Error fetching chat list:", error);
@@ -128,6 +139,10 @@ export const useChatList = () => {
                 unread: 0,
                 isOnline: Math.random() > 0.5,
                 members: channel.members,
+                lastMessageTime:
+                  channel.lastMessageTime ||
+                  channel.updatedAt ||
+                  channel.createdAt, // Add timestamp
               };
             });
             setRecentChats(chats);
@@ -141,6 +156,7 @@ export const useChatList = () => {
             name: friend.fullName,
             avatar: friend.avatar_url,
             lastMessage: "Click to start a conversation",
+            lastMessageTime: new Date().toISOString(), // Add current timestamp for new chats
             unread: 0,
             isOnline: false,
             members: newChannel.members,
@@ -167,36 +183,57 @@ export const useChatList = () => {
     );
   }, []);
 
-  // Update chat with new message
+  // Update chat with new message and move to top
   const updateChatWithNewMessage = useCallback(
     (channelId: string, message: any, isCurrentChat: boolean = false) => {
-      setRecentChats((prev) =>
-        prev.map((chat) =>
-          chat.channelId === channelId
-            ? {
-                ...chat,
-                lastMessage: message.content || "Attachment sent",
-                time: "Just now",
-                // Only increase unread count if user is not currently viewing this chat
-                unread: isCurrentChat ? 0 : (chat.unread || 0) + 1,
-              }
-            : chat
-        )
-      );
+      setRecentChats((prev) => {
+        // Find the chat to update
+        const chatIndex = prev.findIndex(
+          (chat) => chat.channelId === channelId
+        );
+        if (chatIndex === -1) return prev; // Chat not found, return unchanged
+
+        // Create updated chat
+        const updatedChat = {
+          ...prev[chatIndex],
+          lastMessage: message.content || "Attachment sent",
+          time: "Just now",
+          lastMessageTime: new Date().toISOString(), // Add current timestamp
+          // Only increase unread count if user is not currently viewing this chat
+          unread: isCurrentChat ? 0 : (prev[chatIndex].unread || 0) + 1,
+        };
+
+        // Remove old chat and add updated chat to the beginning
+        const otherChats = prev.filter((_, index) => index !== chatIndex);
+        return [updatedChat, ...otherChats];
+      });
     },
     []
   );
 
-  // Update chat when user sends message
+  // Update chat when user sends message and move to top
   const updateChatWithSentMessage = useCallback(
     (channelId: string, lastMessage: string, time: string) => {
-      setRecentChats((prev) =>
-        prev.map((chat) =>
-          chat.channelId === channelId
-            ? { ...chat, lastMessage, time, unread: 0 } // Reset unread to 0 since user sent the message
-            : chat
-        )
-      );
+      setRecentChats((prev) => {
+        // Find the chat to update
+        const chatIndex = prev.findIndex(
+          (chat) => chat.channelId === channelId
+        );
+        if (chatIndex === -1) return prev; // Chat not found, return unchanged
+
+        // Create updated chat
+        const updatedChat = {
+          ...prev[chatIndex],
+          lastMessage,
+          time,
+          lastMessageTime: new Date().toISOString(), // Add current timestamp
+          unread: 0, // Reset unread to 0 since user sent the message
+        };
+
+        // Remove old chat and add updated chat to the beginning
+        const otherChats = prev.filter((_, index) => index !== chatIndex);
+        return [updatedChat, ...otherChats];
+      });
     },
     []
   );

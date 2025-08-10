@@ -5,6 +5,8 @@ import Avatar from "../Avatar";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
 interface ChatPrivateProps {
   selectedChat: ChatItem;
@@ -42,38 +44,19 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   startAudioCall,
   startVideoCall,
 }) => {
+  const { user } = useAuth();
   // Get other user from members (for private chat)
   const otherUser = selectedChat.members?.find(
-    (member: any) => member.userId._id !== selectedChat._id
+    (member: any) => member.userId._id !== user?._id
   )?.userId;
 
   // Handle call actions
   const handleAudioCall = () => {
-    console.log(
-      "🎯 Private audio call button clicked for chat:",
-      selectedChat.name
-    );
-    console.log("📋 Private chat data:", {
-      channelId: selectedChat.channelId,
-      name: selectedChat.name,
-      otherUser: otherUser?.fullName,
-    });
     startAudioCall(selectedChat);
-    console.log("✅ Private startAudioCall called");
   };
 
   const handleVideoCall = () => {
-    console.log(
-      "🎯 Private video call button clicked for chat:",
-      selectedChat.name
-    );
-    console.log("📋 Private chat data:", {
-      channelId: selectedChat.channelId,
-      name: selectedChat.name,
-      otherUser: otherUser?.fullName,
-    });
     startVideoCall(selectedChat);
-    console.log("✅ Private startVideoCall called");
   };
 
   return (
@@ -89,7 +72,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <div className="relative">
+            <Link to={`/profile/${otherUser?._id}`} className="relative">
               <Avatar
                 src={selectedChat.avatar || otherUser?.avatar_url}
                 name={selectedChat.name || otherUser?.fullName}
@@ -98,7 +81,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               {selectedChat.isOnline && (
                 <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
               )}
-            </div>
+            </Link>
 
             <div className="flex-1">
               <h3 className="font-semibold text-sm">
@@ -106,8 +89,8 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               </h3>
               <p className="text-xs text-white/80">
                 {selectedChat.isOnline
-                  ? "Đang hoạt động"
-                  : "Hoạt động 2 giờ trước"}
+                  ? "Online"
+                  : "Last active 2 hours ago"}
               </p>
             </div>
           </div>
@@ -119,7 +102,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               whileTap={{ scale: 0.9 }}
               onClick={handleAudioCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Gọi thoại"
+              title="Audio Call"
             >
               <Phone className="w-4 h-4" />
             </motion.button>
@@ -130,7 +113,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               whileTap={{ scale: 0.9 }}
               onClick={handleVideoCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Gọi video"
+              title="Video Call"
             >
               <Video className="w-4 h-4" />
             </motion.button>
@@ -139,7 +122,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Tùy chọn"
+              title="Settings"
             >
               <MoreVertical className="w-4 h-4" />
             </motion.button>
@@ -149,7 +132,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               whileTap={{ scale: 0.9 }}
               onClick={handleClose}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Đóng"
+              title="Close"
             >
               <X className="w-4 h-4" />
             </motion.button>
@@ -164,7 +147,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <div className="flex flex-col items-center gap-2">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Đang tải tin nhắn...
+                Message loading...
               </p>
             </div>
           </div>
@@ -246,7 +229,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                                     className="max-w-full h-auto rounded-lg"
                                     preload="metadata"
                                   >
-                                    Trình duyệt không hỗ trợ video.
+                                    Browser does not support the video tag.
                                   </video>
                                 )}
                               </div>
@@ -284,11 +267,11 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               {selectedChat.name || otherUser?.fullName || "Unknown User"}
             </h3>
             <p className="text-gray-500 dark:text-gray-400 mb-4">
-              Bạn và {selectedChat.name || otherUser?.fullName || "người này"}{" "}
-              đang kết nối trên Social Media
+              You and {selectedChat.name || otherUser?.fullName || "this person"}{" "}
+              are connected on Social Media
             </p>
             <p className="text-sm text-gray-400 dark:text-gray-500">
-              Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn đầu tiên
+              Start with a message to start the conversation.
             </p>
           </div>
         )}

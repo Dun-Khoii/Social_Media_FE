@@ -341,7 +341,7 @@ const SettingsGroup = ({
               </button>
 
               {showMembers && (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
+                <div className="space-y-2 max-h-64 overflow-y-auto scrollbar-thin">
                   {members.map((member: any) => (
                     <div
                       key={member._id}
