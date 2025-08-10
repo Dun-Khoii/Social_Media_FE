@@ -11,6 +11,13 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
+import { useAuth } from "./contexts/AuthContext";
+import PostPopup from "./components/PostPopup";
+import MessagingPopup from "./components/MessagingPopup";
+import CommentPopup from "./components/CommentPopup";
+import SettingsPopup from "./components/SettingsPopup";
+import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
@@ -55,6 +62,14 @@ function AppContent() {
           <Route
             path="/group/:groupId"
             element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/group"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/groups/create"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
           />
           <Route
             path="/entertainment"

@@ -89,7 +89,7 @@ export default {
     },
   },
   plugins: [
-    function({ addUtilities, addComponents }) {
+    function ({ addUtilities, addComponents }) {
       const newUtilities = {
         '.scrollbar-thin': {
           'scrollbar-width': 'thin',
@@ -142,7 +142,7 @@ export default {
           display: 'none', /* Chrome, Safari, Opera */
         },
       }
-      
+
       const newComponents = {
         '.btn-glow': {
           'position': 'relative',
@@ -182,7 +182,7 @@ export default {
           },
         },
       }
-      
+
       addUtilities(newUtilities)
       addComponents(newComponents)
     }
