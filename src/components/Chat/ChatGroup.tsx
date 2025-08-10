@@ -31,6 +31,11 @@ interface ChatGroupProps {
   handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   removeSelectedFile: (index: number) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  handleOpenSettingsGroup: () => void;
+  handleCloseSettingsGroup: () => void;
+  // Call props
+  startAudioCall: (chat: ChatItem) => void;
+  startVideoCall: (chat: ChatItem) => void;
 }
 
 const ChatGroup: React.FC<ChatGroupProps> = ({
@@ -47,9 +52,10 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   handleFileChange,
   removeSelectedFile,
   fileInputRef,
+  handleOpenSettingsGroup,
+  startAudioCall,
+  startVideoCall,
 }) => {
-  const [showMembersList, setShowMembersList] = useState(false);
-  const [showGroupSettings, setShowGroupSettings] = useState(false);
   const { user } = useAuth();
   // Group members
   const members = selectedChat.members || [];
@@ -60,6 +66,29 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
     (member: any) => member.userId._id === user?._id
   );
   const isAdmin = currentUserMember?.role === "admin";
+
+  // Handle call actions
+  const handleAudioCall = () => {
+    console.log("🎯 Audio call button clicked for chat:", selectedChat.name);
+    console.log("📋 Chat data:", {
+      channelId: selectedChat.channelId,
+      name: selectedChat.name,
+      members: selectedChat.members?.length || 0,
+    });
+    startAudioCall(selectedChat);
+    console.log("✅ startAudioCall called");
+  };
+
+  const handleVideoCall = () => {
+    console.log("🎯 Video call button clicked for chat:", selectedChat.name);
+    console.log("📋 Chat data:", {
+      channelId: selectedChat.channelId,
+      name: selectedChat.name,
+      members: selectedChat.members?.length || 0,
+    });
+    startVideoCall(selectedChat);
+    console.log("✅ startVideoCall called");
+  };
 
   return (
     <>
@@ -102,6 +131,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
+              onClick={handleAudioCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi thoại nhóm"
             >
@@ -111,33 +141,24 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
+              onClick={handleVideoCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi video nhóm"
             >
               <Video className="w-4 h-4" />
             </motion.button>
 
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowMembersList(!showMembersList)}
-              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="View members"
-            >
-              <Users className="w-4 h-4" />
-            </motion.button>
-
-            {isAdmin && (
+            {
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                onClick={() => setShowGroupSettings(!showGroupSettings)}
+                onClick={handleOpenSettingsGroup}
                 className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
                 title="Cài đặt nhóm"
               >
                 <Settings className="w-4 h-4" />
               </motion.button>
-            )}
+            }
 
             <motion.button
               whileHover={{ scale: 1.1 }}
@@ -150,52 +171,6 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             </motion.button>
           </div>
         </div>
-
-        {/* Members List */}
-        <AnimatePresence>
-          {showMembersList && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="mt-3 pt-3 border-t border-white/20"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-sm font-medium">
-                  Thành viên ({memberCount})
-                </h4>
-                {isAdmin && (
-                  <button className="text-xs bg-white/20 px-2 py-1 rounded-full hover:bg-white/30 transition-colors flex items-center gap-1">
-                    <UserPlus className="w-3 h-3" />
-                    Thêm
-                  </button>
-                )}
-              </div>
-              <div className="max-h-32 overflow-y-auto space-y-1">
-                {members.map((member: any, index: number) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-2 p-1 rounded hover:bg-white/10 transition-colors"
-                  >
-                    <Avatar
-                      src={member.userId?.avatar_url}
-                      name={member.userId?.fullName}
-                      size="sm"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">
-                        {member.userId?.fullName || "Unknown User"}
-                      </p>
-                    </div>
-                    {member.role === "admin" && (
-                      <Crown className="w-3 h-3 text-yellow-300 flex-shrink-0" />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
 
       {/* Messages Container */}
@@ -352,10 +327,10 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
               {selectedChat.name || "Nhóm chat"}
             </h3>
             <p className="text-gray-500 dark:text-gray-400 mb-2">
-              Nhóm có {memberCount} thành viên
+              Group has {memberCount} members
             </p>
             <p className="text-sm text-gray-400 dark:text-gray-500">
-              Hãy bắt đầu cuộc trò chuyện nhóm bằng cách gửi tin nhắn đầu tiên
+              Start the group conversation by sending the first message
             </p>
           </div>
         )}
@@ -371,7 +346,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
         removeSelectedFile={removeSelectedFile}
         handleSendMessage={handleSendMessage}
         fileInputRef={fileInputRef}
-        placeholder={`Nhắn tin trong ${selectedChat.name || "nhóm"}...`}
+        placeholder={`Enter a message to ${selectedChat.name || "group"}...`}
       />
     </>
   );

@@ -36,14 +36,17 @@ export const useChatList = () => {
   // Memoize user ID để tránh dependency thay đổi liên tục
   const userId = useMemo(() => user?._id, [user?._id]);
 
-  // Fetch chat list - loại bỏ dependency user
+  // Fetch chat list - sử dụng unreadCount từ getUserChannels
   const fetchChatList = useCallback(async () => {
     if (!userId) return; // Early return nếu chưa có user
 
     try {
       setLoading(true);
+
+      // getUserChannels đã trả về unreadCount, không cần fetch riêng
       const response = await getUserChannels();
-      if (response.success) {
+
+      if (response?.success) {
         const chats: ChatItem[] = response.data.map((channel: any) => {
           let displayName = "";
           let displayAvatar = "";
@@ -65,8 +68,8 @@ export const useChatList = () => {
             type: channel.type,
             name: displayName,
             avatar: displayAvatar,
-            lastMessage: "Click to show messages",
-            unread: 0,
+            lastMessage: channel.lastMessage || "Click to show messages",
+            unread: channel.unreadCount || 0, // Backend đã tính unreadCount
             isOnline: Math.random() > 0.5,
             members: channel.members,
           };
@@ -166,7 +169,7 @@ export const useChatList = () => {
 
   // Update chat with new message
   const updateChatWithNewMessage = useCallback(
-    (channelId: string, message: any) => {
+    (channelId: string, message: any, isCurrentChat: boolean = false) => {
       setRecentChats((prev) =>
         prev.map((chat) =>
           chat.channelId === channelId
@@ -174,7 +177,8 @@ export const useChatList = () => {
                 ...chat,
                 lastMessage: message.content || "Attachment sent",
                 time: "Just now",
-                unread: (chat.unread || 0) + 1,
+                // Only increase unread count if user is not currently viewing this chat
+                unread: isCurrentChat ? 0 : (chat.unread || 0) + 1,
               }
             : chat
         )
@@ -188,7 +192,9 @@ export const useChatList = () => {
     (channelId: string, lastMessage: string, time: string) => {
       setRecentChats((prev) =>
         prev.map((chat) =>
-          chat.channelId === channelId ? { ...chat, lastMessage, time } : chat
+          chat.channelId === channelId
+            ? { ...chat, lastMessage, time, unread: 0 } // Reset unread to 0 since user sent the message
+            : chat
         )
       );
     },
@@ -290,7 +296,6 @@ export const useChatList = () => {
     };
   }, [searchQuery, channelUserIds]); // Loại bỏ filteredChats dependency
 
-
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -322,6 +327,9 @@ export const useChatList = () => {
     markChatAsRead,
     updateSentMessage: updateChatWithSentMessage,
     updateNewMessage: updateChatWithNewMessage,
+
+    // Debug helpers
+    rawChats: recentChats, // For debugging purposes
   };
 };
 

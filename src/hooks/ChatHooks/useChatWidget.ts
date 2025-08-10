@@ -4,6 +4,9 @@ import { useChatList, ChatItem } from "./useChatList";
 import { useConversation } from "./useConversation";
 import { useCreateGroup } from "./useCreateGroup";
 import { searchFriends } from "../../api";
+import { useSettingGroup } from "./useSettingGroup";
+import { markChannelAsRead } from "../../api/channel-unread";
+import { useCallManager } from "../useCallManager";
 
 export const useChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -14,6 +17,9 @@ export const useChatWidget = () => {
   const conversation = useConversation(selectedChat?.channelId || null);
   const createGroup = useCreateGroup();
   const { newMessages, isConnected, clearNewMessages } = useMessaging();
+  const callManager = useCallManager();
+
+  const settingGroup = useSettingGroup();
 
   // Open widget
   const openWidget = useCallback(() => {
@@ -31,14 +37,26 @@ export const useChatWidget = () => {
   // Handle chat selection
   const handleChatSelect = useCallback(
     async (chat: ChatItem) => {
-      // Mark as read in chat list
-      chatList.markChatAsRead(chat.channelId);
+      try {
+        // Mark as read in chat list (local state)
+        chatList.markChatAsRead(chat.channelId);
 
-      // Set selected chat (this will trigger useConversation to load messages)
-      setSelectedChat(chat);
+        // Mark as read on backend if chat has unread messages
+        if (chat.unread > 0) {
+          await markChannelAsRead(chat.channelId);
+        }
 
-      // Clear search
-      chatList.setSearchInputValue("");
+        // Set selected chat (this will trigger useConversation to load messages)
+        setSelectedChat(chat);
+
+        // Clear search
+        chatList.setSearchInputValue("");
+      } catch (error) {
+        console.error("Error marking channel as read:", error);
+        // Still proceed with chat selection even if mark-as-read fails
+        setSelectedChat(chat);
+        chatList.setSearchInputValue("");
+      }
     },
     [chatList]
   );
@@ -63,6 +81,7 @@ export const useChatWidget = () => {
   const handleSendMessage = useCallback(async () => {
     const result = await conversation.handleSendMessage();
     if (result && selectedChat) {
+      // Update chat list with sent message (this will also reset unread count)
       chatList.updateSentMessage(
         selectedChat.channelId,
         result.lastMessage,
@@ -81,26 +100,31 @@ export const useChatWidget = () => {
     }
   }, [createGroup, chatList]);
 
-  // Auto-fetch when opening widget - chỉ fetch 1 lần
+  // Auto-fetch when opening widget if not already loaded
   useEffect(() => {
     if (isOpen && chatList.chats.length === 0 && !chatList.loading) {
       chatList.fetchChatList();
     }
-  }, [isOpen]); // Loại bỏ chatList dependency để tránh re-fetch
+  }, [isOpen]);
 
   // Handle new messages from socket
   useEffect(() => {
     if (newMessages.length > 0) {
       newMessages.forEach((message) => {
+        // Check if the message is for the currently selected chat
+        const isCurrentChat = selectedChat?.channelId === message.channelId;
+
         // Update chat list with new message
-        chatList.updateNewMessage(message.channelId, message);
+        chatList.updateNewMessage(message.channelId, message, isCurrentChat);
 
         // Update conversation if it's the current one
-        conversation.handleNewMessage(message);
+        if (isCurrentChat) {
+          conversation.handleNewMessage(message);
+        }
       });
       clearNewMessages();
     }
-  }, [newMessages, clearNewMessages, chatList, conversation]);
+  }, [newMessages, clearNewMessages, chatList, conversation, selectedChat]);
 
   const handleSearchFriends = useCallback(
     async (query: string) => {
@@ -162,5 +186,18 @@ export const useChatWidget = () => {
     handleShowCreateGroup: createGroup.handleShowCreateGroup,
     handleCloseCreateGroup: createGroup.hideCreateGroupModal,
     handleCreateGroupComplete,
+
+    // Settings group props
+    showSettingsGroup: settingGroup.showSettingsGroup,
+    handleOpenSettingsGroup: settingGroup.handleOpenSettingsGroup,
+    handleCloseSettingsGroup: settingGroup.handleCloseSettingsGroup,
+
+    // Call props
+    isCallActive: callManager.isCallActive,
+    currentCall: callManager.currentCall,
+    startAudioCall: callManager.startAudioCall,
+    startVideoCall: callManager.startVideoCall,
+    endCall: callManager.endCall,
+    getCallParticipants: callManager.getCallParticipants,
   };
 };

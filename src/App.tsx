@@ -15,6 +15,7 @@ import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
+import CallNotification from "./components/CallNotification";
 
 function AppContent() {
   return (
@@ -76,6 +77,9 @@ function AppContent() {
             element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
           />
         </Routes>
+
+        {/* Global Call Notification Component */}
+        <CallNotification />
       </Router>
     </div>
   );

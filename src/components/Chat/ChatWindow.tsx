@@ -35,6 +35,12 @@ interface ChatWindowProps {
   handleSendMessage: () => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  handleOpenSettingsGroup: () => void;
+  handleCloseSettingsGroup: () => void;
+
+  // Call props
+  startAudioCall: (chat: ChatItem) => void;
+  startVideoCall: (chat: ChatItem) => void;
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
@@ -46,7 +52,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 20, scale: 0.9 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className='fixed bottom-4 sm:bottom-6 right-4 sm:right-6 w-80 sm:w-96 h-96 sm:h-[500px] bg-white/95 dark:bg-gray-800/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden flex flex-col'
+      className="fixed bottom-4 sm:bottom-6 right-4 sm:right-6 w-80 sm:w-96 h-96 sm:h-[500px] bg-white/95 dark:bg-gray-800/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden flex flex-col"
       style={{
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
@@ -82,6 +88,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
           handleFileChange={props.handleFileChange}
           removeSelectedFile={props.removeSelectedFile}
           fileInputRef={props.fileInputRef}
+          handleOpenSettingsGroup={props.handleOpenSettingsGroup}
+          handleCloseSettingsGroup={props.handleCloseSettingsGroup}
+          startAudioCall={props.startAudioCall}
+          startVideoCall={props.startVideoCall}
         />
       )}
     </motion.div>

@@ -20,6 +20,9 @@ interface ChatPrivateProps {
   handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   removeSelectedFile: (index: number) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
+  // Call props
+  startAudioCall: (chat: ChatItem) => void;
+  startVideoCall: (chat: ChatItem) => void;
 }
 
 const ChatPrivate: React.FC<ChatPrivateProps> = ({
@@ -36,11 +39,42 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   handleFileChange,
   removeSelectedFile,
   fileInputRef,
+  startAudioCall,
+  startVideoCall,
 }) => {
   // Get other user from members (for private chat)
   const otherUser = selectedChat.members?.find(
     (member: any) => member.userId._id !== selectedChat._id
   )?.userId;
+
+  // Handle call actions
+  const handleAudioCall = () => {
+    console.log(
+      "🎯 Private audio call button clicked for chat:",
+      selectedChat.name
+    );
+    console.log("📋 Private chat data:", {
+      channelId: selectedChat.channelId,
+      name: selectedChat.name,
+      otherUser: otherUser?.fullName,
+    });
+    startAudioCall(selectedChat);
+    console.log("✅ Private startAudioCall called");
+  };
+
+  const handleVideoCall = () => {
+    console.log(
+      "🎯 Private video call button clicked for chat:",
+      selectedChat.name
+    );
+    console.log("📋 Private chat data:", {
+      channelId: selectedChat.channelId,
+      name: selectedChat.name,
+      otherUser: otherUser?.fullName,
+    });
+    startVideoCall(selectedChat);
+    console.log("✅ Private startVideoCall called");
+  };
 
   return (
     <>
@@ -83,6 +117,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
+              onClick={handleAudioCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi thoại"
             >
@@ -93,6 +128,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
+              onClick={handleVideoCall}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi video"
             >
