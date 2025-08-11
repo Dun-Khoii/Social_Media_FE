@@ -1,194 +1,106 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { 
-  UserSetting,
-  UpdateUserSettingData,
-  UpdateProfileData,
-  UpdateAvatarData,
-  convertBESettingsToFE,
-  convertNotificationSettingsToBE
-} from '../api';
+import { UserSetting, UpdateUserSettingData } from '../api/types';
 
-interface UseUserSettingsReturn {
-  // States
-  loading: boolean;
-  error: string | null;
-  message: string | null;
-  
-  // Profile data
-  profileData: {
-    username: string;
-    fullName: string;
-    email: string;
-    phone: string;
-    bio: string;
-    location: string;
-    website: string;
-    avatar_url: string;
-  };
-  
-  // Settings data
-  notificationSettings: {
-    emailNotifications: boolean;
-    pushNotifications: boolean;
-    messageNotifications: boolean;
-    groupNotifications: boolean;
-  };
-  
-  // Actions
-  updateProfile: (data: UpdateProfileData) => Promise<void>;
-  updateAvatar: (data: UpdateAvatarData) => Promise<void>;
-  updateNotificationSettings: (settings: any) => Promise<void>;
-  loadSettings: () => Promise<void>;
-  clearMessage: () => void;
-  clearError: () => void;
-}
-
-export const useUserSettings = (): UseUserSettingsReturn => {
-  const { 
-    user, 
-    updateProfile: updateProfileApi, 
-    updateAvatar: updateAvatarApi,
-    updateNotificationSettings: updateNotificationSettingsApi,
-    getUserSettings: getUserSettingsApi
-  } = useAuth();
-
-  const [loading, setLoading] = useState(false);
+export const useUserSettings = () => {
+  const { user, getUserSettings, updateUserSetting } = useAuth();
+  const [settings, setSettings] = useState<UserSetting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
-  const [profileData, setProfileData] = useState({
-    username: user?.username || '',
-    fullName: user?.fullName || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    bio: user?.bio || '',
-    location: user?.location || '',
-    website: user?.website || '',
-    avatar_url: user?.avatar_url || '',
-  });
-
-  const [notificationSettings, setNotificationSettings] = useState({
-    emailNotifications: true,
-    pushNotifications: true,
-    messageNotifications: true,
-    groupNotifications: true,
-  });
-
-  // Update profile data when user changes
-  useEffect(() => {
-    if (user) {
-      setProfileData({
-        username: user.username || '',
-        fullName: user.fullName || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        bio: user.bio || '',
-        location: user.location || '',
-        website: user.website || '',
-        avatar_url: user.avatar_url || '',
-      });
+  const loadSettings = useCallback(async () => {
+    if (!user?._id) return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await getUserSettings(user._id);
+      setSettings(response.data);
+    } catch (err) {
+      console.error('Lỗi khi tải cài đặt:', err);
+      setError('Không thể tải cài đặt người dùng');
+    } finally {
+      setLoading(false);
     }
-  }, [user]);
+  }, [user?._id, getUserSettings]);
 
-  const showMessage = (text: string) => {
-    setMessage(text);
-    setTimeout(() => setMessage(null), 3000);
-  };
-
-  const showError = (text: string) => {
-    setError(text);
-    setTimeout(() => setError(null), 5000);
-  };
-
-  const clearMessage = () => setMessage(null);
-  const clearError = () => setError(null);
-
-  const loadSettings = async () => {
+  const updateSetting = useCallback(async (key: string, value: string, privacy_level: string) => {
     if (!user?._id) return;
 
-    setLoading(true);
     try {
-      const response = await getUserSettingsApi(user._id);
-      if (response.status === 200) {
-        const feSettings = convertBESettingsToFE(response.data);
-        setNotificationSettings(prev => ({
-          ...prev,
-          ...feSettings
-        }));
-      }
-    } catch (err) {
-      console.error('Error loading user settings:', err);
-      showError('Failed to load settings');
-    } finally {
-      setLoading(false);
-    }
-  };
+      setSaving(true);
+      setError(null);
+      
+      const updateData: UpdateUserSettingData = {
+        key,
+        value,
+        privacy_level: privacy_level as any
+      };
 
-  const updateProfile = async (data: UpdateProfileData) => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      await updateProfileApi(data);
-      setProfileData(prev => ({ ...prev, ...data }));
-      showMessage('Profile updated successfully!');
-    } catch (err) {
-      console.error('Error updating profile:', err);
-      showError('Failed to update profile. Please try again.');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
+      await updateUserSetting(user._id, updateData);
+      
+      // Cập nhật local state
+      setSettings(prev => prev.map(setting => 
+        setting.key === key 
+          ? { ...setting, value, privacy_level: privacy_level as any }
+          : setting
+      ));
 
-  const updateAvatar = async (data: UpdateAvatarData) => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      const response = await updateAvatarApi(data);
-      if (response.status === 200) {
-        setProfileData(prev => ({ ...prev, avatar_url: response.data.avatar_url }));
-        showMessage('Avatar updated successfully!');
-      }
+      return true;
     } catch (err) {
-      console.error('Error updating avatar:', err);
-      showError('Failed to update avatar. Please try again.');
-      throw err;
+      console.error('Lỗi khi cập nhật cài đặt:', err);
+      setError('Không thể cập nhật cài đặt');
+      return false;
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
-  };
+  }, [user?._id, updateUserSetting]);
 
-  const updateNotificationSettings = async (settings: any) => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      await updateNotificationSettingsApi(user!._id, settings);
-      setNotificationSettings(settings);
-      showMessage('Notification settings updated!');
-    } catch (err) {
-      console.error('Error updating notification settings:', err);
-      showError('Failed to update notification settings.');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
+  const getSettingValue = useCallback((key: string) => {
+    return settings.find(s => s.key === key)?.value || '';
+  }, [settings]);
+
+  const getSettingPrivacy = useCallback((key: string) => {
+    return settings.find(s => s.key === key)?.privacy_level || 'private';
+  }, [settings]);
+
+  const getSettingLabel = useCallback((key: string) => {
+    const labels: { [key: string]: string } = {
+      'profile.email': 'Hiển thị email',
+      'profile.phone': 'Hiển thị số điện thoại',
+      'profile.friend': 'Hiển thị danh sách bạn bè',
+      'profile.group': 'Hiển thị nhóm đã tham gia',
+      'ui.theme': 'Giao diện'
+    };
+    return labels[key] || key;
+  }, []);
+
+  const getSettingDescription = useCallback((key: string) => {
+    const descriptions: { [key: string]: string } = {
+      'profile.email': 'Cho phép người khác xem địa chỉ email của bạn',
+      'profile.phone': 'Cho phép người khác xem số điện thoại của bạn',
+      'profile.friend': 'Cho phép người khác xem danh sách bạn bè của bạn',
+      'profile.group': 'Cho phép người khác xem các nhóm bạn đã tham gia',
+      'ui.theme': 'Chọn giao diện sáng hoặc tối'
+    };
+    return descriptions[key] || '';
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
 
   return {
+    settings,
     loading,
+    saving,
     error,
-    message,
-    profileData,
-    notificationSettings,
-    updateProfile,
-    updateAvatar,
-    updateNotificationSettings,
     loadSettings,
-    clearMessage,
-    clearError,
+    updateSetting,
+    getSettingValue,
+    getSettingPrivacy,
+    getSettingLabel,
+    getSettingDescription
   };
 }; 

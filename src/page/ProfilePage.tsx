@@ -52,9 +52,9 @@ const ProfilePage = () => {
     email: user?.email || "email@example.com",
     username: user?.email?.split("@")[0] || "username",
     bio: user?.bio || "",
-    location: user?.location || "San Francisco, CA",
-    website: user?.website || "https://example.com",
-    joinDate: formatDate(user?.createdAt),
+    location: "San Francisco, CA", // Default location
+    website: "https://example.com", // Default website
+    joinDate: formatDate(user?.createdAt || new Date().toISOString()),
     posts: userPosts?.length || 0,
     followers: followers?.length || 0,
     following: following?.length || 0,
@@ -159,7 +159,6 @@ const ProfilePage = () => {
                 user={user}
                 userInfo={userInfo}
                 isOwnProfile={isOwnProfile}
-                currentUser={currentUser}
               />
 
               {/* Tabs */}
@@ -185,8 +184,6 @@ const ProfilePage = () => {
                     groups={groups}
                     handleCommentClick={handleCommentClick}
                     respondToFriendRequest={respondToFriendRequest}
-                    isOwnProfile={isOwnProfile}
-                    profileUser={user}
                   />
                 </div>
               </div>

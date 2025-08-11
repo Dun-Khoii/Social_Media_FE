@@ -1,4 +1,5 @@
 import api from "./axios";
+import { convertNotificationSettingsToBE, updateUserSetting } from "./userSettings";
 
 export interface RegisterData {
   email: string;
@@ -25,25 +26,6 @@ export interface ResetPasswordData {
   newPassword: string;
 }
 
-
-export interface UserSetting {
-  _id: string;
-  user_id: string;
-  key: string;
-  value: string;
-  privacy_level: "public" | "friends" | "private" | "custom";
-  custom_group?: any;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface UpdateUserSettingData {
-  key: string;
-  value: string;
-  privacy_level?: "public" | "friends" | "private" | "custom";
-  custom_group?: any;
-}
-
 // Profile update interface
 export interface UpdateProfileData {
   username?: string;
@@ -51,11 +33,15 @@ export interface UpdateProfileData {
   bio?: string;
   location?: string;
   phone?: string;
- 
+
 }
 
 export interface UpdateAvatarData {
-  avatar: File;
+  file: File;
+}
+
+export interface UpdateCoverPhotoData {
+  file: File;
 }
 
 // Notification settings - mapped to BE keys
@@ -80,17 +66,16 @@ export async function register(data: RegisterData) {
   return api.post("/user/register", data);
 }
 
-export const loginApi = (credentials: LoginData, withCookie = false) => {
-  return api.post("/user/login", credentials, {
-    withCredentials: withCookie,
-  });
+export const loginApi = (credentials: LoginData) => {
+  return api.post("/user/login", credentials);
 };
+
 export async function logoutApi() {
-  return api.post("/user/logout", {}, { withCredentials: true });
+  return api.post("/user/logout", {});
 }
 
 export async function logoutAllApi() {
-  return api.post("/user/logout-all", {}, { withCredentials: true });
+  return api.post("/user/logout-all", {});
 }
 
 export async function verifyEmail(token: string) {
@@ -116,21 +101,6 @@ export const getMe = () => {
 export const getUserById = (userId: string) => {
   return api.get(`/user/${userId}`);
 };
-// User Settings endpoints - phù hợp với BE routes
-export async function getUserSettings(userId: string) {
-  const response = await api.get(`/user-settings/${userId}`);
-  return response.data; // Trả về trực tiếp data array
-}
-
-export async function getUserSettingByKey(userId: string, key: string) {
-  const response = await api.get(`/user-settings/${userId}/${key}`);
-  return response.data;
-}
-
-export async function updateUserSetting(userId: string, data: UpdateUserSettingData) {
-  const response = await api.put(`/user-settings/${userId}`, data);
-  return response.data;
-}
 
 // Profile update endpoints
 export async function updateProfile(data: UpdateProfileData) {
@@ -139,80 +109,33 @@ export async function updateProfile(data: UpdateProfileData) {
 
 export async function updateAvatar(data: UpdateAvatarData) {
   const formData = new FormData();
-  formData.append("avatar", data.avatar);
-  
-  return api.put("/user/avatar", formData, {
+  formData.append("file", data.file); // Đổi từ "avatar" thành "file" theo API mới
+
+  // Sử dụng endpoint đã xác nhận từ BE
+  return api.post("/user/avatar", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
   });
 }
 
-// Helper functions để convert giữa FE format và BE format
-export const convertNotificationSettingsToBE = (settings: any): UpdateUserSettingData[] => {
-  const beSettings: UpdateUserSettingData[] = [];
-  
-  // Map FE settings to BE keys
-  if (settings.emailNotifications !== undefined) {
-    beSettings.push({
-      key: "profile.email",
-      value: settings.emailNotifications.toString(),
-      privacy_level: "private"
-    });
-  }
-  
-  if (settings.pushNotifications !== undefined) {
-    beSettings.push({
-      key: "profile.phone", 
-      value: settings.pushNotifications.toString(),
-      privacy_level: "private"
-    });
-  }
-  
-  if (settings.messageNotifications !== undefined) {
-    beSettings.push({
-      key: "profile.friend",
-      value: settings.messageNotifications.toString(),
-      privacy_level: "friends"
-    });
-  }
-  
-  if (settings.groupNotifications !== undefined) {
-    beSettings.push({
-      key: "profile.group",
-      value: settings.groupNotifications.toString(),
-      privacy_level: "friends"
-    });
-  }
-  
-  return beSettings;
-};
+export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
+  const formData = new FormData();
+  formData.append("file", data.file);  // Đổi tên field để phù hợp với BE
 
-export const convertBESettingsToFE = (beSettings: UserSetting[]) => {
-  const feSettings: any = {};
-  
-  beSettings.forEach(setting => {
-    switch (setting.key) {
-      case "profile.email":
-        feSettings.emailNotifications = setting.value === "true";
-        break;
-      case "profile.phone":
-        feSettings.pushNotifications = setting.value === "true";
-        break;
-      case "profile.friend":
-        feSettings.messageNotifications = setting.value === "true";
-        break;
-      case "profile.group":
-        feSettings.groupNotifications = setting.value === "true";
-        break;
-      case "ui.theme":
-        feSettings.theme = setting.value;
-        break;
-    }
+  return api.post("/user/background", formData, {  // Đổi method và đường dẫn
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
   });
-  
-  return feSettings;
-};
+}
+
+// Notification settings update using userSettings API
+export async function updateNotificationSettings(userId: string, settings: any) {
+  const beSettings = convertNotificationSettingsToBE(settings);
+  const promises = beSettings.map(setting => updateUserSetting(userId, setting));
+  return Promise.all(promises);
+}
 
 export async function deleteAccount(password: string) {
   return api.delete("/user/account", { data: { password } });

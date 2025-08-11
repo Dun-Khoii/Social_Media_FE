@@ -37,6 +37,26 @@ export interface User {
   updatedAt: string;
   cover_photo_url: string;
 }
+
+// Avatar and media upload types
+export interface CloudinaryResponse {
+  public_id: string;
+  version: number;
+  signature: string;
+  width: number;
+  height: number;
+  format: string;
+  resource_type: string;
+  created_at: string;
+  tags: string[];
+  bytes: number;
+  type: string;
+  etag: string;
+  url: string;
+  secure_url: string;
+  original_filename: string;
+}
+
 // Post types
 export interface Post {
   _id: string;
@@ -156,6 +176,93 @@ export interface Notification {
   createdAt: string;
 }
 
+// UserSetting types
+export interface UserSetting {
+  _id: string;
+  user_id: string;
+  key: 
+    | "profile.email" 
+    | "profile.phone" 
+    | "profile.bio"
+    | "profile.location"
+    | "profile.birthday"
+    | "profile.friend"
+    | "profile.group"
+    | "notifications.email"
+    | "notifications.push"
+    | "ui.theme"
+    | "ui.language"
+    | "privacy.profile_visibility";
+  value: string;
+  privacy_level: "public" | "friends" | "private" | "custom";
+  custom_group?: any; // Sử dụng kiểu cụ thể nếu có
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateUserSettingData {
+  key: 
+    | "profile.email" 
+    | "profile.phone" 
+    | "profile.bio"
+    | "profile.location"
+    | "profile.birthday"
+    | "profile.friend"
+    | "profile.group"
+    | "notifications.email"
+    | "notifications.push"
+    | "ui.theme"
+    | "ui.language"
+    | "privacy.profile_visibility";
+  value: string;
+  privacy_level?: "public" | "friends" | "private" | "custom";
+  custom_group?: any;
+}
+
+// Cấu trúc cài đặt mặc định
+export interface DefaultUserSettings {
+  "profile.email": {
+    value: string;
+    privacy_level: "private";
+  };
+  "profile.phone": {
+    value: string;
+    privacy_level: "private";
+  };
+  "profile.bio": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.location": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.birthday": {
+    value: string;
+    privacy_level: "friends";
+  };
+  "notifications.email": {
+    value: boolean;
+    privacy_level: "private";
+  };
+  "notifications.push": {
+    value: boolean;
+    privacy_level: "private";
+  };
+  "ui.theme": {
+    value: "light" | "dark";
+    privacy_level: "public";
+  };
+  "ui.language": {
+    value: "vi" | "en";
+    privacy_level: "public";
+  };
+  "privacy.profile_visibility": {
+    value: "public" | "friends" | "private";
+    privacy_level: "private";
+  };
+}
+
 // Error types
 export interface ApiError {
   message: string;
@@ -163,3 +270,4 @@ export interface ApiError {
   status?: number;
   details?: any;
 }
+
