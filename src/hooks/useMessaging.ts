@@ -29,6 +29,8 @@ interface Message {
 interface MessageError {
   message: string;
 }
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL;
 
 export function useMessaging() {
   const socketRef = useRef<Socket | null>(null);
@@ -44,7 +46,7 @@ export function useMessaging() {
     console.log("Connecting to messaging socket for user:", user._id);
 
     // Sử dụng namespace riêng cho messaging
-    const socket = io("http://localhost:9999/messages", {
+    const socket = io(`${API_BASE_URL}/messages`, {
       transports: ["websocket"],
     });
 

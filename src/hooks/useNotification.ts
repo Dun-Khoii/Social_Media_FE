@@ -17,7 +17,8 @@ interface Notification {
   createdAt: string;
   updatedAt: string;
 }
-
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL;
 export function useNotification() {
   const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -30,7 +31,7 @@ export function useNotification() {
 
     console.log("Connecting to notification socket for user:", user._id);
 
-    const socket = io("http://localhost:9999/notifications", {
+    const socket = io(`${API_BASE_URL}/notifications`, {
       transports: ["websocket"],
     });
 

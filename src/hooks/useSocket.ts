@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL;
+
 export function useSocket(token: string, roomId: string) {
   const socketRef = useRef<Socket | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -9,7 +12,7 @@ export function useSocket(token: string, roomId: string) {
   useEffect(() => {
     if (!token) return;
 
-    const socket = io("http://localhost:9999", {
+    const socket = io(API_BASE_URL, {
       query: { token },
       transports: ["websocket"], // đảm bảo dùng websocket, không bị fallback
     });

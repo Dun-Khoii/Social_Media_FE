@@ -11,11 +11,19 @@ import { AppProvider } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
 import { useAuth } from "./contexts/AuthContext";
+import PostPopup from "./components/PostPopup";
+import MessagingPopup from "./components/MessagingPopup";
+import CommentPopup from "./components/CommentPopup";
+import SettingsPopup from "./components/SettingsPopup";
+import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
+import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
+import CallNotification from "./components/CallNotification";
 import ProfilePage from "./page/ProfilePage";
+
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
@@ -56,6 +64,14 @@ function AppContent() {
             element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
           />
           <Route
+            path="/group"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/groups/create"
+            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
+          />
+          <Route
             path="/entertainment"
             element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
           />
@@ -76,6 +92,9 @@ function AppContent() {
             element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
           />
         </Routes>
+
+        {/* Global Call Notification Component */}
+        <CallNotification />
       </Router>
     </div>
   );

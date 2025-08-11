@@ -7,6 +7,13 @@ export interface CreateCommentData {
   media?: File[];
 }
 
+export interface CreateGroupPostCommentData {
+  postgr_id: string;
+  content: string;
+  parent_comment_id?: string;
+  media?: File[];
+}
+
 export interface UpdateCommentData {
   content: string;
 }
@@ -69,4 +76,27 @@ export async function getCommentReactions(commentId: string) {
 
 export async function getUserReactionsForComments(commentIds: string[]) {
   return api.post("/comment/user-reactions", { comment_ids: commentIds });
+}
+
+// Group post comments
+export async function getCommentsOfGroupPost(postgrId: string) {
+  return api.get(`/comment/group-post/${postgrId}`);
+}
+
+export async function createGroupPostComment(data: CreateGroupPostCommentData) {
+  const formData = new FormData();
+  formData.append("postgr_id", data.postgr_id); // Backend có thể cần field này
+  formData.append("content", data.content);
+  if (data.parent_comment_id)
+    formData.append("parent_comment_id", data.parent_comment_id);
+  if (data.media) {
+    data.media.forEach((file) => formData.append("media", file));
+  }
+  return api.post("/comment", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function getGroupPostCommentCount(postgrId: string) {
+  return api.get(`/comment/count/${postgrId}`);
 }

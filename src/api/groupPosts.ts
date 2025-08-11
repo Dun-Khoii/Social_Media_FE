@@ -60,6 +60,10 @@ export async function shareGroupPostToWall(data: ShareGroupPostData) {
   return api.post("/group-post/share", data);
 }
 
+export async function getGroupFeed(page: number = 1, limit: number = 10) {
+  return api.get(`/group-post/feed?page=${page}&limit=${limit}`);
+}
+
 // Group Post reactions
 export async function reactToGroupPost(data: GroupPostReactionData) {
   return api.post("/group-post/reaction", data);
@@ -70,11 +74,11 @@ export async function removeGroupPostReaction(postgrId: string) {
 }
 
 export async function getGroupPostReactions(postgrId: string) {
-  return api.get(`/group-post/${postgrId}/reactions`);
+  return api.get(`/group-post/reactions/${postgrId}`);
 }
 
 export async function getUserReactionsForGroupPosts(postgrIds: string[]) {
-  return api.post("/group-post/reactions/user", { postgr_ids: postgrIds });
+  return api.post("/group-post/user-reactions", { postgr_ids: postgrIds });
 }
 
 // Admin operations
