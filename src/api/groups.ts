@@ -10,7 +10,8 @@ export interface CreateGroupData {
 export interface UpdateGroupData {
   name?: string;
   description?: string;
-  privacy?: "public" | "private";
+  privacy?: "Public" | "Private";
+  post_approval?: boolean;
   media?: File[];
 }
 
@@ -23,7 +24,7 @@ export interface LeaveGroupData {
 }
 
 export interface HandleJoinRequestData {
-  status: "accepted" | "rejected";
+  action: "approved" | "rejected";
 }
 
 export interface ChangeMemberRoleData {
@@ -48,6 +49,12 @@ export interface RestrictMemberData {
 export interface UnbanMemberData {
   group_id: string;
   user_id: string;
+}
+
+export interface DemoteOrTransferData {
+  group_id: string;
+  action: "demote" | "transfer_creator";
+  new_creator_id?: string;
 }
 
 // Group CRUD operations
@@ -86,11 +93,15 @@ export async function getGroupDetail(groupId: string) {
 
 export async function updateGroup(groupId: string, data: UpdateGroupData) {
   const formData = new FormData();
+
   if (data.name) formData.append("name", data.name);
   if (data.description) formData.append("description", data.description);
   if (data.privacy) formData.append("privacy", data.privacy);
-  if (data.media) {
-    data.media.forEach((file) => formData.append("media", file));
+  if (data.post_approval !== undefined)
+    formData.append("post_approval", data.post_approval.toString());
+
+  if (data.media && data.media.length > 0) {
+    formData.append("media", data.media[0]);
   }
   return api.put(`/group/update/${groupId}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -148,3 +159,8 @@ export async function getBannedMembers(groupId: string) {
 export async function getRestrictMembers(groupId: string) {
   return api.get(`/group/restrict-members/${groupId}`);
 }
+
+export async function demoteOrTransferCreator(data: DemoteOrTransferData) {
+  return api.post("/group/demote-or-transfer", data);
+}
+

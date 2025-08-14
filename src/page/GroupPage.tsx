@@ -3,38 +3,27 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Users,
-  Settings,
   MoreHorizontal,
   Image,
-  Video,
-  Smile,
-  MapPin,
   Globe,
   Lock,
   Users as UsersIcon,
-  Send,
-  Heart,
-  MessageCircle,
-  Share2,
-  Eye,
-  UserPlus,
+  Newspaper,
   Crown,
-  Shield,
 } from "lucide-react";
-import { motion } from "framer-motion";
-import Avatar from "../components/Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import MediaTab from "../components/Group/Tabs/MediaTab";
 import MembersTab from "../components/Group/Tabs/MembersTab";
 import PostsTab from "../components/Group/Tabs/PostsTab";
 import AboutTab from "../components/Group/Tabs/AboutTab";
+import GroupAdminView from "../components/Group/Admin/GroupAdminView";
 import { useTheme } from "../contexts/ThemeContext";
 import { getGroupDetail, leaveGroup, requestJoinGroup } from "../api/groups";
 import { getAllPostsInGroup } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
 import GroupCommentPopup from "../components/Group/GroupCommentPopup";
-import LeaveGroupModal from "../components/Group/LeaveGroupModal";
-import JoinGroupModal from "../components/Group/JoinGroupModal";
+import LeaveGroupModal from "../components/Group/PopupNoti/LeaveGroupModal";
+import JoinGroupModal from "../components/Group/PopupNoti/JoinGroupModal";
 
 const GroupPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -43,6 +32,7 @@ const GroupPage: React.FC = () => {
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState("posts");
+  const [showAdminView, setShowAdminView] = useState(false);
 
   const [groupInfo, setGroupInfo] = useState<any>(null);
   const [groupPosts, setGroupPosts] = useState<any[]>([]);
@@ -63,6 +53,77 @@ const GroupPage: React.FC = () => {
         fullName: user.fullName || "Unknown User",
       }
     : undefined;
+
+  // Function to fetch group details
+  const fetchGroupDetail = async () => {
+    if (!groupId) {
+      setError("Group ID not found");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const response = await getGroupDetail(groupId);
+      const group = response.data.group;
+
+      // Map API data to component state
+      setGroupInfo({
+        id: group._id,
+        name: group.name,
+        description: group.description,
+        members: group.totalMembers,
+        posts: group.totalPosts,
+        isJoined: group.isJoined,
+        isAdmin: group.isAdmin,
+        coverImage:
+          group.cover_url ||
+          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        privacy: group.privacy,
+        postApproval: group.post_approval,
+        creator: group.creator,
+        createdAt: group.created_at,
+      });
+    } catch (err) {
+      console.error("Failed to fetch group details:", err);
+      setError("Failed to load group details");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Function to refresh group data (for admin role updates)
+  const refreshGroupData = async () => {
+    if (!groupId) return;
+
+    try {
+      console.log("Refreshing group data...");
+      const response = await getGroupDetail(groupId);
+      const group = response.data.group;
+
+      // Update group info with fresh data
+      setGroupInfo({
+        id: group._id,
+        name: group.name,
+        description: group.description,
+        members: group.totalMembers,
+        posts: group.totalPosts,
+        isJoined: group.isJoined,
+        isAdmin: group.isAdmin, // This will be updated if user lost admin privileges
+        coverImage:
+          group.cover_url ||
+          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        privacy: group.privacy,
+        postApproval: group.post_approval,
+        creator: group.creator,
+        createdAt: group.created_at,
+      });
+
+      console.log("Group data refreshed successfully");
+    } catch (err) {
+      console.error("Failed to refresh group data:", err);
+    }
+  };
 
   // Function to map posts data
   const mapPostsData = async (postsData: any[]): Promise<any[]> => {
@@ -112,26 +173,40 @@ const GroupPage: React.FC = () => {
     return mappedPosts;
   };
 
-    // Handle join group
+  // Check if user can view group content
+  const canViewContent = () => {
+    // If group is public, everyone can view
+    if (groupInfo?.privacy === "Public") {
+      return true;
+    }
+
+    // If group is private, only joined members can view
+    if (groupInfo?.privacy === "Private") {
+      return groupInfo?.isJoined;
+    }
+
+    return false;
+  };
+
+  // Handle join group
   const handleJoinGroup = async () => {
     if (!groupId || joinLoading) return;
 
     setJoinLoading(true);
     try {
       await requestJoinGroup({ group_id: groupId });
-      
+
       // For public groups, update state immediately
       if (groupInfo.privacy === "Public") {
         setGroupInfo((prev: any) => ({
           ...prev,
           isJoined: true,
-          members: prev.members + 1
+          members: prev.members + 1,
         }));
       }
       // For private groups, the state will remain the same until approved
-      
+
       setShowJoinModal(false);
-      
     } catch (error: any) {
       // Error will be handled by the modal component
       throw error;
@@ -162,6 +237,10 @@ const GroupPage: React.FC = () => {
     }
   };
 
+  const handleBackFromAdmin = () => {
+    setShowAdminView(false);
+  };
+
   //Refresh group posts when needed
   const refreshGroupPosts = async () => {
     if (!groupId) return;
@@ -183,50 +262,13 @@ const GroupPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const fetchGroupDetail = async () => {
-      if (!groupId) {
-        setError("Group ID not found");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const response = await getGroupDetail(groupId);
-        const group = response.data.group;
-
-        // Map API data to component state
-        setGroupInfo({
-          id: group._id,
-          name: group.name,
-          description: group.description,
-          members: group.totalMembers,
-          posts: group.totalPosts,
-          isJoined: group.isJoined,
-          isAdmin: group.isAdmin,
-          coverImage:
-            group.cover_url ||
-            "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
-          privacy: group.privacy,
-          postApproval: group.post_approval,
-          creator: group.creator,
-          createdAt: group.created_at,
-        });
-      } catch (err) {
-        console.error("Failed to fetch group details:", err);
-        setError("Failed to load group details");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchGroupDetail();
   }, [groupId]);
 
-  // Fetch group posts
+  // Fetch group posts - only if user can view content
   useEffect(() => {
     const fetchGroupPosts = async () => {
-      if (!groupId) return;
+      if (!groupId || !canViewContent()) return;
 
       try {
         setPostsLoading(true);
@@ -235,17 +277,15 @@ const GroupPage: React.FC = () => {
 
         // Sử dụng mapping logic
         const mappedPosts = await mapPostsData(postsData);
-        console.log("Initial Mapped Posts:", mappedPosts); // Debug log
         setGroupPosts(mappedPosts);
       } catch (err) {
-        console.error("Failed to fetch group posts:", err);
         setGroupPosts([]);
       } finally {
         setPostsLoading(false);
       }
     };
 
-    if (groupId) {
+    if (groupId && groupInfo) {
       fetchGroupPosts();
     }
   }, [groupId, groupInfo]);
@@ -296,25 +336,76 @@ const GroupPage: React.FC = () => {
     );
   }
 
+  // Component for restricted content message
+  const RestrictedContentMessage = () => (
+    <div className="text-center py-12">
+      <div className="mb-6">
+        <Lock className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+          Private Group Content
+        </h3>
+        <p className="text-gray-600 dark:text-gray-400">
+          Join the Group to see the content inside
+        </p>
+      </div>
+      <button
+        onClick={() => setShowJoinModal(true)}
+        className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+      >
+        Join Group
+      </button>
+    </div>
+  );
+
+  // If showing admin view, render GroupAdminView component
+  if (showAdminView) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+        {/* Header for Admin View */}
+        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4">
+          <div className="max-w-4xl mx-auto flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={handleBackFromAdmin}
+                className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
+                Admin Panel - {groupInfo.name}
+              </h1>
+            </div>
+            <div className="flex mr-6 items-center space-x-2">
+              <Crown className="w-5 h-5 text-yellow-500" />
+              <span className="text-sm text-gray-600 dark:text-gray-400">
+                Admin
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-4xl mx-auto p-4 lg:p-6">
+          <GroupAdminView 
+            group={groupInfo} 
+            onBack={handleBackFromAdmin}
+            onRefreshGroup={refreshGroupData} // Add this prop
+          />
+        </div>
+      </div>
+    );
+  }
+
   const tabs = [
-    { id: "posts", label: "Posts", icon: MessageCircle },
+    { id: "posts", label: "Posts", icon: Newspaper },
     { id: "members", label: "Members", icon: Users },
     { id: "media", label: "Media", icon: Image },
     { id: "about", label: "About", icon: MoreHorizontal },
   ];
 
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case "Admin":
-        return <Crown className="w-4 h-4 text-yellow-500" />;
-      case "Moderator":
-        return <Shield className="w-4 h-4 text-blue-500" />;
-      default:
-        return null;
-    }
-  };
-
   const renderTabContent = () => {
+    if (!canViewContent() && activeTab !== "about") {
+      return <RestrictedContentMessage />;
+    }
     switch (activeTab) {
       case "members":
         return <MembersTab groupId={groupId!} />;
@@ -353,12 +444,16 @@ const GroupPage: React.FC = () => {
             </h1>
           </div>
           <div className="flex items-center space-x-2">
-            <button className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-              <Settings className="w-5 h-5" />
-            </button>
-            <button className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-              <MoreHorizontal className="w-5 h-5" />
-            </button>
+            {/* Admin Panel Button - Only show if user is admin */}
+            {groupInfo.isAdmin && (
+              <button
+                onClick={() => setShowAdminView(true)}
+                className="flex items-center space-x-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 mr-6 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+              >
+                <Crown className="w-4 h-4" />
+                <span className="hidden sm:inline">Admin Panel</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -462,7 +557,7 @@ const GroupPage: React.FC = () => {
         }}
         post={selectedGroupPost}
       />
-      
+
       {/* Join Group Modal */}
       <JoinGroupModal
         isOpen={showJoinModal}

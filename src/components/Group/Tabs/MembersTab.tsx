@@ -140,16 +140,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
                       {member.user.fullName}
                     </h4>
                     {getRoleIcon(member.role)}
-                    {member.banned_at && (
-                      <span className="px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full">
-                        Banned
-                      </span>
-                    )}
-                    {member.restrict_post_until && new Date(member.restrict_post_until) > new Date() && (
-                      <span className="px-2 py-1 bg-orange-100 text-orange-600 text-xs rounded-full">
-                        Restricted
-                      </span>
-                    )}
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {formatRole(member.role)} • Joined{" "}
