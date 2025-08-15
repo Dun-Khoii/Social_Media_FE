@@ -368,12 +368,11 @@ const MemberList: React.FC<AdminMemberListProps> = ({
       );
 
       console.log(`Successfully demoted self to member`);
-      
+
       // After successful demotion, navigate back to group
       if (onBackToGroup) {
         onBackToGroup();
       }
-      
     } catch (error) {
       console.error("Failed to demote self:", error);
       throw error; // Re-throw to let modal handle the error
@@ -654,18 +653,20 @@ const MemberList: React.FC<AdminMemberListProps> = ({
       </div>
 
       {/* Change Member Role Modal */}
-      <ChangeMemberRoleModal
-        isOpen={showRoleModal}
-        onClose={() => {
-          setShowRoleModal(false);
-          setSelectedMember(null);
-        }}
-        onConfirm={handleRoleChangeConfirm}
-        loading={roleModalLoading}
-        memberName={selectedMember?.name || ""}
-        currentRole={selectedMember?.currentRole || ""}
-        newRole={selectedMember?.newRole || ""}
-      />
+      {showRoleModal && (
+        <ChangeMemberRoleModal
+          isOpen={true}
+          onClose={() => {
+            setShowRoleModal(false);
+            setSelectedMember(null);
+          }}
+          onConfirm={handleRoleChangeConfirm}
+          loading={roleModalLoading}
+          memberName={selectedMember?.name || ""}
+          currentRole={selectedMember?.currentRole || ""}
+          newRole={selectedMember?.newRole || ""}
+        />
+      )}
 
       {/* Ban Member Modal */}
       <BanMemberModal
