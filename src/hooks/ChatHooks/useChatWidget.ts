@@ -154,6 +154,7 @@ export const useChatWidget = () => {
 
     // Chat selection state
     selectedChat,
+    setSelectedChat,
     handleChatSelect,
     handleBackToList,
 
@@ -172,6 +173,8 @@ export const useChatWidget = () => {
     // Conversation props (từ useConversation)
     messages: conversation.messages,
     conversationLoading: conversation.loading,
+    loadingMore: conversation.loadingMore,
+    hasMore: conversation.hasMore,
     message: conversation.message,
     setMessage: conversation.setMessage,
     selectedFiles: conversation.selectedFiles,
@@ -179,6 +182,8 @@ export const useChatWidget = () => {
     removeSelectedFile: conversation.removeSelectedFile,
     handleSendMessage,
     messagesEndRef: conversation.messagesEndRef,
+    messagesContainerRef: conversation.messagesContainerRef,
+    handleScroll: conversation.handleScroll,
     fileInputRef: conversation.fileInputRef,
 
     // Create group props

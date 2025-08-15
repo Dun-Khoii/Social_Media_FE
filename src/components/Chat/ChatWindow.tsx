@@ -27,6 +27,8 @@ interface ChatWindowProps {
   // Conversation props
   messages: Message[];
   conversationLoading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
   message: string;
   setMessage: (message: string) => void;
   selectedFiles: File[];
@@ -34,6 +36,8 @@ interface ChatWindowProps {
   removeSelectedFile: (index: number) => void;
   handleSendMessage: () => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  handleScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
   handleOpenSettingsGroup: () => void;
   handleCloseSettingsGroup: () => void;
@@ -80,7 +84,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
           handleClose={props.handleClose}
           messages={props.messages}
           conversationLoading={props.conversationLoading}
+          loadingMore={props.loadingMore}
+          hasMore={props.hasMore}
           messagesEndRef={props.messagesEndRef}
+          messagesContainerRef={props.messagesContainerRef}
+          handleScroll={props.handleScroll}
           message={props.message}
           setMessage={props.setMessage}
           handleSendMessage={props.handleSendMessage}

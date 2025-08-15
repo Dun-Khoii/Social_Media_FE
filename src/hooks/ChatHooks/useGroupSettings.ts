@@ -31,11 +31,11 @@ export const useGroupSettings = () => {
   );
 
   const updateGroupAvatar = useCallback(
-    async (channelId: string, avatar: string) => {
+    async (channelId: string, avatar: File) => {
       setLoading(true);
       setError(null);
       try {
-        const response = await updateGroupChannelAvatar(channelId, { avatar });
+        const response = await updateGroupChannelAvatar(channelId, avatar);
         return response;
       } catch (err) {
         setError("Failed to update group avatar");

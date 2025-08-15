@@ -32,6 +32,11 @@ interface AppContextType {
   // API methods
   fetchPosts: () => Promise<void>;
   fetchNotifications: () => Promise<void>;
+  showImageZoom: boolean;
+  setShowImageZoom: (show: boolean) => void;
+  selectedImage: string | null;
+  setSelectedImage: (image: string | null) => void;
+  zoomImage: (imageUrl: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -52,8 +57,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [initialized, setInitialized] = useState<boolean>(false);
-
+  const [showImageZoom, setShowImageZoom] = useState<boolean>(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   // API methods
   const fetchPosts = async () => {
     if (loading) return; // Prevent multiple calls
@@ -70,6 +75,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const zoomImage = (imageUrl: string) => {
+    setSelectedImage(imageUrl);
+    setShowImageZoom(true);
   };
 
   const fetchNotifications = async () => {
@@ -108,6 +118,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       setError,
       fetchPosts,
       fetchNotifications,
+      showImageZoom,
+      setShowImageZoom,
+      selectedImage,
+      setSelectedImage,
+      zoomImage,
     }),
     [
       isAuthenticated,
@@ -120,6 +135,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       notifications,
       loading,
       error,
+      showImageZoom,
     ]
   );
 

@@ -16,7 +16,7 @@ export interface updateGroupName {
 }
 
 export interface updateGroupAvatar {
-  avatar: string;
+  avatar: File | string; // File for image upload, string for URL
 }
 
 export interface addMemberToGroup {
@@ -81,10 +81,20 @@ export async function getChannelDetails(channelId: string) {
   }
 }
 
-// Get Messages in a channel
-export async function getChannelMessages(channelId: string) {
+// Get Messages in a channel with pagination
+export async function getChannelMessages(
+  channelId: string,
+  options?: { page?: number; limit?: number }
+) {
   try {
-    const response = await api.get(`/channels/${channelId}/messages`);
+    const params = new URLSearchParams();
+    if (options?.page) params.append("page", options.page.toString());
+    if (options?.limit) params.append("limit", options.limit.toString());
+
+    const url = `/channels/${channelId}/messages${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+    const response = await api.get(url);
     return response.data;
   } catch (error) {
     console.error("Error fetching channel messages:", error);
@@ -109,10 +119,17 @@ export async function updateGroupChannelName(
 // Update group avatar
 export async function updateGroupChannelAvatar(
   channelId: string,
-  data: updateGroupAvatar
+  file: File
 ) {
   try {
-    const response = await api.put(`/channels/${channelId}/avatar`, data);
+    // If data is a File, use FormData to send it
+    const formData = new FormData();
+    formData.append("avatar", file);
+    const response = await api.put(`/channels/${channelId}/avatar`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return response.data;
   } catch (error) {
     console.error("Error updating group avatar:", error);
@@ -154,7 +171,7 @@ export async function removeMemberFromGroup(
 export async function leaveGroupChannel(channelId: string) {
   try {
     const response = await api.post(`/channels/${channelId}/leave`);
-    return response.data;
+    return response;
   } catch (error) {
     console.error("Error leaving group channel:", error);
     throw error;

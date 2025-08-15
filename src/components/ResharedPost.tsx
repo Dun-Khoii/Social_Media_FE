@@ -8,9 +8,9 @@ import {
   Repeat2,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import DefaultAvatar from "./DefaultAvatar";
 import { useApp } from "../contexts/AppContext";
 import ImageZoomPopup from "./ImageZoomPopup";
+import Avatar from "./Avatar";
 
 // TODO: Merge BE: Interface này cần đồng bộ với dữ liệu trả về từ backend
 interface ResharedPostProps {
@@ -18,7 +18,7 @@ interface ResharedPostProps {
     id: number;
     sharer: {
       name: string;
-      avatar?: string;
+      avatar_url?: string;
       time: string;
     };
     shareCaption?: string;
@@ -26,7 +26,7 @@ interface ResharedPostProps {
       id: number;
       user: {
         name: string;
-        avatar?: string;
+        avatar_url?: string;
         time: string;
         isVerified?: boolean;
       };
@@ -99,7 +99,7 @@ const ResharedPost: React.FC<ResharedPostProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
           <motion.div whileHover={{ scale: 1.1 }} className="relative">
-            <DefaultAvatar name={post.sharer.name} size="md" />
+            <Avatar src={post.sharer.avatar_url} name={post.sharer.name} size="md" />
           </motion.div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center space-x-2">
@@ -175,7 +175,7 @@ const ResharedPost: React.FC<ResharedPostProps> = ({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-3">
             <motion.div whileHover={{ scale: 1.1 }} className="relative">
-              <DefaultAvatar name={post.originalPost.user.name} size="sm" />
+              <Avatar src={post.originalPost.user.avatar_url} name={post.originalPost.user.name} size="sm" />
             </motion.div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center space-x-2">
