@@ -166,7 +166,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-lg dark:shadow-xl transition-all duration-100 hover:shadow-xl dark:hover:shadow-2xl">
       {/* Group Badge */}
       {showGroupBadge && (
         <div className="flex items-center space-x-2 mb-4">
@@ -201,7 +201,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       </div>
 
       {/* Post Content */}
-      <p className="text-gray-900 dark:text-white mb-4 leading-relaxed">
+      <p className="text-gray-900 dark:text-white mb-4 leading-relaxed whitespace-pre-line break-words">
         {post.content}
       </p>
 
@@ -351,7 +351,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
 
       {/* Reactions Summary*/}
       {(likesCount > 0 || post.comments_count > 0) && (
-        <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-100 dark:border-gray-700">
+        <div className="flex items-center justify-between pb-1 border-b border-gray-100 dark:border-gray-700">
           <div className="flex items-center space-x-2">
             {reactionsDisplay.length > 0 && (
               <div className="flex items-center -space-x-1">
@@ -392,9 +392,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
             className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-blue-500 transition-all duration-200 hover:scale-105"
           >
             <MessageCircle className="w-5 h-5" />
-            <span className="font-medium">
-              Comment
-            </span>
+            <span className="font-medium">Comment</span>
           </button>
           <button className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-green-500 transition-all duration-200 hover:scale-105">
             <Share2 className="w-5 h-5" />

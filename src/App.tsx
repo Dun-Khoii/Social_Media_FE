@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useParams, useNavigate } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import ProfilePage from "./page/ProfilePage";

@@ -20,6 +20,28 @@ export interface ShareGroupPostData {
   content?: string;
 }
 
+export interface GroupPost {
+  _id: string;
+  group_id: string;
+  user_id: {
+    _id: string;
+    username: string;
+  };
+  content: string;
+  status: "pending" | "approved" | "rejected";
+  approved_by: string | null;
+  approved_at: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  __v: number;
+  media: Array<{
+    url: string;
+    type: string;
+  }>;
+}
+
 // Group Post CRUD operations
 export async function createGroupPost(data: CreateGroupPostData) {
   const formData = new FormData();
@@ -82,10 +104,30 @@ export async function getUserReactionsForGroupPosts(postgrIds: string[]) {
 }
 
 // Admin operations
-export async function getPendingPostsInGroup(groupId: string) {
-  return api.get(`/group-post/${groupId}/pending`);
+export async function getPendingPostsInGroup(
+  groupId: string
+): Promise<GroupPost[]> {
+  const response = await api.get(`/group-post/${groupId}/pending`);
+  return response.data;
 }
 
-export async function approveGroupPost(postId: string) {
-  return api.post(`/group-post/${postId}/approve`);
+export async function approvePost(groupId: string, postId: string) {
+  return api.post(`/group-post/${postId}/approve`, { action: "approve" });
+}
+
+export async function rejectPost(groupId: string, postId: string, violation: boolean = false) {
+  return api.post(`/group-post/${postId}/approve`, { 
+    action: "reject", 
+    violation: violation.toString() 
+  });
+}
+
+export async function pinPost(groupId: string, postId: string) {
+  // This endpoint might need to be implemented in backend
+  return api.post(`/group-post/${postId}/pin`);
+}
+
+export async function banUser(groupId: string, userId: string, type: "permanent" | "3days") {
+  // This endpoint might need to be implemented in backend
+  return api.post(`/groups/${groupId}/ban-user`, { userId, type });
 }
