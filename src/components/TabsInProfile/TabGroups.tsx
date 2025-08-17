@@ -25,18 +25,13 @@ const TabGroups = ({
         </div>
       ) : groups.length > 0 ? (
         groups.map((group) => (
-          <div
+          <Link to={`/group/${group._id}`}
             key={group._id}
             className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
           >
             <div className="flex items-center space-x-3">
               <div className="relative">
-                <Avatar
-                  src={group.cover_url}
-                  name={group.name}
-                  size="md"
-                  className="rounded-xl"
-                />
+                <img src={group.cover_url} alt="" className="w-12 h-12 rounded-full" />
                 {group.privacy == "Private" && (
                   <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
                     <span className="text-white text-xs">🔒</span>
@@ -58,21 +53,12 @@ const TabGroups = ({
                     }`}
                   >
                     {getRoleIcon(group.role)}
-                    <span>{group.role}</span>
+                    <span>{group.role === "admin" ? "Admin" : "Member"}</span>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="flex space-x-2">
-              <Link to={`/group/${group._id}`} className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-1">
-                <Eye className="w-4 h-4" />
-                <span>View</span>
-              </Link>
-              <button className="p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors">
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          </Link>
         ))
       ) : (
         <div className="col-span-full text-center py-8 text-gray-500 dark:text-gray-400">

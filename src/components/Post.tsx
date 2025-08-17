@@ -39,7 +39,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       const res = await getUserReactionsForPosts(post._id);
       const reactionResponse = await getPostReactions(post._id);
       const resCountComments = await countCommentsOfPost(post._id);
-      console.log("reaction ", reactionResponse.data);
       setReaction(res.data.type || "");
       setReactionData(reactionResponse.data || { reactions: [], counts: [] });
       setCountComments(resCountComments.data || 0);

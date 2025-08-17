@@ -33,3 +33,20 @@ export const formatDate = (dateString: string) => {
     minute: "2-digit",
   });
 };
+
+export const formatDateToAgo = (dateString: string): string => {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+
+  const diffInMinutes = Math.floor(diffMs / (1000 * 60));
+  const diffInHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffInDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffInWeeks = Math.floor(diffInDays / 7);
+
+  if (diffInMinutes < 60) return `${diffInMinutes} minute ago`;
+  if (diffInHours < 24) return `${diffInHours} hour ago`;
+  if (diffInDays < 7) return `${diffInDays} day ago`;
+
+  return `${diffInWeeks} week ago`;
+};

@@ -14,6 +14,7 @@ import {
   Shield,
   AlertTriangle,
   MoreHorizontal,
+  Volume2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Avatar from "../Avatar";
@@ -203,9 +204,23 @@ const SettingsGroup = ({
   const handleMuteGroup = async () => {
     if (!selectedChat?.channelId) return;
 
+    const me = selectedChat.members?.find(
+      (m) => m.userId._id === user?._id
+    );
+
+    if (!me) {
+      console.warn("Không tìm thấy user trong group");
+      return;
+    }
+
     try {
-      await muteGroup(selectedChat.channelId);
-      // TODO: Update local state or show success message
+      await muteGroup(selectedChat.channelId, !me.isMuted);
+      onGroupUpdated?.();
+      const member = await getChannelDetails(selectedChat.channelId);
+      setSelectedChat((prev) => ({
+        ...prev,
+        members: member.data.members || [],
+      }));
     } catch (error) {
       console.error("Error muting group:", error);
     }
@@ -564,23 +579,39 @@ const SettingsGroup = ({
                   exit={{ opacity: 0, height: 0 }}
                   className="space-y-3"
                 >
-                  <button
-                    onClick={handleMuteGroup}
-                    disabled={loading}
-                    className="w-full flex items-center space-x-4 p-4 text-left hover:bg-gradient-to-r hover:from-orange-50 hover:to-amber-50 dark:hover:from-orange-900/10 dark:hover:to-amber-900/10 rounded-xl transition-all duration-200 disabled:opacity-50 border border-transparent hover:border-orange-100 dark:hover:border-orange-800/30 group"
-                  >
-                    <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-xl group-hover:bg-orange-200 dark:group-hover:bg-orange-900/50 transition-colors">
-                      <VolumeX className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                    </div>
-                    <div>
-                      <span className="text-gray-900 dark:text-white font-medium text-base">
-                        Mute Group
-                      </span>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Stop receiving notifications
-                      </p>
-                    </div>
-                  </button>
+                  {(() => {
+                    const me = selectedChat.members?.find(
+                      (m) => m.userId._id === user?._id // hoặc m.userId === userId nếu không populate
+                    );
+
+                    const isMuted = me?.isMuted ?? false;
+
+                    return (
+                      <button
+                        onClick={handleMuteGroup}
+                        disabled={loading}
+                        className="w-full flex items-center space-x-4 p-4 text-left hover:bg-gradient-to-r hover:from-orange-50 hover:to-amber-50 dark:hover:from-orange-900/10 dark:hover:to-amber-900/10 rounded-xl transition-all duration-200 disabled:opacity-50 border border-transparent hover:border-orange-100 dark:hover:border-orange-800/30 group"
+                      >
+                        <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-xl group-hover:bg-orange-200 dark:group-hover:bg-orange-900/50 transition-colors">
+                          {isMuted ? (
+                            <Volume2 className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                          ) : (
+                            <VolumeX className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                          )}
+                        </div>
+                        <div>
+                          <span className="text-gray-900 dark:text-white font-medium text-base">
+                            {isMuted ? "Unmute Group" : "Mute Group"}
+                          </span>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
+                            {isMuted
+                              ? "You will start receiving notifications again"
+                              : "Stop receiving notifications"}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })()}
 
                   <button
                     onClick={() => setShowLeaveConfirm(true)}

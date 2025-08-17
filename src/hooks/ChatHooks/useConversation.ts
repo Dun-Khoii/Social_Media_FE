@@ -56,7 +56,7 @@ export const useConversation = (channelId: string | null) => {
   const handleFileChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       if (event.target.files) {
-        setSelectedFiles(Array.from(event.target.files));
+        setSelectedFiles((prev) => [...prev, ...Array.from(event.target.files)]);
       }
     },
     []
@@ -215,6 +215,7 @@ export const useConversation = (channelId: string | null) => {
             (newMessage.from._id || newMessage.from) === user?._id
               ? "me"
               : "other",
+          sender_id: newMessage.from._id,
           fullName: newMessage.from.fullName,
           avatar_url: newMessage.from.avatar_url,
           time: new Date(newMessage.createdAt).toLocaleTimeString("vi-VN", {

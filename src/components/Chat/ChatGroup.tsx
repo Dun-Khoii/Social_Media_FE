@@ -104,7 +104,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
                 name={selectedChat.name}
                 size="sm"
               />
-              <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" />
+              <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${selectedChat.isOnline ? "bg-green-500" : "bg-red-500"}`} />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -179,7 +179,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             <div className="flex flex-col items-center gap-2">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Đang tải tin nhắn...
+                Loading messages...
               </p>
             </div>
           </div>
@@ -191,7 +191,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
                 <div className="flex items-center gap-2">
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-500"></div>
                   <p className="text-xs text-gray-500">
-                    Đang tải thêm tin nhắn...
+                    Loading more messages...
                   </p>
                 </div>
               </div>

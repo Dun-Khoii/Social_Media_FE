@@ -96,7 +96,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                 {selectedChat.name || otherUser?.fullName || "Unknown User"}
               </h3>
               <p className="text-xs text-white/80">
-                {selectedChat.isOnline ? "Online" : "Last active 2 hours ago"}
+                {selectedChat.isOnline ? "Online" : selectedChat.lastActive}
               </p>
             </div>
           </div>

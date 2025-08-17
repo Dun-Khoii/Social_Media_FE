@@ -206,3 +206,23 @@ export async function deleteGroupChannel(channelId: string) {
     throw error;
   }
 }
+
+export async function getUserOnlineStatus() {
+  try {
+    const response = await api.get("/channels/online-status");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching user online status:", error);
+    throw error;
+  }
+}
+
+export async function muteGroupChat(channelId: string, state: boolean) {
+  try {
+    const response = await api.put(`/channels/${channelId}/mute`, { state });
+    return response.data;
+  } catch (error) {
+    console.error("Error muting group chat:", error);
+    throw error;
+  }
+}
