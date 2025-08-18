@@ -235,7 +235,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
                 )}
                 {displayedChats.map((chat) => {
                   const me = chat.members?.find(
-                    (m) => m.userId === user._id || m.userId?._id === user._id
+                    (m: { userId: { _id: string } }) => m.userId._id === user?._id
                   );
                   const isMuted = me?.isMuted ?? false;
                   return (

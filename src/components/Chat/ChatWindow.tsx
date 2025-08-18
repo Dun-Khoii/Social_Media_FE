@@ -24,6 +24,7 @@ interface ChatWindowProps {
   handleCreateNewChannel: (friend: any) => void;
   handleShowCreateGroup: () => void;
   handleMuteChat: (channelId: string, isMuted: boolean) => Promise<void>;
+  handleDeleteChat: (channelId: string) => Promise<void>;
 
   // Conversation props
   messages: Message[];
@@ -78,6 +79,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
           friendSearchResults={props.friendSearchResults}
           isSearchingFriends={props.isSearchingFriends}
           handleMuteChat={props.handleMuteChat}
+          handleDeleteChat={props.handleDeleteChat}
         />
       ) : (
         <ConversationView

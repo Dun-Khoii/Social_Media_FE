@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   MoreHorizontal,
   Volume2,
+  User,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Avatar from "../Avatar";
@@ -171,16 +172,20 @@ const SettingsGroup = ({
     }
   };
 
-  const handlePromoteToAdmin = async (memberId: string) => {
+  const handleChangeRole = async (memberId: string, role: string) => {
     if (!selectedChat?.channelId) return;
 
     try {
-      await changeMemberRole(selectedChat.channelId, memberId, "admin");
+      await changeMemberRole(selectedChat.channelId, memberId, role);
       onGroupUpdated?.();
       const member = await getChannelDetails(selectedChat.channelId);
       setMembers(member.data.members || []);
+      setSelectedChat((prev) => ({
+        ...prev,
+        members: member.data.members || [],
+      }));
     } catch (error) {
-      console.error("Error promoting member:", error);
+      console.error("Error changing member role:", error);
     }
   };
 
@@ -204,9 +209,7 @@ const SettingsGroup = ({
   const handleMuteGroup = async () => {
     if (!selectedChat?.channelId) return;
 
-    const me = selectedChat.members?.find(
-      (m) => m.userId._id === user?._id
-    );
+    const me = selectedChat.members?.find((m) => m.userId._id === user?._id);
 
     if (!me) {
       console.warn("Không tìm thấy user trong group");
@@ -431,9 +434,10 @@ const SettingsGroup = ({
 
               {showMembers && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
+                  layout
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
                   className="space-y-3 max-h-80 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-300 dark:scrollbar-thumb-purple-600 scrollbar-track-gray-100 dark:scrollbar-track-gray-800"
                 >
                   {members.map((member: any) => (
@@ -486,28 +490,35 @@ const SettingsGroup = ({
                           {activeMenuMemberId === member.userId._id && (
                             <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl shadow-2xl z-50 overflow-hidden">
                               <div className="py-1">
-                                {member.role !== "admin" && (
-                                  <button
-                                    onClick={() => {
-                                      handlePromoteToAdmin(member.userId._id);
-                                      setActiveMenuMemberId(null);
-                                    }}
-                                    disabled={loading}
-                                    className="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gradient-to-r hover:from-yellow-50 hover:to-amber-50 dark:hover:from-yellow-900/20 dark:hover:to-amber-900/20 transition-all duration-200 disabled:opacity-50 group/item"
-                                  >
-                                    <div className="p-1.5 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg group-hover/item:bg-yellow-200 dark:group-hover/item:bg-yellow-900/50 transition-colors">
+                                <button
+                                  onClick={() => {
+                                    handleChangeRole(
+                                      member.userId._id,
+                                      member.role === "admin"
+                                        ? "member"
+                                        : "admin"
+                                    );
+                                    setActiveMenuMemberId(null);
+                                  }}
+                                  disabled={loading}
+                                  className="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gradient-to-r hover:from-yellow-50 hover:to-amber-50 dark:hover:from-yellow-900/20 dark:hover:to-amber-900/20 transition-all duration-200 disabled:opacity-50 group/item"
+                                >
+                                  <div className="p-1.5 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg group-hover/item:bg-yellow-200 dark:group-hover/item:bg-yellow-900/50 transition-colors">
+                                    {member.role === "admin" ? (
+                                      <User className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                                    ) : (
                                       <Crown className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
-                                    </div>
-                                    <div>
-                                      <span className="text-base font-medium text-gray-900 dark:text-white">
-                                        Promote to Admin
-                                      </span>
-                                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                                        Give admin privileges
-                                      </p>
-                                    </div>
-                                  </button>
-                                )}
+                                    )}
+                                  </div>
+                                  <div>
+                                    <span className="text-base font-medium text-gray-900 dark:text-white">
+                                      {member.role === "admin"
+                                        ? "Unset Admin"
+                                        : "Set Admin"}
+                                    </span>
+                                  </div>
+                                </button>
+
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                                 <button
                                   onClick={() => {
@@ -524,9 +535,6 @@ const SettingsGroup = ({
                                     <span className="text-base font-medium text-red-600 dark:text-red-400">
                                       Remove Member
                                     </span>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                                      Remove from group
-                                    </p>
                                   </div>
                                 </button>
                               </div>
@@ -574,9 +582,10 @@ const SettingsGroup = ({
 
               {showActions && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
+                  layout
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
                   className="space-y-3"
                 >
                   {(() => {

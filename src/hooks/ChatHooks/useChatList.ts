@@ -4,6 +4,8 @@ import {
   creatChannelPrivate,
   getUserOnlineStatus,
   muteGroupChat,
+  deleteChat,
+  restoreChat,
 } from "../../api/chat-channel";
 import { searchFriends } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
@@ -140,6 +142,43 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
       }
     } catch (error) {
       console.error("Error muting chat:", error);
+    }
+  };
+
+  const handleDeleteChat = async (channelId: string) => {
+    if (!userId) return;
+
+    try {
+      const response = await deleteChat(channelId);
+      if (response?.success) {
+        // Update local chat list
+        setRecentChats((prevChats) =>
+          prevChats.filter((chat) => chat.channelId !== channelId)
+        );
+      }
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+    }
+  };
+
+  const handleRestoreChat = async (channelId: string) => {
+    if (!userId) return;
+
+    try {
+      const response = await restoreChat(channelId);
+      if (response?.success) {
+        // Update local chat list
+        setRecentChats((prevChats) =>
+          prevChats.map((chat) => {
+            if (chat.channelId === channelId) {
+              return { ...chat, isDelete: false };
+            }
+            return chat;
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Error restoring chat:", error);
     }
   };
 
@@ -484,6 +523,8 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
     fetchChatList,
     handleCreateNewChannel,
     handleMuteChat,
+    handleDeleteChat,
+    handleRestoreChat,
 
     // Internal actions for coordination
     markChatAsRead,

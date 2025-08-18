@@ -226,3 +226,23 @@ export async function muteGroupChat(channelId: string, state: boolean) {
     throw error;
   }
 }
+
+export async function deleteChat(channelId: string) {
+  try {
+    const response = await api.put(`/channels/${channelId}/delete`);
+    return response.data;
+  } catch (error) {
+    console.error("Error deleting chat:", error);
+    throw error;
+  }
+}
+
+export async function restoreChat(channelId: string) {
+  try {
+    const response = await api.put(`/channels/${channelId}/restore`);
+    return response.data;
+  } catch (error) {
+    console.error("Error restoring chat:", error);
+    throw error;
+  }
+}

@@ -163,6 +163,7 @@ export const useChatWidget = () => {
     fetchChatList: chatList.fetchChatList,
     handleCreateNewChannel,
     handleMuteChat: chatList.handleMuteChat,
+    handleDeleteChat: chatList.handleDeleteChat,
 
     // Conversation props (từ useConversation)
     messages: conversation.messages,
