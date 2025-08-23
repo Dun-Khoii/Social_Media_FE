@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { UserPlus, X, Loader } from "lucide-react";
 import { sendFriendRequest } from "../api";
+import { Link } from "react-router-dom";
 
 const Suggestions = ({ suggestions }: any) => {
   const [requestedUsers, setRequestedUsers] = useState<Set<string>>(new Set());
@@ -55,86 +56,89 @@ const Suggestions = ({ suggestions }: any) => {
     }
   };
   return (
-    <div className='mb-8'>
-      <div className='flex items-center justify-between mb-4'>
-        <h3 className='text-xl font-bold text-gray-900 dark:text-white font-poppins'>
+    <div className="mb-8">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
           Friend suggestions
         </h3>
       </div>
-      <div className='space-y-4'>
+      <div className="space-y-4">
         {suggestions.map((suggestion: any) => (
           <div
             key={suggestion._id}
-            className='flex items-center justify-between'
+            className="flex items-center justify-between"
           >
-            <div className='flex items-center space-x-3'>
+            <Link
+              to={`/profile/${suggestion._id}`}
+              className="flex items-center space-x-3"
+            >
               <img
                 src={suggestion.avatar_url}
                 alt={suggestion.fullName}
-                className='w-12 h-12 rounded-full object-cover'
+                className="w-12 h-12 rounded-full object-cover"
               />
               <div>
-                <h4 className='font-semibold text-gray-900 dark:text-white text-sm'>
+                <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
                   {suggestion.fullName}
                 </h4>
                 {requestedUsers.has(suggestion._id) ? (
-                  <p className='text-xs text-green-600 dark:text-green-400'>
+                  <p className="text-xs text-green-600 dark:text-green-400">
                     Đã gửi lời mời kết bạn
                   </p>
                 ) : suggestion.mutualFriends > 0 ? (
-                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     {suggestion.mutualFriends} Mutual friends
                   </p>
                 ) : (
-                  <p className='text-xs text-gray-500 dark:text-gray-400'>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     Suggested for you
                   </p>
                 )}
               </div>
-            </div>
-            <AnimatePresence mode='wait'>
+            </Link>
+            <AnimatePresence mode="wait">
               {requestedUsers.has(suggestion._id) ? (
                 <motion.button
-                  key='cancel'
+                  key="cancel"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
                   transition={{ duration: 0.2 }}
-                  className='bg-gray-400 dark:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500 hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2'
+                  className="bg-gray-400 dark:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-500 hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2"
                   onClick={() => cancelRequest(suggestion._id)}
                   disabled={loading.has(suggestion._id)}
                 >
                   {loading.has(suggestion._id) ? (
                     <>
-                      <Loader className='w-4 h-4 animate-spin' />
+                      <Loader className="w-4 h-4 animate-spin" />
                       <span>Đang xử lý...</span>
                     </>
                   ) : (
                     <>
-                      <X className='w-4 h-4' />
+                      <X className="w-4 h-4" />
                       <span>Hủy</span>
                     </>
                   )}
                 </motion.button>
               ) : (
                 <motion.button
-                  key='add'
+                  key="add"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.8 }}
                   transition={{ duration: 0.2 }}
-                  className='bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2'
+                  className="bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 flex items-center space-x-2"
                   onClick={() => addFriend(suggestion._id)}
                   disabled={loading.has(suggestion._id)}
                 >
                   {loading.has(suggestion._id) ? (
                     <>
-                      <Loader className='w-4 h-4 animate-spin' />
+                      <Loader className="w-4 h-4 animate-spin" />
                       <span>Đang gửi...</span>
                     </>
                   ) : (
                     <>
-                      <UserPlus className='w-4 h-4' />
+                      <UserPlus className="w-4 h-4" />
                       <span>Add</span>
                     </>
                   )}

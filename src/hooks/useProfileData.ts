@@ -18,6 +18,7 @@ import {
   getMyGroups,
   getUserById,
   getPostsByUserId,
+  getGroupByUserId,
 } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { useApp } from "../contexts/AppContext";
@@ -152,8 +153,8 @@ export const useProfileData = (
             break;
 
           case "groups":
-            const groupsResponse = await getUserGroups(targetUserId);
-            setGroups(groupsResponse.data || []);
+            const groupsResponse = await getGroupByUserId(targetUserId);
+            setGroups(groupsResponse.data.groups || []);
             break;
 
           default:

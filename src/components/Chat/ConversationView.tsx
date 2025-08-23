@@ -10,7 +10,11 @@ interface ConversationViewProps {
   handleClose: () => void;
   messages: Message[];
   conversationLoading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  handleScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   message: string;
   setMessage: (message: string) => void;
   handleSendMessage: () => void;
@@ -18,6 +22,13 @@ interface ConversationViewProps {
   handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   removeSelectedFile: (index: number) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
+
+  handleOpenSettingsGroup: () => void;
+  handleCloseSettingsGroup: () => void;
+
+  // Call props
+  startAudioCall: (chat: ChatItem) => void;
+  startVideoCall: (chat: ChatItem) => void;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = (props) => {
@@ -32,7 +43,7 @@ const ConversationView: React.FC<ConversationViewProps> = (props) => {
 
   // Fallback
   return (
-    <div className='flex justify-center items-center h-full text-gray-500'>
+    <div className="flex justify-center items-center h-full text-gray-500">
       <p>Loại chat không được hỗ trợ</p>
     </div>
   );

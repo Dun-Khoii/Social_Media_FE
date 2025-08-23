@@ -35,10 +35,7 @@ const Recommendations: React.FC = () => {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">Game suggestions</h3>
-        <button className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-          <X className="w-5 h-5" />
-        </button>
+        <h3 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">Game</h3>
       </div>
       <div className="grid grid-cols-2 gap-3">
         {gameRecommendations.map(game => (

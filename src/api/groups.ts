@@ -87,6 +87,10 @@ export async function getMyGroups() {
   return api.get("/group/my-groups");
 }
 
+export async function getGroupByUserId(user_id){
+  return api.get(`/group/get-groups-by-id/${user_id}`);
+}
+
 export async function getGroupDetail(groupId: string) {
   return api.get(`/group/get-group/${groupId}`);
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { UserPlus, Crown, Shield } from "lucide-react";
 import Avatar from "../../Avatar";
 import { getGroupMembers } from "../../../api/groups";
+import { Link } from "react-router-dom";
 
 interface APIMember {
   _id: string;
@@ -141,9 +142,11 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
                   </p>
                 </div>
               </div>
-              <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
-                View Profile
-              </button>
+              <Link to={`/profile/${member.user._id}`}>
+                <button className="text-purple-500 hover:text-purple-600 text-sm font-medium">
+                  View Profile
+                </button>
+              </Link>
             </div>
           ))}
         </div>

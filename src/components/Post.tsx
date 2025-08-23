@@ -18,6 +18,7 @@ import {
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
+import { useApp } from "../contexts/AppContext";
 
 interface PostProps {
   post: PostType;
@@ -31,13 +32,13 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
   const [ countComments, setCountComments] = useState<number>(0);
+  const { zoomImage } = useApp();
 
   useEffect(() => {
     const getReaction = async () => {
       const res = await getUserReactionsForPosts(post._id);
       const reactionResponse = await getPostReactions(post._id);
       const resCountComments = await countCommentsOfPost(post._id);
-      console.log("reaction ", reactionResponse.data);
       setReaction(res.data.type || "");
       setReactionData(reactionResponse.data || { reactions: [], counts: [] });
       setCountComments(resCountComments.data || 0);
@@ -169,6 +170,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                     src={media.url}
                     alt=""
                     className="w-full h-full object-cover cursor-pointer"
+                    onClick={() => zoomImage(media.url)}
                   />
                 ) : media.type === "video" ? (
                   <video
