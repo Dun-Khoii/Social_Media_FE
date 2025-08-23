@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { UserPlus, Crown, Shield } from 'lucide-react';
-import Avatar from '../../Avatar';
-import { getGroupMembers } from '../../../api/groups';
+import React, { useEffect, useState } from "react";
+import { UserPlus, Crown, Shield } from "lucide-react";
+import Avatar from "../../Avatar";
+import { getGroupMembers } from "../../../api/groups";
 
 interface APIMember {
   _id: string;
@@ -35,8 +35,8 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
         const response = await getGroupMembers(groupId);
         setMembers(response.data.members || []);
       } catch (err) {
-        console.error('Failed to fetch group members:', err);
-        setError('Failed to load members');
+        console.error("Failed to fetch group members:", err);
+        setError("Failed to load members");
       } finally {
         setLoading(false);
       }
@@ -62,12 +62,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
     return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
   };
 
-  const isOnline = (memberId: string) => {
-    // TODO: Implement online status check if you have real-time data
-    // For now, randomly show some as online for demo
-    return Math.random() > 0.5;
-  };
-
   if (loading) {
     return (
       <div className="space-y-4">
@@ -77,7 +71,10 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
         </div>
         <div className="space-y-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex items-center space-x-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl animate-pulse">
+            <div
+              key={i}
+              className="flex items-center space-x-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl animate-pulse"
+            >
               <div className="w-12 h-12 bg-gray-200 dark:bg-gray-600 rounded-full"></div>
               <div className="flex-1">
                 <div className="h-4 bg-gray-200 dark:bg-gray-600 rounded w-24 mb-2"></div>
@@ -94,7 +91,7 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
     return (
       <div className="text-center py-8">
         <p className="text-red-500 mb-4">{error}</p>
-        <button 
+        <button
           onClick={() => window.location.reload()}
           className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors"
         >
@@ -115,7 +112,7 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
           <span>Invite Members</span>
         </button>
       </div>
-      
+
       {members.length > 0 ? (
         <div className="grid gap-4">
           {members.map((member) => (
@@ -125,14 +122,11 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
             >
               <div className="flex items-center space-x-3">
                 <div className="relative">
-                  <Avatar 
-                    name={member.user.fullName || member.user.username} 
-                    size="md" 
+                  <Avatar
+                    name={member.user.fullName || member.user.username}
+                    size="md"
                     src={member.user.avatar_url}
                   />
-                  {isOnline(member.user._id) && (
-                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
-                  )}
                 </div>
                 <div>
                   <div className="flex items-center space-x-2">

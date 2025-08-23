@@ -26,6 +26,8 @@ export interface GroupPost {
   user_id: {
     _id: string;
     username: string;
+    fullName: string;
+    avatar_url: string;
   };
   content: string;
   status: "pending" | "approved" | "rejected";
@@ -40,6 +42,18 @@ export interface GroupPost {
     url: string;
     type: string;
   }>;
+}
+
+export interface ReportGroupPostData {
+  reason:
+    | "spam"
+    | "harassment"
+    | "inappropriate_content"
+    | "violence"
+    | "hate_speech"
+    | "misinformation"
+    | "other";
+  description?: string;
 }
 
 // Group Post CRUD operations
@@ -71,7 +85,7 @@ export async function updateGroupPost(
 }
 
 export async function deleteGroupPost(postId: string) {
-  return api.delete(`/group-post/${postId}`);
+  return api.patch(`/group-post/${postId}/soft-delete`);
 }
 
 export async function restoreGroupPost(postId: string) {
@@ -115,19 +129,54 @@ export async function approvePost(groupId: string, postId: string) {
   return api.post(`/group-post/${postId}/approve`, { action: "approve" });
 }
 
-export async function rejectPost(groupId: string, postId: string, violation: boolean = false) {
-  return api.post(`/group-post/${postId}/approve`, { 
-    action: "reject", 
-    violation: violation.toString() 
+export async function rejectPost(
+  groupId: string,
+  postId: string,
+  violation: boolean = false
+) {
+  return api.post(`/group-post/${postId}/approve`, {
+    action: "reject",
+    violation: violation.toString(),
   });
 }
 
-export async function pinPost(groupId: string, postId: string) {
-  // This endpoint might need to be implemented in backend
-  return api.post(`/group-post/${postId}/pin`);
-}
-
-export async function banUser(groupId: string, userId: string, type: "permanent" | "3days") {
+export async function banUser(
+  groupId: string,
+  userId: string,
+  type: "permanent" | "3days"
+) {
   // This endpoint might need to be implemented in backend
   return api.post(`/groups/${groupId}/ban-user`, { userId, type });
+}
+
+export async function reportGroupPost(
+  postId: string,
+  data: ReportGroupPostData
+) {
+  return api.post(`/group-post/report/${postId}`, data);
+}
+
+export async function getReportedPostsInGroup(
+  groupId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return api.get(
+    `/group-post/${groupId}/reported-posts?page=${page}&limit=${limit}`
+  );
+}
+
+export async function getReportsForPost(
+  postId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return api.get(`/group-post/${postId}/reports?page=${page}&limit=${limit}`);
+}
+
+export async function handleGroupPostReport(
+  postId: string,
+  action: "dismiss_reports" | "delete_post"
+) {
+  return api.patch(`/group-post/${postId}/reported-handler`, { action });
 }

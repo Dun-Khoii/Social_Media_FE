@@ -121,9 +121,16 @@ export async function leaveGroup(data: LeaveGroupData) {
   return api.post("/group/leave", data);
 }
 
-export async function getGroupMembers(groupId: string) {
-  return api.get(`/group/members/${groupId}`);
-}
+export const getGroupMembers = async (
+  groupId: string,
+  queryParams?: string
+) => {
+  const url = queryParams
+    ? `/group/members/${groupId}?${queryParams}`
+    : `/group/members/${groupId}`;
+
+  return await api.get(url);
+};
 
 export async function getPendingRequests(groupId: string) {
   return api.get(`/group/pending-requests/${groupId}`);
@@ -163,4 +170,3 @@ export async function getRestrictMembers(groupId: string) {
 export async function demoteOrTransferCreator(data: DemoteOrTransferData) {
   return api.post("/group/demote-or-transfer", data);
 }
-

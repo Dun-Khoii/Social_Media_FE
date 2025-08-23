@@ -22,6 +22,8 @@ import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
+import GroupAdminView from "./components/Group/Admin/GroupAdminView";
+import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 
 function AppContent() {
   return (
@@ -60,8 +62,17 @@ function AppContent() {
           />
           <Route
             path="/group/:groupId"
-            element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
-          />
+            element={<ProtectedRoute><GroupPage /></ProtectedRoute>}
+          >
+            <Route 
+              path="admin" 
+              element={
+                <AdminProtectedRoute>
+                  <GroupAdminView />
+                </AdminProtectedRoute>
+              } 
+            />
+          </Route>
           <Route
             path="/group"
             element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}

@@ -1,18 +1,20 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Crown,
   Shield,
-  UserMinus,
   Search,
-  Filter,
   Star,
   Ban,
+  ChevronDown,
+  SlidersHorizontal,
+  ShieldBan,
 } from "lucide-react";
 import {
   getGroupMembers,
   changeMemberRole,
   banMember,
   demoteOrTransferCreator,
+  restrictMember,
 } from "../../../api/groups";
 import Avatar from "../../Avatar";
 import ChangeMemberRoleModal from "../PopupNoti/ChangeMemberRoleModal";
@@ -20,13 +22,14 @@ import BanMemberModal from "../PopupNoti/BanMemberModal";
 import MemberDropdown from "./MemberDropdown";
 import DemoteSelfModal from "../PopupNoti/DemoteSelfModal";
 import TransferCreatorModal from "../PopupNoti/TransferCreatorModal";
+import RestrictMemberModal from "../PopupNoti/RestricMemberModal";
 
 interface AdminMemberListProps {
   groupId: string;
   creatorId: string;
   currentUserId: string;
-  groupName?: string; // Add this prop
-  onBackToGroup?: () => void; // Add this prop for navigation
+  groupName?: string;
+  onBackToGroup?: () => void;
 }
 
 interface APIMember {
@@ -42,7 +45,16 @@ interface APIMember {
   status: string;
   joined_at: string;
   banned_at?: string;
+  count_violations: number;
   restrict_post_until?: string;
+  postCount: number;
+}
+
+interface FilterState {
+  roles: string[];
+  minViolations?: number;
+  maxViolations?: number;
+  sort: string;
 }
 
 const MemberList: React.FC<AdminMemberListProps> = ({
@@ -56,9 +68,16 @@ const MemberList: React.FC<AdminMemberListProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [filteredMembers, setFilteredMembers] = useState<APIMember[]>([]);
+  const [actualSearchTerm, setActualSearchTerm] = useState(""); // Separate state for actual search
+  const [showFilters, setShowFilters] = useState(false);
 
-  // Role Modal states
+  // Filter state
+  const [filters, setFilters] = useState<FilterState>({
+    roles: [],
+    sort: "role,-postCount,name",
+  });
+
+  // Modal states...
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [roleModalLoading, setRoleModalLoading] = useState(false);
   const [selectedMember, setSelectedMember] = useState<{
@@ -68,7 +87,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     newRole: string;
   } | null>(null);
 
-  // Ban Modal states
   const [showBanModal, setShowBanModal] = useState(false);
   const [banModalLoading, setBanModalLoading] = useState(false);
   const [selectedBanMember, setSelectedBanMember] = useState<{
@@ -76,7 +94,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     name: string;
   } | null>(null);
 
-  // Demote Self Modal states
   const [showDemoteModal, setShowDemoteModal] = useState(false);
   const [demoteModalLoading, setDemoteModalLoading] = useState(false);
   const [selectedDemoteMember, setSelectedDemoteMember] = useState<{
@@ -84,7 +101,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     name: string;
   } | null>(null);
 
-  // Transfer Creator states
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [transferModalLoading, setTransferModalLoading] = useState(false);
   const [selectedTransferMember, setSelectedTransferMember] = useState<{
@@ -92,13 +108,44 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     name: string;
   } | null>(null);
 
-  // Fetch members from API
+  const [showRestrictModal, setShowRestrictModal] = useState(false);
+  const [restrictModalLoading, setRestrictModalLoading] = useState(false);
+  const [selectedRestrictMember, setSelectedRestrictMember] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  // Fetch members from API with filters
   const fetchMembers = async () => {
     if (!groupId) return;
 
     try {
       setLoading(true);
-      const response = await getGroupMembers(groupId);
+
+      // Build query parameters
+      const params = new URLSearchParams();
+
+      if (actualSearchTerm.trim()) {
+        params.append("search", actualSearchTerm.trim());
+      }
+
+      if (filters.roles.length > 0) {
+        params.append("roles", filters.roles.join(","));
+      }
+
+      if (filters.sort) {
+        params.append("sort", filters.sort);
+      }
+
+      if (filters.minViolations !== undefined) {
+        params.append("minViolations", filters.minViolations.toString());
+      }
+
+      if (filters.maxViolations !== undefined) {
+        params.append("maxViolations", filters.maxViolations.toString());
+      }
+
+      const response = await getGroupMembers(groupId, params.toString());
       setMembers(response.data.members || []);
     } catch (err) {
       console.error("Failed to fetch group members:", err);
@@ -108,47 +155,40 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     }
   };
 
+  // Handle search on Enter key press
+  const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      setActualSearchTerm(searchTerm);
+    }
+  };
+
+  // Handle search button click
+  const handleSearchClick = () => {
+    setActualSearchTerm(searchTerm);
+  };
+
+  // Effect for filters change (not search)
+  useEffect(() => {
+    fetchMembers();
+  }, [actualSearchTerm, filters, groupId]);
+
   useEffect(() => {
     fetchMembers();
   }, [groupId]);
 
-  // Filter members based on search term
-  useEffect(() => {
-    if (!searchTerm.trim()) {
-      setFilteredMembers(members);
-    } else {
-      const filtered = members.filter(
-        (member) =>
-          member.user.fullName
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          member.user.username
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          member.role.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredMembers(filtered);
-    }
-  }, [members, searchTerm]);
-
-  // Check if current user is the group creator
+  // All the existing utility functions remain the same...
   const isGroupCreator = (userId: string) => {
     return creatorId === userId;
   };
 
-  // Check if a member is the group creator
   const isMemberCreator = (memberId: string) => {
     return creatorId === memberId;
   };
 
-  // Check if current user can manage a specific member
   const canManageMember = (memberRole: string, memberId: string) => {
-    // If current user is not group creator, they can't manage any admin
     if (!isGroupCreator(currentUserId)) {
       return memberRole.toLowerCase() !== "admin";
     }
-
-    // Group creator can manage everyone except themselves
     return memberId !== currentUserId;
   };
 
@@ -195,41 +235,43 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     return new Date(dateString).toLocaleDateString();
   };
 
-  const getTimeAgo = (dateString: string) => {
-    const now = new Date();
-    const date = new Date(dateString);
-    const diffInHours = Math.floor(
-      (now.getTime() - date.getTime()) / (1000 * 60 * 60)
-    );
-
-    if (diffInHours < 1) return "Just now";
-    if (diffInHours < 24) return `${diffInHours} hours ago`;
-    if (diffInHours < 48) return "Yesterday";
-
-    const diffInDays = Math.floor(diffInHours / 24);
-    return `${diffInDays} days ago`;
+  const handleRoleFilter = (role: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      roles: prev.roles.includes(role)
+        ? prev.roles.filter((r) => r !== role)
+        : [...prev.roles, role],
+    }));
   };
 
-  // Mock function for online status - you can integrate with real-time data
-  const isOnline = (memberId: string) => {
-    // TODO: Integrate with real-time online status
-    return Math.random() > 0.5;
+  const handleSortChange = (sortValue: string) => {
+    setFilters((prev) => ({ ...prev, sort: sortValue }));
   };
 
-  // Mock function for posts count - you can integrate with real API
-  const getPostsCount = (memberId: string) => {
-    // TODO: Integrate with real posts count API
-    return Math.floor(Math.random() * 50);
+  const handleViolationFilter = (min?: number, max?: number) => {
+    setFilters((prev) => ({
+      ...prev,
+      minViolations: min,
+      maxViolations: max,
+    }));
   };
 
-  // Handle promote member - open modal
+  const clearFilters = () => {
+    setFilters({
+      roles: [],
+      sort: "role,-postCount,name",
+    });
+    setSearchTerm("");
+    setActualSearchTerm("");
+  };
+
+  // All the existing handler functions remain the same...
   const handlePromoteMember = (
     userId: string,
     currentRole: string,
     memberName: string
   ) => {
     const newRole = currentRole.toLowerCase() === "member" ? "admin" : "member";
-
     setSelectedMember({
       id: userId,
       name: memberName,
@@ -239,10 +281,8 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     setShowRoleModal(true);
   };
 
-  // Handle role change confirmation
   const handleRoleChangeConfirm = async () => {
     if (!selectedMember) return;
-
     setRoleModalLoading(true);
     try {
       await changeMemberRole({
@@ -250,40 +290,28 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         user_id: selectedMember.id,
         role: selectedMember.newRole as "admin" | "member",
       });
-
-      // Update local state immediately
-      setMembers((prevMembers) =>
-        prevMembers.map((member) =>
-          member.user._id === selectedMember.id
-            ? { ...member, role: selectedMember.newRole }
-            : member
-        )
-      );
-
+      await fetchMembers();
       console.log(
         `Successfully changed role for user ${selectedMember.id} to ${selectedMember.newRole}`
       );
+
+      setShowRoleModal(false);
+      setSelectedMember(null);
     } catch (error) {
       console.error("Failed to change member role:", error);
-      throw error; // Re-throw to let modal handle the error
+      throw error;
     } finally {
       setRoleModalLoading(false);
     }
   };
 
-  // Handle ban member - open modal
   const handleBanMember = (userId: string, memberName: string) => {
-    setSelectedBanMember({
-      id: userId,
-      name: memberName,
-    });
+    setSelectedBanMember({ id: userId, name: memberName });
     setShowBanModal(true);
   };
 
-  // Handle ban member confirmation
   const handleBanMemberConfirm = async (reason?: string) => {
     if (!selectedBanMember) return;
-
     setBanModalLoading(true);
     try {
       await banMember({
@@ -291,26 +319,22 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         user_id: selectedBanMember.id,
         ban_reason: reason,
       });
-
-      // Remove from local state immediately
-      setMembers((prevMembers) =>
-        prevMembers.filter((member) => member.user._id !== selectedBanMember.id)
-      );
-
+      await fetchMembers();
       console.log(`Successfully banned user ${selectedBanMember.id}`);
+
+      setShowBanModal(false);
+      setSelectedBanMember(null);
     } catch (error) {
       console.error("Failed to ban member:", error);
-      throw error; // Re-throw to let modal handle the error
+      throw error;
     } finally {
       setBanModalLoading(false);
     }
   };
 
-  // Dropdown handlers
   const handleSendMessage = useCallback(
     (memberId: string, memberName: string) => {
       console.log(`Send message to ${memberName} (${memberId})`);
-      // TODO: Implement send message functionality
     },
     []
   );
@@ -318,73 +342,52 @@ const MemberList: React.FC<AdminMemberListProps> = ({
   const handleViewProfile = useCallback(
     (memberId: string, memberName: string) => {
       console.log(`View profile of ${memberName} (${memberId})`);
-      // TODO: Implement view profile functionality
     },
     []
   );
 
-  // Handle transfer creator
   const handleTransferCreator = useCallback(
     (memberId: string, memberName: string) => {
-      setSelectedTransferMember({
-        id: memberId,
-        name: memberName,
-      });
+      setSelectedTransferMember({ id: memberId, name: memberName });
       setShowTransferModal(true);
     },
     []
   );
 
-  // Handle demote self - open modal
   const handleDemoteSelf = useCallback(
     (memberId: string, memberName: string) => {
-      setSelectedDemoteMember({
-        id: memberId,
-        name: memberName,
-      });
+      setSelectedDemoteMember({ id: memberId, name: memberName });
       setShowDemoteModal(true);
     },
     []
   );
 
-  // Handle demote self confirmation
   const handleDemoteSelfConfirm = async () => {
     if (!selectedDemoteMember) return;
-
     setDemoteModalLoading(true);
     try {
       await demoteOrTransferCreator({
         group_id: groupId,
         action: "demote",
       });
-
-      // Update local state
-      setMembers((prevMembers) =>
-        prevMembers.map((member) =>
-          member.user._id === selectedDemoteMember.id
-            ? { ...member, role: "member" }
-            : member
-        )
-      );
-
       console.log(`Successfully demoted self to member`);
 
-      // After successful demotion, navigate back to group
+      setShowDemoteModal(false);
+      setSelectedDemoteMember(null);
+
       if (onBackToGroup) {
         onBackToGroup();
       }
     } catch (error) {
       console.error("Failed to demote self:", error);
-      throw error; // Re-throw to let modal handle the error
+      throw error;
     } finally {
       setDemoteModalLoading(false);
     }
   };
 
-  // Handle transfer creator confirmation
   const handleTransferCreatorConfirm = async () => {
     if (!selectedTransferMember) return;
-
     setTransferModalLoading(true);
     try {
       await demoteOrTransferCreator({
@@ -392,18 +395,48 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         action: "transfer_creator",
         new_creator_id: selectedTransferMember.id,
       });
-
-      // Refresh members to get updated data
       await fetchMembers();
-
       console.log(
         `Successfully transferred creator role to ${selectedTransferMember.id}`
       );
+
+      setShowTransferModal(false);
+      setSelectedTransferMember(null);
     } catch (error) {
       console.error("Failed to transfer creator role:", error);
-      throw error; // Re-throw to let modal handle the error
+      throw error;
     } finally {
       setTransferModalLoading(false);
+    }
+  };
+
+  const handleRestrictMember = (userId: string, memberName: string) => {
+    setSelectedRestrictMember({ id: userId, name: memberName });
+    setShowRestrictModal(true);
+  };
+
+  const handleRestrictMemberConfirm = async (days: number, reason?: string) => {
+    if (!selectedRestrictMember) return;
+    setRestrictModalLoading(true);
+    try {
+      await restrictMember({
+        group_id: groupId,
+        user_id: selectedRestrictMember.id,
+        days: days,
+        restrict_reason: reason,
+      });
+      await fetchMembers();
+      console.log(
+        `Successfully restricted user ${selectedRestrictMember.id} for ${days} days`
+      );
+
+      setShowRestrictModal(false);
+      setSelectedRestrictMember(null);
+    } catch (error) {
+      console.error("Failed to restrict member:", error);
+      throw error;
+    } finally {
+      setRestrictModalLoading(false);
     }
   };
 
@@ -411,14 +444,12 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     if (isMemberCreator(memberId)) {
       return "Cannot modify creator permissions";
     }
-
     if (
       memberRole.toLowerCase() === "admin" &&
       !isGroupCreator(currentUserId)
     ) {
       return "Only group creator can manage other admins";
     }
-
     return memberRole.toLowerCase() === "member"
       ? "Promote to Admin"
       : "Demote to Member";
@@ -428,8 +459,17 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     if (isMemberCreator(memberId)) {
       return "Cannot ban group creator";
     }
-
     return "Ban Member";
+  };
+
+  const getRestrictTooltip = (memberId: string, memberRole: string) => {
+    if (isMemberCreator(memberId)) {
+      return "Cannot restrict group creator";
+    }
+    if (memberRole.toLowerCase() === "admin") {
+      return "Cannot restrict admin members";
+    }
+    return "Restrict from posting";
   };
 
   if (loading) {
@@ -491,34 +531,137 @@ const MemberList: React.FC<AdminMemberListProps> = ({
   return (
     <>
       <div className="space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-            Members ({filteredMembers.length})
-          </h3>
-          <div className="flex items-center space-x-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search members..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
-              />
+        {/* Header with search and filters */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+              Members ({members.length})
+            </h3>
+            <div className="flex items-center space-x-2">
+              {/* Search Bar with Button */}
+              <div className="relative flex">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search members... (Press Enter)"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleSearchKeyPress}
+                    className="pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-600 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm w-64"
+                  />
+                </div>
+                <button
+                  onClick={handleSearchClick}
+                  className="px-3 py-2 bg-purple-500 text-white border border-purple-500 rounded-r-lg hover:bg-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors"
+                  title="Search"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
+
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`p-2 rounded-lg transition-colors ${
+                  showFilters
+                    ? "text-purple-500 bg-purple-100 dark:bg-purple-900/20"
+                    : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
             </div>
-            <button className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-              <Filter className="w-4 h-4" />
-            </button>
           </div>
+
+          {/* Filters Panel */}
+          {showFilters && (
+            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-4">
+                {/* Role Filter */}
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Role:
+                  </span>
+                  <div className="flex space-x-2">
+                    {["admin", "member"].map((role) => (
+                      <button
+                        key={role}
+                        onClick={() => handleRoleFilter(role)}
+                        className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                          filters.roles.includes(role)
+                            ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
+                            : "bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-500"
+                        }`}
+                      >
+                        {role.charAt(0).toUpperCase() + role.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sort - Improved Design */}
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Sort by:
+                  </span>
+                  <div className="relative">
+                    <select
+                      value={filters.sort}
+                      onChange={(e) => handleSortChange(e.target.value)}
+                      className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-600 text-gray-900 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent min-w-[200px]"
+                    >
+                      <option value="role,-postCount,name">
+                        Role, Posts ↓, Name ↑
+                      </option>
+                      <option value="name">Name (A-Z)</option>
+                      <option value="-name">Name (Z-A)</option>
+                      <option value="-postCount">Posts (High to Low)</option>
+                      <option value="postCount">Posts (Low to High)</option>
+                      <option value="-count_violations">Violations ↓</option>
+                      <option value="count_violations">Violations ↑</option>
+                    </select>
+                    <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Clear Filters */}
+                <button
+                  onClick={clearFilters}
+                  className="px-3 py-1 text-xs font-medium text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Active Search Indicator */}
+          {actualSearchTerm && (
+            <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
+              <span>Searching for:</span>
+              <span className="bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300 px-2 py-1 rounded font-medium">
+                "{actualSearchTerm}"
+              </span>
+              <button
+                onClick={() => {
+                  setSearchTerm("");
+                  setActualSearchTerm("");
+                }}
+                className="text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Members List */}
-        {filteredMembers.length > 0 ? (
+        {/* Members List*/}
+         {members.length > 0 ? (
           <div className="space-y-3">
-            {filteredMembers.map((member) => {
+            {members.map((member) => {
               const isCreator = isMemberCreator(member.user._id);
               const canManage = canManageMember(member.role, member.user._id);
+              const isMember = member.role.toLowerCase() === "member";
 
               return (
                 <div
@@ -532,9 +675,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                         size="md"
                         src={member.user.avatar_url}
                       />
-                      {isOnline(member.user._id) && (
-                        <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
-                      )}
                     </div>
                     <div>
                       <div className="flex items-center space-x-2">
@@ -547,6 +687,12 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                             Creator
                           </span>
                         )}
+                        {/* Show restriction indicator */}
+                        {member.restrict_post_until && new Date(member.restrict_post_until) > new Date() && (
+                          <span className="text-xs bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400 px-2 py-0.5 rounded-full font-medium">
+                            Restricted
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm text-gray-500 dark:text-gray-400">
                         @{member.user.username}
@@ -554,7 +700,18 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                       <div className="flex items-center space-x-3 text-xs text-gray-500 dark:text-gray-400 mt-1">
                         <span>Joined {formatJoinDate(member.joined_at)}</span>
                         <span>•</span>
-                        <span>{getPostsCount(member.user._id)} posts</span>
+                        <span>{member.postCount} posts</span>
+                        <span>•</span>
+                        <span>{member.count_violations} violations</span>
+                        {/* Show restriction end date */}
+                        {member.restrict_post_until && new Date(member.restrict_post_until) > new Date() && (
+                          <>
+                            <span>•</span>
+                            <span className="text-orange-600 dark:text-orange-400">
+                              Restricted until {new Date(member.restrict_post_until).toLocaleDateString()}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -588,6 +745,23 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                           >
                             <Crown className="w-4 h-4" />
                           </button>
+                          
+                          {/* Restrict button - Only for members */}
+                          {isMember && (
+                            <button
+                              onClick={() =>
+                                handleRestrictMember(
+                                  member.user._id,
+                                  member.user.fullName
+                                )
+                              }
+                              className="p-2 text-gray-400 hover:text-orange-500 transition-colors"
+                              title={getRestrictTooltip(member.user._id, member.role)}
+                            >
+                              <ShieldBan className="w-4 h-4" />
+                            </button>
+                          )}
+                          
                           <button
                             onClick={() =>
                               handleBanMember(
@@ -613,6 +787,18 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                           >
                             <Crown className="w-4 h-4" />
                           </button>
+                          
+                          {/* Disabled restrict button for non-members */}
+                          {isMember && (
+                            <button
+                              disabled
+                              className="p-2 text-gray-300 dark:text-gray-600 cursor-not-allowed"
+                              title={getRestrictTooltip(member.user._id, member.role)}
+                            >
+                              <ShieldBan className="w-4 h-4" />
+                            </button>
+                          )}
+                          
                           <button
                             disabled
                             className="p-2 text-gray-300 dark:text-gray-600 cursor-not-allowed"
@@ -623,7 +809,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                         </>
                       )}
 
-                      {/* Use the separated dropdown component */}
                       <MemberDropdown
                         memberId={member.user._id}
                         memberName={member.user.fullName}
@@ -644,15 +829,15 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         ) : (
           <div className="text-center py-8">
             <p className="text-gray-500 dark:text-gray-400">
-              {searchTerm
-                ? "No members found matching your search"
+              {actualSearchTerm || filters.roles.length > 0
+                ? "No members found matching your criteria"
                 : "No members found"}
             </p>
           </div>
         )}
       </div>
 
-      {/* Change Member Role Modal */}
+      {/* All existing modals + new restrict modal */}
       {showRoleModal && (
         <ChangeMemberRoleModal
           isOpen={true}
@@ -668,7 +853,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         />
       )}
 
-      {/* Ban Member Modal */}
       <BanMemberModal
         isOpen={showBanModal}
         onClose={() => {
@@ -680,7 +864,18 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         memberName={selectedBanMember?.name || ""}
       />
 
-      {/* Demote Self Modal */}
+      {/* New Restrict Modal */}
+      <RestrictMemberModal
+        isOpen={showRestrictModal}
+        onClose={() => {
+          setShowRestrictModal(false);
+          setSelectedRestrictMember(null);
+        }}
+        onConfirm={handleRestrictMemberConfirm}
+        loading={restrictModalLoading}
+        memberName={selectedRestrictMember?.name || ""}
+      />
+
       <DemoteSelfModal
         isOpen={showDemoteModal}
         onClose={() => {
@@ -693,7 +888,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         groupName={groupName}
       />
 
-      {/* Transfer Creator Modal */}
       <TransferCreatorModal
         isOpen={showTransferModal}
         onClose={() => {

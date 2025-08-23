@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import GroupPostCard from "../GroupPostCard";
 import GroupPostCreator from "../GroupPostCreator";
 
@@ -12,7 +12,8 @@ interface PostsTabProps {
     fullName?: string;
   };
   groupName?: string;
-  onRefreshPosts?: () => Promise<void>; // Callback to refresh posts
+  onRefreshPosts?: () => Promise<void>; // Callback để load lại posts từ BE
+  onPostDeleted?: (postId: string) => void; // Callback khi xóa post
 }
 
 const PostsTab: React.FC<PostsTabProps> = ({
@@ -21,8 +22,16 @@ const PostsTab: React.FC<PostsTabProps> = ({
   loading = false,
   currentUser,
   groupName = "group",
-  onRefreshPosts
+  onRefreshPosts,
+  onPostDeleted,
 }) => {
+  // ✅ Khi tab mount -> luôn refresh posts từ BE
+  useEffect(() => {
+    if (onRefreshPosts) {
+      onRefreshPosts();
+    }
+  }, [onRefreshPosts]);
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -42,7 +51,7 @@ const PostsTab: React.FC<PostsTabProps> = ({
         currentUser={currentUser}
         loading={loading}
         groupName={groupName}
-        onRefreshPosts={onRefreshPosts} // Pass the callback to refresh posts
+        onRefreshPosts={onRefreshPosts} // tạo post mới thì refresh list
       />
 
       {/* Group Posts using GroupPostCard */}
@@ -53,6 +62,8 @@ const PostsTab: React.FC<PostsTabProps> = ({
             post={post}
             onCommentClick={() => onCommentClick(post)}
             showGroupBadge={false}
+            // ✅ khi xóa post -> update state ngay
+            onDelete={onPostDeleted}
           />
         ))
       ) : (
