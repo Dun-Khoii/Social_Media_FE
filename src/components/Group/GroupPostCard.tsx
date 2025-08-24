@@ -75,6 +75,10 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
 
+  //Content
+  const [isContentExpanded, setIsContentExpanded] = useState(false);
+  const MAX_CONTENT_LENGTH = 300;
+
   //edit and noti states
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(post.content);
@@ -107,7 +111,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     const getReaction = async () => {
       try {
         const res = await getUserReactionsForGroupPosts([post.id]);
-        console.log("User reaction for group post:", res.data);
         setReaction(res.data.reactions[post.id] || "");
       } catch (error) {
         console.error("Error getting group post reaction:", error);
@@ -117,32 +120,33 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   }, [post.id]);
 
   // Handle reaction change
-  const handleReactionChange = async (newReaction: string | null) => {
-    const previousReaction = reaction;
+ const handleReactionChange = async (newReaction: string | null) => {
+  const previousReaction = reaction;
 
-    try {
-      if (newReaction === null || newReaction === reaction) {
-        setReaction("");
-        await removeGroupPostReaction(post.id);
-      } else {
-        setReaction(newReaction);
-        await reactToGroupPost({
-          postgr_id: post.id,
-          reaction_type: newReaction as
-            | "like"
-            | "love"
-            | "haha"
-            | "wow"
-            | "sad"
-            | "angry",
-        });
-      }
-    } catch (error) {
-      console.error("Error updating group post reaction:", error);
-      // Revert reaction on error
-      setReaction(previousReaction);
+  try {
+ if (newReaction === null || newReaction === previousReaction) {
+      setReaction("");
+      await removeGroupPostReaction(post.id);
+    } else {
+      // If selecting a different reaction, update to new reaction
+      setReaction(newReaction);
+      await reactToGroupPost({
+        postgr_id: post.id,
+        type: newReaction as
+          | "like"
+          | "love"
+          | "haha"
+          | "wow"
+          | "sad"
+          | "angry",
+      });
     }
-  };
+  } catch (error) {
+    console.error("Error updating group post reaction:", error);
+    // Revert reaction on error
+    setReaction(previousReaction);
+  }
+};
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -275,6 +279,18 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     } finally {
       setReportLoading(false);
     }
+  };
+
+  const shouldTruncateContent = () => {
+    return post.content.length > MAX_CONTENT_LENGTH;
+  };
+
+  // Add this helper function to get displayed content
+  const getDisplayedContent = () => {
+    if (!shouldTruncateContent() || isContentExpanded) {
+      return post.content;
+    }
+    return post.content.slice(0, MAX_CONTENT_LENGTH) + "...";
   };
 
   // Count reactions
@@ -411,7 +427,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       </div>
 
       {/* Post Content */}
-      {isEditing ? (
+       {isEditing ? (
         <div className="mb-4">
           <textarea
             value={editContent}
@@ -444,9 +460,19 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </div>
         </div>
       ) : (
-        <p className="text-gray-900 dark:text-white mb-4 leading-relaxed whitespace-pre-line break-words">
-          {post.content}
-        </p>
+        <div className="mb-4">
+          <p className="text-gray-900 dark:text-white leading-relaxed whitespace-pre-line break-words">
+            {getDisplayedContent()}
+          </p>
+          {shouldTruncateContent() && (
+            <button
+              onClick={() => setIsContentExpanded(!isContentExpanded)}
+              className="mt-2 text-purple-500 hover:text-purple-600 dark:text-purple-400 dark:hover:text-purple-300 font-medium text-sm transition-colors duration-200 hover:underline"
+            >
+              {isContentExpanded ? "See less" : "See more"}
+            </button>
+          )}
+        </div>
       )}
 
       {/* Post Media - Only show when not editing */}
@@ -637,14 +663,14 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
 
             <button
               onClick={onCommentClick}
-              className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-blue-500 transition-all duration-200 hover:scale-105"
+              className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-200 hover:scale-105 text-sm"
             >
-              <MessageCircle className="w-5 h-5" />
-              <span className="font-medium">Comment</span>
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium hidden sm:inline">Comment</span>
             </button>
-            <button className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-green-500 transition-all duration-200 hover:scale-105">
+            <button className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-200 hover:scale-105 text-sm">
               <Share2 className="w-5 h-5" />
-              <span className="font-medium">{post.shares}</span>
+              <span className="font-medium hidden sm:inline">Share</span>
             </button>
           </div>
           <div className="flex items-center space-x-2 text-gray-400">

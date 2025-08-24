@@ -77,9 +77,7 @@ const GroupPage: React.FC = () => {
         posts: group.totalPosts,
         isJoined: group.isJoined,
         isAdmin: group.isAdmin,
-        coverImage:
-          group.cover_url ||
-          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        coverImage: group.cover_url,
         privacy: group.privacy,
         postApproval: group.post_approval,
         creator: group.creator,
@@ -110,10 +108,8 @@ const GroupPage: React.FC = () => {
         members: group.totalMembers,
         posts: group.totalPosts,
         isJoined: group.isJoined,
-        isAdmin: group.isAdmin, // This will be updated if user lost admin privileges
-        coverImage:
-          group.cover_url ||
-          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        isAdmin: group.isAdmin,
+        coverImage: group.cover_url,
         privacy: group.privacy,
         postApproval: group.post_approval,
         creator: group.creator,
@@ -243,23 +239,23 @@ const GroupPage: React.FC = () => {
   };
 
   //Refresh group posts when needed
-const refreshGroupPosts = useCallback(async () => {
-  if (!groupId) return;
+  const refreshGroupPosts = useCallback(async () => {
+    if (!groupId) return;
 
-  setPostsLoading(true);
-  try {
-    const response = await getAllPostsInGroup(groupId);
-    const postsData = response.data.posts || response.data || [];
+    setPostsLoading(true);
+    try {
+      const response = await getAllPostsInGroup(groupId);
+      const postsData = response.data.posts || response.data || [];
 
-    const mappedPosts = await mapPostsData(postsData);
-    setGroupPosts(mappedPosts);
-  } catch (err) {
-    console.error("Error refreshing group posts:", err);
-    setGroupPosts([]);
-  } finally {
-    setPostsLoading(false);
-  }
-}, [groupId]);
+      const mappedPosts = await mapPostsData(postsData);
+      setGroupPosts(mappedPosts);
+    } catch (err) {
+      console.error("Error refreshing group posts:", err);
+      setGroupPosts([]);
+    } finally {
+      setPostsLoading(false);
+    }
+  }, [groupId]);
 
   useEffect(() => {
     fetchGroupDetail();
@@ -425,7 +421,9 @@ const refreshGroupPosts = useCallback(async () => {
             groupName={groupInfo?.name}
             onRefreshPosts={refreshGroupPosts} //callback
             onPostDeleted={(id) =>
-              setGroupPosts((prev) => prev.filter((p) => (p.id || p._id) !== id))
+              setGroupPosts((prev) =>
+                prev.filter((p) => (p.id || p._id) !== id)
+              )
             }
           />
         );

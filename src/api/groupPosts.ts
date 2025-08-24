@@ -12,7 +12,7 @@ export interface UpdateGroupPostData {
 
 export interface GroupPostReactionData {
   postgr_id: string;
-  reaction_type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
+  type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
 }
 
 export interface ShareGroupPostData {

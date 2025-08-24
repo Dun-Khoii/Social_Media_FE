@@ -577,17 +577,19 @@ const GroupCommentPopup = ({
                 />
                 <button
                   onClick={() => setReplyTo(comment._id)}
-                  className="hover:text-purple-500 transition-colors underline"
+                  className="flex items-center space-x-1 hover:text-purple-500 transition-colors underline"
                 >
-                  Reply
+                <Reply className="w-3 h-3" />
+                <span>Reply</span>
                 </button>
                 {user && comment.user_id._id === user._id && !isEditing && (
                   <>
                     <button
                       onClick={() => startEditComment(comment)}
-                      className="hover:text-blue-500 transition-colors underline"
+                      className="flex items-center space-x-1 hover:text-blue-500 transition-colors underline"
                     >
-                      Edit
+                      <Edit3 className="w-3 h-3" />
+                      <span>Edit</span>
                     </button>
                     <button
                       onClick={() => {
@@ -599,9 +601,10 @@ const GroupCommentPopup = ({
                           handleDeleteComment(comment._id);
                         }
                       }}
-                      className="hover:text-red-500 transition-colors underline"
+                      className="flex items-center space-x-1 hover:text-red-500 transition-colors underline"
                     >
-                      Delete
+                      <Trash2 className="w-3 h-3" />
+                      <span>Delete</span>
                     </button>
                   </>
                 )}

@@ -1,4 +1,3 @@
-// components/Group/GroupCard.tsx
 import React from "react";
 import { Lock, Settings } from "lucide-react";
 import { motion } from "framer-motion";

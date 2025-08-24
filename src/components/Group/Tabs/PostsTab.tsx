@@ -25,7 +25,6 @@ const PostsTab: React.FC<PostsTabProps> = ({
   onRefreshPosts,
   onPostDeleted,
 }) => {
-  // ✅ Khi tab mount -> luôn refresh posts từ BE
   useEffect(() => {
     if (onRefreshPosts) {
       onRefreshPosts();
@@ -62,7 +61,6 @@ const PostsTab: React.FC<PostsTabProps> = ({
             post={post}
             onCommentClick={() => onCommentClick(post)}
             showGroupBadge={false}
-            // ✅ khi xóa post -> update state ngay
             onDelete={onPostDeleted}
           />
         ))

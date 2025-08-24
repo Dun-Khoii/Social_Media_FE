@@ -13,7 +13,7 @@ export interface UpdatePostData {
 
 export interface PostReactionData {
   post_id: string;
-  reaction_type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
+  type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
 }
 
 export interface SharePostData {

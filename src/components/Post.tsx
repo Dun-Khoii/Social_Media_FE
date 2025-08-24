@@ -48,10 +48,9 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   const handleReactionChange = async (newReaction: string | null) => {
     setReaction(newReaction || "");
-    // TODO: Gọi API cập nhật reaction ở đây
     await reactToPost({
       post_id: post._id,
-      reaction_type: newReaction as
+      type: newReaction as
         | "like"
         | "love"
         | "haha"
