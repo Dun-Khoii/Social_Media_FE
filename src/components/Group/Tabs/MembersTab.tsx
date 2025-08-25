@@ -63,12 +63,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
     return role.charAt(0).toUpperCase() + role.slice(1).toLowerCase();
   };
 
-  const isOnline = (memberId: string) => {
-    // TODO: Implement online status check if you have real-time data
-    // For now, randomly show some as online for demo
-    return Math.random() > 0.5;
-  };
-
   if (loading) {
     return (
       <div className="space-y-4">
@@ -134,9 +128,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
                     size="md"
                     src={member.user.avatar_url}
                   />
-                  {isOnline(member.user._id) && (
-                    <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full"></div>
-                  )}
                 </div>
                 <div>
                   <div className="flex items-center space-x-2">
@@ -144,17 +135,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
                       {member.user.fullName}
                     </h4>
                     {getRoleIcon(member.role)}
-                    {member.banned_at && (
-                      <span className="px-2 py-1 bg-red-100 text-red-600 text-xs rounded-full">
-                        Banned
-                      </span>
-                    )}
-                    {member.restrict_post_until &&
-                      new Date(member.restrict_post_until) > new Date() && (
-                        <span className="px-2 py-1 bg-orange-100 text-orange-600 text-xs rounded-full">
-                          Restricted
-                        </span>
-                      )}
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
                     {formatRole(member.role)} • Joined{" "}

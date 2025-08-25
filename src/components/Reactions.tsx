@@ -1,26 +1,27 @@
-// components/ReactionButton.tsx
 import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faThumbsUp as faThumbsUpRegular,
-  faLaugh,
-  faSurprise,
-  faAngry,
 } from "@fortawesome/free-regular-svg-icons";
-import {
-  faThumbsUp as faThumbsUpSolid,
-  faHeart as faHeartSolid,
-} from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
+
+// Import reaction images
+import likeIcon from "../icons/like.png";
+import loveIcon from "../icons/love.png";
+import hahaIcon from "../icons/haha.png";
+import wowIcon from "../icons/wow.png";
+import sadIcon from "../icons/sad.png";
+import angryIcon from "../icons/angry.png";
 
 const reactions = [
   {
     label: "Like",
     type: "like",
     icon: (
-      <FontAwesomeIcon
-        icon={faThumbsUpSolid}
-        className="w-5 h-5 text-blue-500"
+      <img 
+        src={likeIcon} 
+        alt="Like" 
+        className="w-6 h-6 object-contain"
       />
     ),
   },
@@ -28,27 +29,56 @@ const reactions = [
     label: "Love",
     type: "love",
     icon: (
-      <FontAwesomeIcon icon={faHeartSolid} className="w-5 h-5 text-red-500" />
+      <img 
+        src={loveIcon} 
+        alt="Love" 
+        className="w-6 h-6 object-contain"
+      />
     ),
   },
   {
     label: "Haha",
     type: "haha",
     icon: (
-      <FontAwesomeIcon icon={faLaugh} className="w-5 h-5 text-yellow-400" />
+      <img 
+        src={hahaIcon} 
+        alt="Haha" 
+        className="w-6 h-6 object-contain"
+      />
     ),
   },
   {
     label: "Wow",
     type: "wow",
     icon: (
-      <FontAwesomeIcon icon={faSurprise} className="w-5 h-5 text-purple-400" />
+      <img 
+        src={wowIcon} 
+        alt="Wow" 
+        className="w-6 h-6 object-contain"
+      />
+    ),
+  },
+  {
+    label: "Sad",
+    type: "sad",
+    icon: (
+      <img 
+        src={sadIcon} 
+        alt="Sad" 
+        className="w-6 h-6 object-contain"
+      />
     ),
   },
   {
     label: "Angry",
     type: "angry",
-    icon: <FontAwesomeIcon icon={faAngry} className="w-5 h-5 text-red-700" />,
+    icon: (
+      <img 
+        src={angryIcon} 
+        alt="Angry" 
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
 ];
 
@@ -91,30 +121,61 @@ export function ReactionButton({
       )
     );
   };
+
   const getLabel = (r: string | null) => {
     const found = reactions.find((i) => i.type === r);
-    return (
-      found?.label || "Like"
-    );
+    return found?.label || "Like";
+  };
+
+  // Function to get text color based on reaction type
+  const getTextColor = (r: string | null) => {
+    if (!r) return "text-gray-800 dark:text-gray-400 hover:text-blue-500";
+    
+    switch (r) {
+      case "like":
+        return "text-blue-500";
+      case "love":
+      case "angry":
+        return "text-red-500";
+      case "haha":
+      case "wow":
+      case "sad":
+        return "text-yellow-500";
+      default:
+        return "text-gray-800 dark:text-gray-400";
+    }
+  };
+
+  // Handle mouse events properly
+  const handleMouseEnter = () => {
+    if (!disabledHover) {
+      setShowReactions(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (!disabledHover) {
+      setShowReactions(false);
+    }
   };
 
   return (
     <div
       className="relative inline-block"
-      onMouseEnter={() => !disabledHover && setShowReactions(true)}
-      onMouseLeave={() => !disabledHover && setShowReactions(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <motion.button
         onClick={handleMainClick}
         whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        className={`flex items-center space-x-1 sm:space-x-2 transition-all duration-300 text-sm ${
-          isLiked
-            ? "text-red-500"
-            : "text-gray-800 dark:text-gray-400 hover:text-red-500"
-        }`}
+        whileTap={{ scale: 0.95 }}
+        className={`flex items-center space-x-1 sm:space-x-2 transition-all duration-300 text-sm ${getTextColor(reaction)}`}
       >
-        <motion.div animate={isLiked ? { scale: [1, 1.3, 1] } : {}}>
+        <motion.div 
+          animate={isLiked ? { scale: [1, 1.2, 1] } : {}}
+          transition={{ duration: 0.3 }}
+          className="flex items-center"
+        >
           {getIcon(reaction)}
         </motion.div>
         <span className="font-medium hidden sm:inline">
@@ -125,21 +186,47 @@ export function ReactionButton({
       <AnimatePresence>
         {showReactions && (
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.2 }}
-            className="absolute bottom-full left-0 mb-2 flex bg-white dark:bg-gray-800 shadow-lg rounded-full px-3 py-2 space-x-3 z-50"
+            initial={{ opacity: 0, y: 10, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.8 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 flex bg-white dark:bg-gray-800 shadow-xl rounded-full px-4 py-3 space-x-2 z-50 border border-gray-200 dark:border-gray-700"
+            onMouseEnter={() => setShowReactions(true)}
+            onMouseLeave={() => setShowReactions(false)}
           >
-            {reactions.map((r) => (
-              <button
+            {reactions.map((r, index) => (
+              <motion.button
                 key={r.label}
                 onClick={() => handleReactionClick(r.type)}
-                className="hover:scale-125 transition-transform duration-200"
+                initial={{ opacity: 0, scale: 0 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ 
+                  delay: index * 0.05,
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 20
+                }}
+                whileHover={{ 
+                  scale: 1.3,
+                  y: -5,
+                  transition: { duration: 0.2 }
+                }}
+                whileTap={{ scale: 0.9 }}
+                className="relative rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
                 title={r.label}
               >
-                {r.icon}
-              </button>
+                <div className="w-8 h-8 flex items-center justify-center">
+                  <img 
+                    src={r.type === "like" ? likeIcon : 
+                          r.type === "love" ? loveIcon :
+                          r.type === "haha" ? hahaIcon :
+                          r.type === "wow" ? wowIcon :
+                          r.type === "sad" ? sadIcon : angryIcon} 
+                    alt={r.label} 
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </motion.button>
             ))}
           </motion.div>
         )}

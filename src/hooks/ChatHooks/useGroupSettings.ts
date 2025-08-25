@@ -7,6 +7,7 @@ import {
   changeMemberRoleInGroup,
   leaveGroupChannel,
   deleteGroupChannel,
+  muteGroupChat,
 } from "../../api/chat-channel";
 
 export const useGroupSettings = () => {
@@ -31,11 +32,11 @@ export const useGroupSettings = () => {
   );
 
   const updateGroupAvatar = useCallback(
-    async (channelId: string, avatar: string) => {
+    async (channelId: string, avatar: File) => {
       setLoading(true);
       setError(null);
       try {
-        const response = await updateGroupChannelAvatar(channelId, { avatar });
+        const response = await updateGroupChannelAvatar(channelId, avatar);
         return response;
       } catch (err) {
         setError("Failed to update group avatar");
@@ -130,11 +131,18 @@ export const useGroupSettings = () => {
     }
   }, []);
 
-  const muteGroup = useCallback(async (channelId: string) => {
-    // TODO: Implement mute group API
-    console.log("Mute group:", channelId);
-    // For now, just a placeholder
-    return Promise.resolve();
+  const muteGroup = useCallback(async (channelId: string, state: boolean) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await muteGroupChat(channelId, state);
+      return response;
+    } catch (err) {
+      setError("Failed to mute group");
+      throw err;
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   return {

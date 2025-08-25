@@ -14,7 +14,11 @@ interface ChatPrivateProps {
   handleClose: () => void;
   messages: Message[];
   conversationLoading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  handleScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   message: string;
   setMessage: (message: string) => void;
   handleSendMessage: () => void;
@@ -33,7 +37,11 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   handleClose,
   messages,
   conversationLoading,
+  loadingMore = false,
+  hasMore = true,
   messagesEndRef,
+  messagesContainerRef,
+  handleScroll,
   message,
   setMessage,
   handleSendMessage,
@@ -88,9 +96,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                 {selectedChat.name || otherUser?.fullName || "Unknown User"}
               </h3>
               <p className="text-xs text-white/80">
-                {selectedChat.isOnline
-                  ? "Online"
-                  : "Last active 2 hours ago"}
+                {selectedChat.isOnline ? "Online" : selectedChat.lastActive}
               </p>
             </div>
           </div>
@@ -121,15 +127,6 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-              title="Settings"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </motion.button>
-
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
               onClick={handleClose}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Close"
@@ -141,7 +138,11 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
       </div>
 
       {/* Messages Container */}
-      <div className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+      <div
+        ref={messagesContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900"
+      >
         {conversationLoading ? (
           <div className="flex justify-center items-center h-full">
             <div className="flex flex-col items-center gap-2">
@@ -151,129 +152,146 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               </p>
             </div>
           </div>
-        ) : messages.length > 0 ? (
-          <div className="space-y-2">
-            {messages.map((msg, index) => {
-              const isConsecutive =
-                index > 0 &&
-                messages[index - 1].sender === msg.sender &&
-                new Date(messages[index - 1].time).getTime() -
-                  new Date(msg.time).getTime() <
-                  300000; // 5 minutes
+        ) : (
+          <>
+            {/* Load More Indicator */}
+            {loadingMore && (
+              <div className="flex justify-center py-4">
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                  <p className="text-xs text-gray-500">
+                    Loading more messages...
+                  </p>
+                </div>
+              </div>
+            )}
 
-              return (
-                <motion.div
-                  key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className={`flex ${
-                    msg.sender === "me" ? "justify-end" : "justify-start"
-                  }`}
-                >
-                  <div
-                    className={`flex ${
-                      msg.sender === "me" ? "flex-row-reverse" : "flex-row"
-                    } items-start gap-2 max-w-[75%]`}
-                  >
-                    {/* Avatar for other user */}
-                    {msg.sender !== "me" && !isConsecutive && (
-                      <div className="mt-0.5">
-                        <Avatar
-                          src={selectedChat.avatar || otherUser?.avatar_url}
-                          name={selectedChat.name || otherUser?.fullName}
-                          size="sm"
-                        />
-                      </div>
-                    )}
+            {messages.length > 0 ? (
+              <div className="space-y-2">
+                {messages.map((msg, index) => {
+                  const isConsecutive =
+                    index > 0 &&
+                    messages[index - 1].sender === msg.sender &&
+                    new Date(messages[index - 1].time).getTime() -
+                      new Date(msg.time).getTime() <
+                      300000; // 5 minutes
 
-                    {msg.sender !== "me" && isConsecutive && (
-                      <div className="w-6" />
-                    )}
-
-                    <div className="flex flex-col">
-                      {/* Message bubble */}
+                  return (
+                    <motion.div
+                      key={msg.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`flex ${
+                        msg.sender === "me" ? "justify-end" : "justify-start"
+                      }`}
+                    >
                       <div
-                        className={`px-4 py-2 rounded-2xl text-sm break-words ${
-                          msg.sender === "me"
-                            ? "bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-br-md"
-                            : "bg-white dark:bg-gray-700 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-600 rounded-bl-md"
-                        }`}
+                        className={`flex ${
+                          msg.sender === "me" ? "flex-row-reverse" : "flex-row"
+                        } items-start gap-2 max-w-[75%]`}
                       >
-                        {/* Text content */}
-                        {msg.text && (
-                          <p className="whitespace-pre-wrap">{msg.text}</p>
-                        )}
-
-                        {/* Media content */}
-                        {msg.media && msg.media.length > 0 && (
-                          <div className="mt-2 space-y-2">
-                            {msg.media.map((file, mediaIndex) => (
-                              <div
-                                key={mediaIndex}
-                                className="rounded-lg overflow-hidden"
-                              >
-                                {file.type.startsWith("image") ? (
-                                  <img
-                                    src={file.url}
-                                    alt={`Hình ảnh ${mediaIndex + 1}`}
-                                    className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-                                    onClick={() =>
-                                      window.open(file.url, "_blank")
-                                    }
-                                  />
-                                ) : (
-                                  <video
-                                    src={file.url}
-                                    controls
-                                    className="max-w-full h-auto rounded-lg"
-                                    preload="metadata"
-                                  >
-                                    Browser does not support the video tag.
-                                  </video>
-                                )}
-                              </div>
-                            ))}
+                        {/* Avatar for other user */}
+                        {msg.sender !== "me" && !isConsecutive && (
+                          <div className="mt-0.5">
+                            <Avatar
+                              src={selectedChat.avatar || otherUser?.avatar_url}
+                              name={selectedChat.name || otherUser?.fullName}
+                              size="sm"
+                            />
                           </div>
                         )}
-                      </div>
 
-                      {/* Timestamp */}
-                      <p
-                        className={`text-xs mt-1 px-1 ${
-                          msg.sender === "me"
-                            ? "text-right text-gray-500"
-                            : "text-left text-gray-500"
-                        }`}
-                      >
-                        {msg.time}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex flex-col justify-center items-center h-full text-center">
-            <div className="mb-4">
-              <Avatar
-                src={selectedChat.avatar || otherUser?.avatar_url}
-                name={selectedChat.name || otherUser?.fullName}
-                size="xl"
-              />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              {selectedChat.name || otherUser?.fullName || "Unknown User"}
-            </h3>
-            <p className="text-gray-500 dark:text-gray-400 mb-4">
-              You and {selectedChat.name || otherUser?.fullName || "this person"}{" "}
-              are connected on Social Media
-            </p>
-            <p className="text-sm text-gray-400 dark:text-gray-500">
-              Start with a message to start the conversation.
-            </p>
-          </div>
+                        {msg.sender !== "me" && isConsecutive && (
+                          <div className="w-6" />
+                        )}
+
+                        <div className="flex flex-col">
+                          {/* Message bubble */}
+                          <div
+                            className={`px-4 py-2 rounded-2xl text-sm break-words ${
+                              msg.sender === "me"
+                                ? "bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-br-md"
+                                : "bg-white dark:bg-gray-700 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-600 rounded-bl-md"
+                            }`}
+                          >
+                            {/* Text content */}
+                            {msg.text && (
+                              <p className="whitespace-pre-wrap">{msg.text}</p>
+                            )}
+
+                            {/* Media content */}
+                            {msg.media && msg.media.length > 0 && (
+                              <div className="mt-2 space-y-2">
+                                {msg.media.map((file, mediaIndex) => (
+                                  <div
+                                    key={mediaIndex}
+                                    className="rounded-lg overflow-hidden"
+                                  >
+                                    {file.type.startsWith("image") ? (
+                                      <img
+                                        src={file.url}
+                                        alt={`Hình ảnh ${mediaIndex + 1}`}
+                                        className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                        onClick={() =>
+                                          window.open(file.url, "_blank")
+                                        }
+                                      />
+                                    ) : (
+                                      <video
+                                        src={file.url}
+                                        controls
+                                        className="max-w-full h-auto rounded-lg"
+                                        preload="metadata"
+                                      >
+                                        Browser does not support the video tag.
+                                      </video>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Timestamp */}
+                          <p
+                            className={`text-xs mt-1 px-1 ${
+                              msg.sender === "me"
+                                ? "text-right text-gray-500"
+                                : "text-left text-gray-500"
+                            }`}
+                          >
+                            {msg.time}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col justify-center items-center h-full text-center">
+                <div className="mb-4">
+                  <Avatar
+                    src={selectedChat.avatar || otherUser?.avatar_url}
+                    name={selectedChat.name || otherUser?.fullName}
+                    size="xl"
+                  />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                  {selectedChat.name || otherUser?.fullName || "Unknown User"}
+                </h3>
+                <p className="text-gray-500 dark:text-gray-400 mb-4">
+                  You and{" "}
+                  {selectedChat.name || otherUser?.fullName || "this person"}{" "}
+                  are connected on Social Media
+                </p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">
+                  Start with a message to start the conversation.
+                </p>
+              </div>
+            )}
+          </>
         )}
         <div ref={messagesEndRef} />
       </div>

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useParams, useNavigate } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import GroupPage from "./page/GroupPage";
@@ -21,6 +21,8 @@ import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
+import GroupAdminView from "./components/Group/Admin/GroupAdminView";
+import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 import CallNotification from "./components/CallNotification";
 import ProfilePage from "./page/ProfilePage";
 
@@ -61,8 +63,17 @@ function AppContent() {
           />
           <Route
             path="/group/:groupId"
-            element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
-          />
+            element={<ProtectedRoute><GroupPage /></ProtectedRoute>}
+          >
+            <Route 
+              path="admin" 
+              element={
+                <AdminProtectedRoute>
+                  <GroupAdminView />
+                </AdminProtectedRoute>
+              } 
+            />
+          </Route>
           <Route
             path="/group"
             element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}

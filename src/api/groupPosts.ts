@@ -12,12 +12,48 @@ export interface UpdateGroupPostData {
 
 export interface GroupPostReactionData {
   postgr_id: string;
-  reaction_type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
+  type: "like" | "love" | "haha" | "wow" | "sad" | "angry";
 }
 
 export interface ShareGroupPostData {
   postgr_id: string;
   content?: string;
+}
+
+export interface GroupPost {
+  _id: string;
+  group_id: string;
+  user_id: {
+    _id: string;
+    username: string;
+    fullName: string;
+    avatar_url: string;
+  };
+  content: string;
+  status: "pending" | "approved" | "rejected";
+  approved_by: string | null;
+  approved_at: string | null;
+  is_deleted: boolean;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  __v: number;
+  media: Array<{
+    url: string;
+    type: string;
+  }>;
+}
+
+export interface ReportGroupPostData {
+  reason:
+    | "spam"
+    | "harassment"
+    | "inappropriate_content"
+    | "violence"
+    | "hate_speech"
+    | "misinformation"
+    | "other";
+  description?: string;
 }
 
 // Group Post CRUD operations
@@ -49,7 +85,7 @@ export async function updateGroupPost(
 }
 
 export async function deleteGroupPost(postId: string) {
-  return api.delete(`/group-post/${postId}`);
+  return api.patch(`/group-post/${postId}/soft-delete`);
 }
 
 export async function restoreGroupPost(postId: string) {
@@ -82,10 +118,65 @@ export async function getUserReactionsForGroupPosts(postgrIds: string[]) {
 }
 
 // Admin operations
-export async function getPendingPostsInGroup(groupId: string) {
-  return api.get(`/group-post/${groupId}/pending`);
+export async function getPendingPostsInGroup(
+  groupId: string
+): Promise<GroupPost[]> {
+  const response = await api.get(`/group-post/${groupId}/pending`);
+  return response.data;
 }
 
-export async function approveGroupPost(postId: string) {
-  return api.post(`/group-post/${postId}/approve`);
+export async function approvePost(groupId: string, postId: string) {
+  return api.post(`/group-post/${postId}/approve`, { action: "approve" });
+}
+
+export async function rejectPost(
+  groupId: string,
+  postId: string,
+  violation: boolean = false
+) {
+  return api.post(`/group-post/${postId}/approve`, {
+    action: "reject",
+    violation: violation.toString(),
+  });
+}
+
+export async function banUser(
+  groupId: string,
+  userId: string,
+  type: "permanent" | "3days"
+) {
+  // This endpoint might need to be implemented in backend
+  return api.post(`/groups/${groupId}/ban-user`, { userId, type });
+}
+
+export async function reportGroupPost(
+  postId: string,
+  data: ReportGroupPostData
+) {
+  return api.post(`/group-post/report/${postId}`, data);
+}
+
+export async function getReportedPostsInGroup(
+  groupId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return api.get(
+    `/group-post/${groupId}/reported-posts?page=${page}&limit=${limit}`
+  );
+}
+
+export async function getReportsForPost(
+  postId: string,
+  page: number = 1,
+  limit: number = 10
+) {
+  return api.get(`/group-post/${postId}/reports?page=${page}&limit=${limit}`);
+}
+
+export async function handleGroupPostReport(
+  postId: string,
+  action: "dismiss_reports" | "delete_post"
+) {
+  return api.patch(`/group-post/${postId}/reported-handler`, { action });
 }

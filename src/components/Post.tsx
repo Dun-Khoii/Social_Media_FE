@@ -18,6 +18,7 @@ import {
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
+import { useApp } from "../contexts/AppContext";
 
 interface PostProps {
   post: PostType;
@@ -31,6 +32,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
   const [ countComments, setCountComments] = useState<number>(0);
+  const { zoomImage } = useApp();
 
   useEffect(() => {
     const getReaction = async () => {
@@ -55,10 +57,9 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   const handleReactionChange = async (newReaction: string | null) => {
     setReaction(newReaction || "");
-    // TODO: Gọi API cập nhật reaction ở đây
     await reactToPost({
       post_id: post._id,
-      reaction_type: newReaction as
+      type: newReaction as
         | "like"
         | "love"
         | "haha"
@@ -177,6 +178,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                     src={media.url}
                     alt=""
                     className="w-full h-full object-cover cursor-pointer"
+                    onClick={() => zoomImage(media.url)}
                   />
                 ) : media.type === "video" ? (
                   <video

@@ -10,7 +10,11 @@ interface ConversationViewProps {
   handleClose: () => void;
   messages: Message[];
   conversationLoading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement>;
+  messagesContainerRef?: React.RefObject<HTMLDivElement>;
+  handleScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   message: string;
   setMessage: (message: string) => void;
   handleSendMessage: () => void;

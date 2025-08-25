@@ -55,9 +55,6 @@ const TabFriends = ({
                 </Link>
               </div>
               <div className="flex space-x-2">
-                <button className="p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105">
-                  <Send className="w-4 h-4" />
-                </button>
                 <button className="p-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-500 transition-colors">
                   <UserMinus
                     className="w-4 h-4"

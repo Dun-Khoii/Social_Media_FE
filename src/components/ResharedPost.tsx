@@ -18,7 +18,7 @@ interface ResharedPostProps {
     id: number;
     sharer: {
       name: string;
-      avatar?: string;
+      avatar_url?: string;
       time: string;
     };
     shareCaption?: string;
@@ -26,7 +26,7 @@ interface ResharedPostProps {
       id: number;
       user: {
         name: string;
-        avatar?: string;
+        avatar_url?: string;
         time: string;
         isVerified?: boolean;
       };
@@ -100,6 +100,7 @@ const ResharedPost: React.FC<ResharedPostProps> = ({
         <div className="flex items-center space-x-3">
           <motion.div whileHover={{ scale: 1.1 }} className="relative">
             <Avatar name={post.sharer.name} size="md" />
+            <Avatar src={post.sharer.avatar_url} name={post.sharer.name} size="md" />
           </motion.div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center space-x-2">
@@ -175,7 +176,7 @@ const ResharedPost: React.FC<ResharedPostProps> = ({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-3">
             <motion.div whileHover={{ scale: 1.1 }} className="relative">
-              <Avatar name={post.originalPost.user.name} size="sm" />
+              <Avatar src={post.originalPost.user.avatar_url} name={post.originalPost.user.name} size="sm" />
             </motion.div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center space-x-2">

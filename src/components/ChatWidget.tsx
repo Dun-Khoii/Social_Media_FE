@@ -110,6 +110,7 @@ const ChatWidget: React.FC = () => {
             onClose={chatProps.handleCloseSettingsGroup}
             selectedChat={chatProps.selectedChat}
             onGroupUpdated={chatProps.fetchChatList}
+            setSelectedChat={chatProps.setSelectedChat}
           />
         )}
       </AnimatePresence>

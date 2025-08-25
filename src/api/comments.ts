@@ -85,7 +85,7 @@ export async function getCommentsOfGroupPost(postgrId: string) {
 
 export async function createGroupPostComment(data: CreateGroupPostCommentData) {
   const formData = new FormData();
-  formData.append("postgr_id", data.postgr_id); // Backend có thể cần field này
+  formData.append("postgr_id", data.postgr_id);
   formData.append("content", data.content);
   if (data.parent_comment_id)
     formData.append("parent_comment_id", data.parent_comment_id);

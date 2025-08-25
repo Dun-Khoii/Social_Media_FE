@@ -28,22 +28,25 @@ import { useAuth } from "../../contexts/AuthContext";
 import { ReactionButton } from "../Reactions";
 
 interface Comment {
-  _id: number;
+  _id: string;
   user_id: {
     _id: string;
     fullName: string;
     avatar_url: string;
   };
-  parent_comment_id?: number;
+  parent_comment_id?: string | null;
   content: string;
   createdAt: string;
   replies?: Comment[];
+
+  //từ BE 3 cấp
+  level?: 0 | 1 | 2;
+  thread_parent_id?: string | null;
+  reply_to_comment_id?: string | null;
+
   reactionCounts?: Record<string, number>;
   userReaction?: string | null;
-  media?: {
-    url: string;
-    media_type: "image" | "video";
-  };
+  media?: { url: string; media_type: "image" | "video" };
 }
 
 interface GroupPost {
@@ -83,15 +86,17 @@ const GroupCommentPopup = ({
   post,
 }: GroupCommentPopupProps) => {
   const [newCommentText, setNewCommentText] = useState("");
-  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [editingComment, setEditingComment] = useState<number | null>(null);
+  const [editingComment, setEditingComment] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const [expandedComments, setExpandedComments] = useState<Set<number>>(
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(
     new Set()
   );
+  const [expandedRoots, setExpandedRoots] = useState<Set<string>>(new Set());
+  const [expandedLevel1, setExpandedLevel1] = useState<Set<string>>(new Set());
   const { user } = useAuth();
 
   const formatDate = (dateString: string): string => {
@@ -113,7 +118,7 @@ const GroupCommentPopup = ({
   };
 
   const handleReactionChange = async (
-    commentId: number,
+    commentId: string,
     newReaction: string | null
   ) => {
     try {
@@ -171,9 +176,9 @@ const GroupCommentPopup = ({
     setImagePreview(null);
   };
 
-  const handleEditComment = async (commentId: number, newContent: string) => {
+  const handleEditComment = async (commentId: string, newContent: string) => {
     try {
-      await updateComment(commentId.toString(), { content: newContent });
+      await updateComment(commentId, { content: newContent });
 
       const updateCommentContent = (commentsList: Comment[]): Comment[] => {
         return commentsList.map((comment) => {
@@ -198,9 +203,9 @@ const GroupCommentPopup = ({
     }
   };
 
-  const handleDeleteComment = async (commentId: number) => {
+  const handleDeleteComment = async (commentId: string) => {
     try {
-      await deleteComment(commentId.toString());
+      await deleteComment(commentId);
 
       const removeCommentFromList = (commentsList: Comment[]): Comment[] => {
         return commentsList
@@ -229,15 +234,41 @@ const GroupCommentPopup = ({
     setEditText("");
   };
 
-  const depthColors = ["gray-300", "blue-400", "purple-500", "pink-500"];
-
-  const scrollToComment = (commentId: number) => {
-    const el = document.getElementById(`comment-${commentId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ring-2", "ring-purple-400");
-      setTimeout(() => el.classList.remove("ring-2", "ring-purple-400"), 2000);
+  const findRootIdOf = (id: string, list: Comment[]): string | null => {
+    for (const r of list) {
+      if (r._id === id) return r._id;
+      if (
+        r.replies?.some(
+          (l1) => l1._id === id || l1.replies?.some((l2) => l2._id === id)
+        )
+      ) {
+        return r._id;
+      }
     }
+    return null;
+  };
+
+  const expandRootAndScroll = (targetId: string) => {
+    const rootId = findRootIdOf(targetId, comments);
+    if (rootId) {
+      setExpandedRoots((prev) => {
+        const s = new Set(prev);
+        s.add(rootId);
+        return s;
+      });
+      // đợi render xong rồi mới scroll
+      setTimeout(() => scrollToComment(targetId), 0);
+    }
+  };
+
+  const depthBg = ["bg-gray-300", "bg-blue-400", "bg-purple-500"];
+
+  const scrollToComment = (commentId: string) => {
+    const el = document.getElementById(`comment-${commentId}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("ring-2", "ring-purple-400");
+    setTimeout(() => el.classList.remove("ring-2", "ring-purple-400"), 2000);
   };
 
   useEffect(() => {
@@ -299,7 +330,8 @@ const GroupCommentPopup = ({
       setImagePreview(null);
       setEditingComment(null);
       setEditText("");
-      setExpandedComments(new Set());
+      setExpandedRoots(new Set());
+      setExpandedLevel1(new Set());
       fetchComments();
     }
   }, [isOpen, post?.id]);
@@ -307,19 +339,48 @@ const GroupCommentPopup = ({
   if (!post) return null;
 
   const findCommentById = (
-    commentId: number,
-    commentsList: Comment[]
+    commentId: string,
+    list: Comment[]
   ): Comment | null => {
-    for (const comment of commentsList) {
-      if (comment._id === commentId) {
-        return comment;
-      }
-      if (comment.replies && comment.replies.length > 0) {
-        const found = findCommentById(commentId, comment.replies);
-        if (found) return found;
+    for (const c of list) {
+      if (c._id === commentId) return c;
+      if (c.replies?.length) {
+        const f = findCommentById(commentId, c.replies);
+        if (f) return f;
       }
     }
     return null;
+  };
+
+  // tìm parent trực tiếp
+  const findParentOf = (
+    id: string,
+    list: Comment[],
+    parent: Comment | null = null
+  ): Comment | null => {
+    for (const c of list) {
+      if (c._id === id) return parent;
+      const p = c.replies?.length ? findParentOf(id, c.replies!, c) : null;
+      if (p) return p;
+    }
+    return null;
+  };
+
+  // chèn dưới 1 node level 1
+  const insertUnderLevel1 = (
+    list: Comment[],
+    level1Id: string,
+    child: Comment
+  ): Comment[] => {
+    return list.map((root) => {
+      if (!root.replies?.length) return root;
+      const replies = root.replies.map((l1) =>
+        l1._id === level1Id
+          ? { ...l1, replies: [...(l1.replies || []), child] }
+          : l1
+      );
+      return { ...root, replies };
+    });
   };
 
   const handleCreateComment = async () => {
@@ -329,91 +390,109 @@ const GroupCommentPopup = ({
       const data: CreateGroupPostCommentData = {
         postgr_id: post.id,
         content: newCommentText.trim(),
-        parent_comment_id: replyTo?.toString(),
+        parent_comment_id: replyTo || undefined,
       };
-
-      if (selectedImage) {
-        data.media = [selectedImage];
-      }
+      if (selectedImage) data.media = [selectedImage];
 
       const res = await createGroupPostComment(data);
-      if (res?.data?.comment) {
-        const newCommentData = {
-          _id: res.data.comment._id,
-          user_id: {
-            _id: user._id,
-            fullName: user.fullName,
-            avatar_url: user.avatar_url || "",
-          },
-          content: newCommentText.trim(),
-          createdAt: res.data.comment.createdAt || new Date().toISOString(),
-          replies: [],
-          parent_comment_id: replyTo || undefined,
-          userReaction: null,
-          media: res.data.comment.media || undefined,
-        };
+      const server = res?.data?.comment;
+      if (!server) return;
 
-        if (replyTo) {
-          const updateCommentsRecursively = (
-            commentsList: Comment[]
-          ): Comment[] => {
-            return commentsList.map((comment) => {
-              if (comment._id === replyTo) {
-                return {
-                  ...comment,
-                  replies: [...(comment.replies || []), newCommentData],
-                };
-              }
-              if (comment.replies && comment.replies.length > 0) {
-                return {
-                  ...comment,
-                  replies: updateCommentsRecursively(comment.replies),
-                };
-              }
-              return comment;
-            });
-          };
+      // build node mới từ server (giữ level/thread_parent_id)
+      const newNode: Comment = {
+        _id: server._id,
+        user_id: {
+          _id: user._id,
+          fullName: user.fullName,
+          avatar_url: user.avatar_url || "",
+        },
+        content: newCommentText.trim(),
+        createdAt: server.createdAt || new Date().toISOString(),
+        media: server.media || undefined,
+        replies: [],
+        parent_comment_id: server.parent_comment_id || replyTo || undefined,
+        level: server.level,
+        thread_parent_id: server.thread_parent_id,
+        reply_to_comment_id: server.reply_to_comment_id,
+        userReaction: null,
+      };
 
-          setComments((prev) => updateCommentsRecursively(prev));
-        } else {
-          setComments((prev) => [newCommentData, ...prev]);
+      setComments((prev) => {
+        // không reply -> root
+        if (!replyTo) return [newNode, ...prev];
+
+        const level =
+          server.level ??
+          (() => {
+            const parent = findCommentById(replyTo!, prev);
+            if (!parent) return 1 as 0 | 1 | 2;
+            return (((parent as any).level ?? 0) + 1) as 0 | 1 | 2;
+          })();
+
+        if (level === 1) {
+          // chèn trực tiếp dưới parent (root)
+          const insert = (list: Comment[]): Comment[] =>
+            list.map((c) =>
+              c._id === replyTo
+                ? { ...c, replies: [...(c.replies || []), newNode] }
+                : { ...c, replies: c.replies ? insert(c.replies) : c.replies }
+            );
+          return insert(prev);
         }
 
-        setNewCommentText("");
-        setReplyTo(null);
-        setSelectedImage(null);
-        setImagePreview(null);
-      }
-    } catch (error) {
-      console.error("Error creating group post comment:", error);
+        // level === 2
+        const level1Id =
+          server.thread_parent_id ||
+          (() => {
+            // fallback: tìm parent của replyTo; nếu parent là root => dùng replyTo,
+            // nếu parent là level1 => dùng parent._id
+            const directParent = findCommentById(replyTo!, prev);
+            const parentOfDirect = directParent
+              ? findParentOf(directParent._id, prev)
+              : null;
+            if (parentOfDirect && !findParentOf(parentOfDirect._id, prev)) {
+              // parentOfDirect là root
+              return replyTo!;
+            }
+            return parentOfDirect?._id || replyTo!;
+          })();
+
+        return insertUnderLevel1(prev, level1Id, newNode);
+      });
+
+      setNewCommentText("");
+      setReplyTo(null);
+      setSelectedImage(null);
+      setImagePreview(null);
+    } catch (err) {
+      console.error("Error creating group post comment:", err);
     }
   };
 
   const CommentItem = ({
     comment,
-    isReply = false,
     depth = 0,
   }: {
     comment: Comment;
-    isReply?: boolean;
-    depth?: number;
+    depth?: 0 | 1 | 2;
   }) => {
-    const depthColor = depthColors[depth] || "gray-400";
     const isEditing = editingComment === comment._id;
+    const clamped = Math.min(depth, 2) as 0 | 1 | 2;
+    const barClass = depthBg[clamped] ?? "bg-gray-300";
 
     return (
       <div
         id={`comment-${comment._id}`}
-        className="relative flex space-x-2 items-start group transition-all duration-300 p-1 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700"
+        className="relative flex space-x-2 items-start group transition-all duration-300 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700"
       >
-        <div className={`w-1 rounded-full bg-${depthColor} mt-2`} />
+        <div className={`w-1 rounded-full ${barClass} mt-2`} />
         <div className="flex-1">
           {comment.parent_comment_id && (
             <div className="text-xs text-gray-500 italic mb-1">
               Replying to{" "}
               <span
                 className="underline cursor-pointer hover:text-blue-500"
-                onClick={() => scrollToComment(comment.parent_comment_id!)}
+                onClick={() => expandRootAndScroll(comment.parent_comment_id!)}
               >
                 {findCommentById(comment.parent_comment_id!, comments)?.user_id
                   .fullName || "user"}
@@ -498,17 +577,19 @@ const GroupCommentPopup = ({
                 />
                 <button
                   onClick={() => setReplyTo(comment._id)}
-                  className="hover:text-purple-500 transition-colors underline"
+                  className="flex items-center space-x-1 hover:text-purple-500 transition-colors underline"
                 >
-                  Reply
+                <Reply className="w-3 h-3" />
+                <span>Reply</span>
                 </button>
                 {user && comment.user_id._id === user._id && !isEditing && (
                   <>
                     <button
                       onClick={() => startEditComment(comment)}
-                      className="hover:text-blue-500 transition-colors underline"
+                      className="flex items-center space-x-1 hover:text-blue-500 transition-colors underline"
                     >
-                      Edit
+                      <Edit3 className="w-3 h-3" />
+                      <span>Edit</span>
                     </button>
                     <button
                       onClick={() => {
@@ -520,9 +601,10 @@ const GroupCommentPopup = ({
                           handleDeleteComment(comment._id);
                         }
                       }}
-                      className="hover:text-red-500 transition-colors underline"
+                      className="flex items-center space-x-1 hover:text-red-500 transition-colors underline"
                     >
-                      Delete
+                      <Trash2 className="w-3 h-3" />
+                      <span>Delete</span>
                     </button>
                   </>
                 )}
@@ -534,75 +616,91 @@ const GroupCommentPopup = ({
     );
   };
 
-  const flattenReplies = (replies: Comment[]): Comment[] => {
-    const result: Comment[] = [];
-    const collectReplies = (commentList: Comment[]) => {
-      for (const comment of commentList) {
-        result.push({ ...comment, depth: 1 });
-        if (comment.replies && comment.replies.length > 0) {
-          collectReplies(comment.replies);
-        }
-      }
-    };
-    collectReplies(replies);
-    return result;
-  };
+  const toggleRoot = (id: string) =>
+    setExpandedRoots((prev) => {
+      const s = new Set(prev);
+      s.has(id) ? s.delete(id) : s.add(id);
+      return s;
+    });
 
-  const CommentList = ({ comments }: { comments: Comment[] }) => {
-    const toggleReplies = (commentId: number) => {
-      setExpandedComments((prev) => {
-        const newSet = new Set(prev);
-        if (newSet.has(commentId)) {
-          newSet.delete(commentId);
-        } else {
-          newSet.add(commentId);
-        }
-        return newSet;
-      });
-    };
+  const toggleL1 = (id: string) =>
+    setExpandedLevel1((prev) => {
+      const s = new Set(prev);
+      s.has(id) ? s.delete(id) : s.add(id);
+      return s;
+    });
 
-    return (
-      <div className="space-y-4">
-        {comments.map((comment) => (
-          <div key={comment._id}>
-            <CommentItem comment={comment} depth={0} />
-            {comment.replies && comment.replies.length > 0 && (
-              <div className="ml-6">
-                {!expandedComments.has(comment._id) ? (
+  const CommentList = ({ comments }: { comments: Comment[] }) => (
+    <div className="space-y-4">
+      {comments.map((root) => (
+        <div key={root._id}>
+          <CommentItem comment={root} depth={0} />
+
+          {root.replies?.length ? (
+            <div className="ml-8">
+              {!expandedRoots.has(root._id) ? (
+                <button
+                  onClick={() => toggleRoot(root._id)}
+                  className="text-blue-500 ml-8 hover:text-blue-700 text-sm underline"
+                >
+                  See {root.replies.length} repl
+                  {root.replies.length === 1 ? "y" : "ies"}
+                </button>
+              ) : (
+                <>
                   <button
-                    onClick={() => toggleReplies(comment._id)}
-                    className="text-blue-500 hover:text-blue-700 text-sm underline mt-2"
+                    onClick={() => toggleRoot(root._id)}
+                    className="text-blue-500 ml-8 hover:text-blue-700 text-sm underline"
                   >
-                    See {comment.replies.length} more repl
-                    {comment.replies.length === 1 ? "y" : "ies"}
+                    Hide replies
                   </button>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => toggleReplies(comment._id)}
-                      className="text-blue-500 hover:text-blue-700 text-sm underline mt-2"
-                    >
-                      Hide replies
-                    </button>
-                    <div className="space-y-4 mt-2">
-                      {flattenReplies(comment.replies).map((reply) => (
-                        <CommentItem
-                          key={reply._id}
-                          comment={reply}
-                          isReply={true}
-                          depth={1}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    );
-  };
+
+                  <div className="space-y-4 mt-2">
+                    {root.replies.map((l1) => (
+                      <div key={l1._id}>
+                        <CommentItem comment={l1} depth={1} />
+                        {l1.replies?.length ? (
+                          <div className="ml-8">
+                            {!expandedLevel1.has(l1._id) ? (
+                              <button
+                                onClick={() => toggleL1(l1._id)}
+                                className="text-blue-500 ml-8 hover:text-blue-700 text-sm underline"
+                              >
+                                See {l1.replies.length} repl
+                                {l1.replies.length === 1 ? "y" : "ies"}
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  onClick={() => toggleL1(l1._id)}
+                                  className="text-blue-500 ml-8 hover:text-blue-700 text-sm underline"
+                                >
+                                  Hide replies
+                                </button>
+                                <div className="space-y-4 mt-2">
+                                  {l1.replies.map((l2) => (
+                                    <CommentItem
+                                      key={l2._id}
+                                      comment={l2}
+                                      depth={2}
+                                    />
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <AnimatePresence>
@@ -693,7 +791,7 @@ const GroupCommentPopup = ({
                           replyTo ? "Write a reply..." : "Write a comment..."
                         }
                         className="flex-1 p-3 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
-                        onKeyPress={(e) => {
+                        onKeyDown={(e) => {
                           if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
                             handleCreateComment();

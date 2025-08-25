@@ -10,11 +10,12 @@ import { useCallManager } from "../useCallManager";
 
 export const useChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
 
   // Initialize specialized hooks
   const chatList = useChatList();
-  const conversation = useConversation(selectedChat?.channelId || null);
+  const conversation = useConversation(
+    chatList.selectedChat?.channelId || null
+  );
   const createGroup = useCreateGroup();
   const { newMessages, isConnected, clearNewMessages } = useMessaging();
   const callManager = useCallManager();
@@ -29,7 +30,7 @@ export const useChatWidget = () => {
   // Close widget
   const handleClose = useCallback(() => {
     setIsOpen(false);
-    setSelectedChat(null);
+    chatList.setSelectedChat(null);
     chatList.setSearchInputValue("");
     createGroup.hideCreateGroupModal();
   }, [chatList, createGroup]);
@@ -46,15 +47,13 @@ export const useChatWidget = () => {
           await markChannelAsRead(chat.channelId);
         }
 
-        // Set selected chat (this will trigger useConversation to load messages)
-        setSelectedChat(chat);
+        chatList.setSelectedChat(chat);
 
         // Clear search
         chatList.setSearchInputValue("");
       } catch (error) {
         console.error("Error marking channel as read:", error);
-        // Still proceed with chat selection even if mark-as-read fails
-        setSelectedChat(chat);
+        chatList.setSelectedChat(chat);
         chatList.setSearchInputValue("");
       }
     },
@@ -63,15 +62,15 @@ export const useChatWidget = () => {
 
   // Handle back to list
   const handleBackToList = useCallback(() => {
-    setSelectedChat(null);
-  }, []);
+    chatList.setSelectedChat(null);
+  }, [chatList]);
 
   // Handle create new channel
   const handleCreateNewChannel = useCallback(
     async (friend: any) => {
       const newChat = await chatList.handleCreateNewChannel(friend);
       if (newChat) {
-        setSelectedChat(newChat);
+        chatList.setSelectedChat(newChat);
       }
     },
     [chatList]
@@ -80,15 +79,14 @@ export const useChatWidget = () => {
   // Handle send message with chat list update
   const handleSendMessage = useCallback(async () => {
     const result = await conversation.handleSendMessage();
-    if (result && selectedChat) {
-      // Update chat list with sent message (this will also reset unread count)
+    if (result && chatList.selectedChat) {
       chatList.updateSentMessage(
-        selectedChat.channelId,
+        chatList.selectedChat.channelId,
         result.lastMessage,
         result.time
       );
     }
-  }, [conversation, chatList, selectedChat]);
+  }, [conversation, chatList]);
 
   // Handle group creation
   const handleCreateGroupComplete = useCallback(async () => {
@@ -111,30 +109,25 @@ export const useChatWidget = () => {
   useEffect(() => {
     if (newMessages.length > 0) {
       newMessages.forEach((message) => {
-        // Check if the message is for the currently selected chat
-        const isCurrentChat = selectedChat?.channelId === message.channelId;
-
-        // Update chat list with new message
+        const isCurrentChat =
+          chatList.selectedChat?.channelId === message.channelId;
         chatList.updateNewMessage(message.channelId, message, isCurrentChat);
 
-        // Update conversation if it's the current one
         if (isCurrentChat) {
           conversation.handleNewMessage(message);
         }
       });
       clearNewMessages();
     }
-  }, [newMessages, clearNewMessages, chatList, conversation, selectedChat]);
+  }, [newMessages, clearNewMessages, chatList, conversation]);
 
   const handleSearchFriends = useCallback(
     async (query: string) => {
       await searchFriends(query)
         .then((response) => {
-          // Handle successful search results
           chatList.setFriendSearchResults(response.data);
         })
         .catch((error) => {
-          // Handle errors
           console.error("Error searching friends:", error);
         });
     },
@@ -153,7 +146,8 @@ export const useChatWidget = () => {
     isConnected,
 
     // Chat selection state
-    selectedChat,
+    selectedChat: chatList.selectedChat,
+    setSelectedChat: chatList.setSelectedChat,
     handleChatSelect,
     handleBackToList,
 
@@ -168,10 +162,14 @@ export const useChatWidget = () => {
     totalUnread: chatList.totalUnread,
     fetchChatList: chatList.fetchChatList,
     handleCreateNewChannel,
+    handleMuteChat: chatList.handleMuteChat,
+    handleDeleteChat: chatList.handleDeleteChat,
 
     // Conversation props (từ useConversation)
     messages: conversation.messages,
     conversationLoading: conversation.loading,
+    loadingMore: conversation.loadingMore,
+    hasMore: conversation.hasMore,
     message: conversation.message,
     setMessage: conversation.setMessage,
     selectedFiles: conversation.selectedFiles,
@@ -179,6 +177,8 @@ export const useChatWidget = () => {
     removeSelectedFile: conversation.removeSelectedFile,
     handleSendMessage,
     messagesEndRef: conversation.messagesEndRef,
+    messagesContainerRef: conversation.messagesContainerRef,
+    handleScroll: conversation.handleScroll,
     fileInputRef: conversation.fileInputRef,
 
     // Create group props
