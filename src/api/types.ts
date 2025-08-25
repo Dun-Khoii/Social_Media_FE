@@ -166,6 +166,7 @@ export interface UserSetting {
   _id: string;
   user_id: string;
   key:
+  | "profile"
   | "profile.email"
   | "profile.phone"
   | "profile.bio"
@@ -182,6 +183,7 @@ export interface UserSetting {
 
 export interface UpdateUserSettingData {
   key:
+  | "profile"
   | "profile.email"
   | "profile.phone"
   | "profile.bio"
@@ -189,8 +191,6 @@ export interface UpdateUserSettingData {
   | "profile.birthday"
   | "profile.friend"
   | "profile.group"
-  | "notifications.email"
-  | "notifications.push"
   | "ui.theme"
   | "ui.language"
   | "privacy.profilevisibility";
@@ -200,6 +200,10 @@ export interface UpdateUserSettingData {
 
 // Cấu trúc cài đặt mặc định
 export interface DefaultUserSettings {
+  "profile": {
+    value: string;
+    privacy_level: "public";
+  };
   "profile.email": {
     value: string;
     privacy_level: "public";

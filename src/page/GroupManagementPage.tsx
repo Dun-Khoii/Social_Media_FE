@@ -170,13 +170,13 @@ const GroupManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
       <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
         <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">
           <Header />
         </div>
       </div>
-      <div className="max-w-7xl mx-auto flex gap-6 p-4 lg:p-4 lg:pt-[5.25rem] sm:pt-18">
+      <div className="max-w-8xl mx-auto flex gap-12 p-2 lg:p-24 mb-4 sm:pt-18">
         {/* Left Sidebar */}
         <SidebarOutsideGroup
           searchQuery={searchQuery}
@@ -190,7 +190,7 @@ const GroupManagementPage: React.FC = () => {
         />
 
         {/* Main Content */}
-        <div className="flex-1 ml-[28%]">
+        <div className="flex-1 ml-[24%] relative top-4 left-3">
           {showCreateForm ? (
             /* Hiển thị form tạo nhóm */
             <GroupForm

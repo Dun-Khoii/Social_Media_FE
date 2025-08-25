@@ -140,7 +140,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
       {/* Post Content */}
       <div className="mb-4">
-        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
+        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
           {post.content}
         </p>
       </div>

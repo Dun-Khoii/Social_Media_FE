@@ -34,7 +34,7 @@ const HomePage = () => {
 
   return (
     <>
-      <div className='min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300'>
+      <div className='min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:to-gray-700 transition-all duration-300'>
         {/* Error Message */}
         {error && (
           <div className="fixed top-4 right-4 z-50 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg">
@@ -68,7 +68,7 @@ const HomePage = () => {
             </div>
 
             {/* Right Sidebar */}
-            <div className='sticky top-28 h-[calc(100vh-8rem)] rounded-2xl shadow-[0px_8px_16px_rgba(0,0,0,0.2),-6px_-6px_12px_rgba(255,255,255,0.4)] overflow-hidden'>
+            <div className='sticky top-28 h-[calc(100vh-8rem)] rounded-2xl shadow-[0px_8px_16px_rgba(0,0,0,0.2),-6px_-6px_12px_rgba(255,255,255,0.3)] overflow-hidden'>
               <div className='h-full bg-gradient-to-b from-white/90 to-[#FCCBF0]/20 dark:from-gray-800/90 dark:to-[#1B2062]/50 rounded-2xl'>
                 <div className='h-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent'>
                   <RightSidebar />

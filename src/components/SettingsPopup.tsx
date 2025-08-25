@@ -177,13 +177,16 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       setLoading(false);
     }
   };
-
+  const [profilePrivacy, setProfilePrivacy] = useState("public");
   const [emailPrivacy, setEmailPrivacy] = useState("public");
   const [phonePrivacy, setPhonePrivacy] = useState("public");
   const [friendsPrivacy, setFriendsPrivacy] = useState("public");
   const [groupsPrivacy, setGroupsPrivacy] = useState("public");
 
   useEffect(() => {
+    setProfilePrivacy(
+      settings.find((s) => s.key === "profile")?.privacy_level || "public"
+    );
     setEmailPrivacy(
       settings.find((s) => s.key === "profile.email")?.privacy_level || "public"
     );
@@ -201,6 +204,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const handleSavePrivacy = async () => {
     try {
       const settings = [
+        { key: "profile", privacy_level: profilePrivacy },
         { key: "profile.email", privacy_level: emailPrivacy },
         { key: "profile.phone", privacy_level: phonePrivacy },
         { key: "profile.friend", privacy_level: friendsPrivacy },
@@ -515,20 +519,18 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const renderPrivacyTab = () => {
     return (
       <div className="space-y-4">
-        <div>
+        <div className="gap-4">
           <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
             Privacy Settings
           </h3>
-          {/* <div className="space-y-3">
+          <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Profile
               </label>
               <select
-                value={emailPrivacy}
-                onChange={(e) => {
-                  setEmailPrivacy(e.target.value);
-                }}
+                value={profilePrivacy}
+                onChange={(e) => setProfilePrivacy(e.target.value)}
                 className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
               >
                 <option value="public">Public</option>
@@ -536,8 +538,8 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 <option value="private">Private</option>
               </select>
             </div>
-          </div> */}
-          <div className="space-y-3">
+          </div>
+          <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Email
@@ -555,7 +557,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </select>
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Phone
@@ -573,7 +575,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </select>
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Friends
@@ -592,7 +594,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Groups
@@ -628,77 +630,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       </div>
     );
   };
-
-  // const renderNotificationsTab = () => (
-  //   <div className="space-y-4">
-  //     <div>
-  //       <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-  //         Notification Settings
-  //       </h3>
-  //       <div className="space-y-2">
-  //         {Object.entries(notificationSettings).map(([key, value]) => (
-  //           <div
-  //             key={key}
-  //             className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg"
-  //           >
-  //             <div className="flex-1 min-w-0 mr-3">
-  //               <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-  //                 {key === "emailNotifications" && "Email Notifications"}
-  //                 {key === "pushNotifications" && "Push Notifications"}
-  //                 {key === "messageNotifications" && "Message Notifications"}
-  //                 {key === "groupNotifications" && "Group Notifications"}
-  //               </h4>
-  //               <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-  //                 {key === "emailNotifications" &&
-  //                   "Receive email notifications"}
-  //                 {key === "pushNotifications" &&
-  //                   "Receive push notifications on devices"}
-  //                 {key === "messageNotifications" &&
-  //                   "Get notified when there are new messages"}
-  //                 {key === "groupNotifications" &&
-  //                   "Group activity notifications"}
-  //               </p>
-  //             </div>
-  //             <button
-  //               onClick={() =>
-  //                 setNotificationSettings((prev) => ({
-  //                   ...prev,
-  //                   [key]: !value,
-  //                 }))
-  //               }
-  //               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${
-  //                 value
-  //                   ? "bg-gradient-to-r from-purple-500 to-pink-500"
-  //                   : "bg-gray-300 dark:bg-gray-600"
-  //               }`}
-  //             >
-  //               <span
-  //                 className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-  //                   value ? "translate-x-5" : "translate-x-1"
-  //                 }`}
-  //               />
-  //             </button>
-  //           </div>
-  //         ))}
-  //       </div>
-  //     </div>
-  //     <div className="flex justify-end">
-  //       <button
-  //         onClick={handleSaveNotifications}
-  //         disabled={loading}
-  //         className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-  //       >
-  //         {loading ? (
-  //           <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-  //         ) : (
-  //           <Save className="w-4 h-4" />
-  //         )}
-  //         <span>{loading ? "Saving..." : "Save Changes"}</span>
-  //       </button>
-  //     </div>
-  //   </div>
-  // );
-
   const renderInterfaceTab = () => (
     <div className="space-y-4">
       <div>
