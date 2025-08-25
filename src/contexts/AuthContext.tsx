@@ -16,10 +16,7 @@ import {
   updateProfile,
   updateAvatar,
   updateCoverPhoto,
-  getUserSettings,
-  updateUserSetting,
   deleteAccount,
-  convertNotificationSettingsToBE
 } from "../api";
 import { 
   UpdateProfileData, 
@@ -162,28 +159,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return response;
   };
 
-  // Hàm lấy user settings
-  const handleGetUserSettings = async (userId: string) => {
-    return await getUserSettings(userId);
-  };
-
-  // Hàm cập nhật user setting
-  const handleUpdateUserSetting = async (userId: string, data: UpdateUserSettingData) => {
-    return await updateUserSetting(userId, data);
-  };
-
-  // Hàm cập nhật notification settings
-  const handleUpdateNotificationSettings = async (userId: string, settings: any) => {
-    const beSettings = convertNotificationSettingsToBE(settings);
-    
-    // Update từng setting một
-    const promises = beSettings.map(setting => 
-      updateUserSetting(userId, setting)
-    );
-    
-    return await Promise.all(promises);
-  };
-
   // Hàm xóa account
   const handleDeleteAccount = async (password: string) => {
     await deleteAccount(password);
@@ -201,9 +176,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       updateProfile: handleUpdateProfile,
       updateAvatar: handleUpdateAvatar,
       updateCoverPhoto: handleUpdateCoverPhoto,
-      getUserSettings: handleGetUserSettings,
-      updateUserSetting: handleUpdateUserSetting,
-      updateNotificationSettings: handleUpdateNotificationSettings,
       deleteAccount: handleDeleteAccount
     }}>
       {children}

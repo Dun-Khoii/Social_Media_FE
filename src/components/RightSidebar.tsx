@@ -27,7 +27,7 @@ const RightSidebar = () => {
     <motion.div
       initial={{ x: 100, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      className="h-full bg-gradient-to-b from-white/95 via-[#FCCBF0]/20 to-white/90 dark:from-gray-800/95 dark:via-[#1B2062]/30 dark:to-gray-800/90 backdrop-blur-xl p-6 transition-all duration-300 rounded-2xl"
+      className="h-full bg-gradient-to-b from-white/95 via-[#FCCBF0]/20 to-white/90 dark:from-gray-800/95 dark:via-[#1B2062]/30 dark:to-gray-800/90 backdrop-blur-xl p-5 transition-all duration-300 rounded-2xl"
       style={{
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
@@ -40,7 +40,15 @@ const RightSidebar = () => {
         transition={{ delay: 0.2 }}
         className="mb-8"
       >
-        <Suggestions suggestions={suggestions} />
+         <div
+          style={{
+            maxWidth: "100%",
+            maxHeight: "320px",
+            overflowY: "auto",   
+          }}
+        >
+          <Suggestions suggestions={suggestions} />
+        </div>
       </motion.div>
 
       {/* Download App */}

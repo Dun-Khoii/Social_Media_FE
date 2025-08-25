@@ -1,5 +1,4 @@
 import api from "./axios";
-import { convertNotificationSettingsToBE, updateUserSetting } from "./userSettings";
 
 export interface RegisterData {
   email: string;
@@ -30,10 +29,9 @@ export interface ResetPasswordData {
 export interface UpdateProfileData {
   username?: string;
   fullName?: string;
+  email?: string;
   bio?: string;
-  location?: string;
   phone?: string;
-
 }
 
 export interface UpdateAvatarData {
@@ -44,21 +42,11 @@ export interface UpdateCoverPhotoData {
   file: File;
 }
 
-// Notification settings - mapped to BE keys
-export interface NotificationSettings {
-  "profile.email": boolean;
-  "profile.phone": boolean;
-  "profile.friend": boolean;
-  "profile.group": boolean;
-  "ui.theme": string;
-}
-
-// Privacy settings
-export interface PrivacySettings {
-  profileVisibility: "public" | "private" | "friends";
-  messagePrivacy: "public" | "friends" | "none";
-  onlineStatus: boolean;
-  readReceipts: boolean;
+// // Privacy settings
+export interface PrivacySetting {
+  key: string;
+  privacy_level: string;
+  custom_group?: string; // Optional for custom groups
 }
 
 // Authentication endpoints
@@ -71,11 +59,11 @@ export const loginApi = (credentials: LoginData) => {
 };
 
 export async function logoutApi() {
-  return api.post("/user/logout", {});
+  return api.post("/user/logout", {}, { withCredentials: true });
 }
 
 export async function logoutAllApi() {
-  return api.post("/user/logout-all", {});
+  return api.post("/user/logout-all", {}, { withCredentials: true });
 }
 
 export async function verifyEmail(token: string) {
@@ -128,13 +116,6 @@ export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
       "Content-Type": "multipart/form-data",
     },
   });
-}
-
-// Notification settings update using userSettings API
-export async function updateNotificationSettings(userId: string, settings: any) {
-  const beSettings = convertNotificationSettingsToBE(settings);
-  const promises = beSettings.map(setting => updateUserSetting(userId, setting));
-  return Promise.all(promises);
 }
 
 export async function deleteAccount(password: string) {

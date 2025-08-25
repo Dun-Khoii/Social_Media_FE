@@ -159,75 +159,53 @@ export interface GroupPost {
   is_deleted: boolean;
 }
 
-// Notification types
-export interface Notification {
-  id: string;
-  user: User;
-  type:
-    | "friend_request"
-    | "post_like"
-    | "comment"
-    | "group_invite"
-    | "post_share";
-  title: string;
-  message: string;
-  data?: any;
-  is_read: boolean;
-  createdAt: string;
-}
 
 // UserSetting types
 export interface UserSetting {
   _id: string;
   user_id: string;
-  key: 
-    | "profile.email" 
-    | "profile.phone" 
-    | "profile.bio"
-    | "profile.location"
-    | "profile.birthday"
-    | "profile.friend"
-    | "profile.group"
-    | "notifications.email"
-    | "notifications.push"
-    | "ui.theme"
-    | "ui.language"
-    | "privacy.profile_visibility";
+  key:
+  | "profile.email"
+  | "profile.phone"
+  | "profile.bio"
+  | "profile.location"
+  | "profile.birthday"
+  | "profile.friend"
+  | "profile.group"
+  | "profile.privacy"
   value: string;
-  privacy_level: "public" | "friends" | "private" | "custom";
-  custom_group?: any; // Sử dụng kiểu cụ thể nếu có
+  privacy_level: "public" | "friends" | "private";
   created_at: string;
   updated_at: string;
 }
 
 export interface UpdateUserSettingData {
-  key: 
-    | "profile.email" 
-    | "profile.phone" 
-    | "profile.bio"
-    | "profile.location"
-    | "profile.birthday"
-    | "profile.friend"
-    | "profile.group"
-    | "notifications.email"
-    | "notifications.push"
-    | "ui.theme"
-    | "ui.language"
-    | "privacy.profile_visibility";
+  key:
+  | "profile.email"
+  | "profile.phone"
+  | "profile.bio"
+  | "profile.location"
+  | "profile.birthday"
+  | "profile.friend"
+  | "profile.group"
+  | "notifications.email"
+  | "notifications.push"
+  | "ui.theme"
+  | "ui.language"
+  | "privacy.profilevisibility";
   value: string;
-  privacy_level?: "public" | "friends" | "private" | "custom";
-  custom_group?: any;
+  privacy_level?: "public" | "friends" | "private";
 }
 
 // Cấu trúc cài đặt mặc định
 export interface DefaultUserSettings {
   "profile.email": {
     value: string;
-    privacy_level: "private";
+    privacy_level: "public";
   };
   "profile.phone": {
     value: string;
-    privacy_level: "private";
+    privacy_level: "public";
   };
   "profile.bio": {
     value: string;
@@ -259,7 +237,7 @@ export interface DefaultUserSettings {
   };
   "privacy.profile_visibility": {
     value: "public" | "friends" | "private";
-    privacy_level: "private";
+    privacy_level: "public";
   };
 }
 
@@ -270,4 +248,8 @@ export interface ApiError {
   status?: number;
   details?: any;
 }
-
+export interface privacySettings {
+  key: string;
+  privacy_level: "public" | "friends" | "private";
+  custom_group?: string; // Optional for custom groups
+}

@@ -24,7 +24,6 @@ const Avatar = ({
     lg: "w-16 h-16",
     xl: "w-24 h-24",
     "2xl": "w-32 h-32",
-    
   };
 
   const onlineIndicatorSizes = {

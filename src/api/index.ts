@@ -9,7 +9,6 @@ export * from "./groupPosts";
 export * from "./notifications";
 export * from "./room";
 export * from "./media";
-export * from "./defaultSettings";
 export * from "./userSettings";
 
 // Export types

@@ -108,7 +108,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 <img
                   src={user?.cover_photo_url}
                   alt="Cover"
-                  className="object-cover"
+                  className="w-full h-full object-cover absolute inset-0"
                 />
                 <button
                   onClick={handleCoverPhotoUpload}
@@ -187,7 +187,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 <MapPin className="w-3 h-3 sm:w-4 sm:h-4" />
                 <span>{userInfo.location}</span>
               </div>
-              <div className="flex items-center space-x-1">
+              {/* <div className="flex items-center space-x-1">
                 <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4" />
                 <a
                   href={userInfo.website}
@@ -195,7 +195,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 >
                   {userInfo.website}
                 </a>
-              </div>
+              </div> */}
               <div className="flex items-center space-x-1">
                 <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
                 <span>{userInfo.joinDate}</span>
