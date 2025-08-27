@@ -140,7 +140,15 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
       {/* Messages Container */}
       <div
         ref={messagesContainerRef}
-        onScroll={handleScroll}
+        onScroll={
+          handleScroll
+            ? (e) => {
+                // Only pass actual user scrolling events to the handler
+                // Let the hook determine if it should be processed
+                handleScroll(e);
+              }
+            : undefined
+        }
         className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900"
       >
         {conversationLoading ? (

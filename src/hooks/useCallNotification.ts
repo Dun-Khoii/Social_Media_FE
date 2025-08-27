@@ -31,7 +31,11 @@ interface CallNotificationHook {
     participants: string[],
     chatInfo?: any
   ) => void;
-  endCallForAll: (channelId: string, participants: string[]) => void;
+  endCallForAll: (
+    channelId: string,
+    participants: string[],
+    isGroupCall?: boolean
+  ) => void;
 }
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -91,7 +95,12 @@ export function useCallNotification(): CallNotificationHook {
     // Lắng nghe call ended
     socket.on(
       "call_ended",
-      (data: { channelId: string; endedBy: string; reason?: string }) => {
+      (data: {
+        channelId: string;
+        endedBy: string;
+        reason?: string;
+        isGroupCall?: boolean;
+      }) => {
         // Clear incoming call if it matches
         if (incomingCall?.channelId === data.channelId) {
           setIncomingCall(null);
@@ -104,9 +113,31 @@ export function useCallNotification(): CallNotificationHook {
             channelId: data.channelId,
             endedBy: data.endedBy,
             reason: data.reason,
+            isGroupCall: data.isGroupCall, // Pass group call flag
           },
         });
         window.dispatchEvent(callEndedEvent);
+      }
+    );
+
+    // Add listener for call rejected events
+    socket.on(
+      "call_rejected_by_user",
+      (data: {
+        channelId: string;
+        rejectedBy: string;
+        isGroupCall?: boolean;
+      }) => {
+
+        // Dispatch event to notify UI components that a user rejected the call
+        const callRejectedEvent = new CustomEvent("callRejectedByUser", {
+          detail: {
+            channelId: data.channelId,
+            rejectedBy: data.rejectedBy,
+            isGroupCall: data.isGroupCall || false,
+          },
+        });
+        window.dispatchEvent(callRejectedEvent);
       }
     );
 
@@ -155,10 +186,13 @@ export function useCallNotification(): CallNotificationHook {
   // Reject incoming call
   const rejectCall = useCallback(() => {
     if (incomingCall && socketRef.current?.connected) {
+      // Send rejection event with isGroup flag to help server handle group calls appropriately
       socketRef.current.emit("call_rejected", {
         channelId: incomingCall.channelId,
         rejectedBy: user?._id,
         callerInfo: incomingCall.callerInfo,
+        isGroupCall: incomingCall.chatType === "group", // Add flag to identify group calls
+        chatInfo: incomingCall.chatInfo, // Send chat info for group context
       });
 
       // Clear incoming call state
@@ -199,15 +233,17 @@ export function useCallNotification(): CallNotificationHook {
 
   // End call for all participants
   const endCallForAll = useCallback(
-    (channelId: string, participants: string[]) => {
+    (channelId: string, participants: string[], isGroupCall?: boolean) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit("end_call", {
           channelId,
           participants,
+          isGroupCall: isGroupCall || false,
+          endedBy: user?._id,
         });
       }
     },
-    []
+    [user]
   );
 
   return {

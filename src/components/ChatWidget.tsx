@@ -24,13 +24,12 @@ const ChatWidget: React.FC = () => {
           />
         )}
       </AnimatePresence>
-
       {/* Chat Window */}
       <AnimatePresence>
         {chatProps.isOpen && <ChatWindow {...chatProps} />}
       </AnimatePresence>
-
       {/* Call Interface - Always render to prevent unmount issues */}
+
       <CallInterface
         channelId={chatProps.currentCall?.channelId || ""}
         callType={chatProps.currentCall?.callType || CallType.AUDIO}
@@ -102,7 +101,6 @@ const ChatWidget: React.FC = () => {
           onGroupCreated={chatProps.fetchChatList}
         />
       )}
-
       {/* Settings Group Modal */}
       <AnimatePresence>
         {chatProps.showSettingsGroup && (

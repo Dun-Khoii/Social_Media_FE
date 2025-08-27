@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   ArrowLeft,
   Phone,
@@ -6,17 +6,14 @@ import {
   X,
   Users,
   Settings,
-  UserPlus,
   Crown,
-  Shield,
 } from "lucide-react";
 import MessageInput from "./MessageInput";
 import Avatar from "../Avatar";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useAuth } from "../../contexts/AuthContext";
-import { ms } from "date-fns/locale";
 
 interface ChatGroupProps {
   selectedChat: ChatItem;
@@ -104,7 +101,11 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
                 name={selectedChat.name}
                 size="sm"
               />
-              <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${selectedChat.isOnline ? "bg-green-500" : "bg-red-500"}`} />
+              <div
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${
+                  selectedChat.isOnline ? "bg-green-500" : "bg-red-500"
+                }`}
+              />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -171,7 +172,15 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
       {/* Messages Container */}
       <div
         ref={messagesContainerRef}
-        onScroll={handleScroll}
+        onScroll={
+          handleScroll
+            ? (e) => {
+                // Only pass actual user scrolling events to the handler
+                // Let the hook determine if it should be processed
+                handleScroll(e);
+              }
+            : undefined
+        }
         className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900"
       >
         {conversationLoading ? (

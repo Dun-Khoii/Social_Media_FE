@@ -185,8 +185,13 @@ export const useCallManager = () => {
     if (currentCall) {
       // Notify all participants that call has ended
       const participants = getParticipants(currentCall.chatInfo);
-      if (participants.length > 0) {
-        endCallForAll(currentCall.channelId, participants);
+      const isGroupCall =
+        currentCall.chatInfo?.type === "group" ||
+        (currentCall.chatInfo?.members &&
+          currentCall.chatInfo.members.length > 2);
+
+      if (participants.length > 2) {
+        endCallForAll(currentCall.channelId, participants, isGroupCall);
       }
     }
 
@@ -213,12 +218,21 @@ export const useCallManager = () => {
     setCurrentCall(null);
   }, []);
 
+  // Leave call without notifying other participants (just leave the call yourself)
+  const leaveCall = useCallback(() => {
+    console.log("Leaving call without notifying other participants");
+    // Simply clean up local state, without calling endCallForAll
+    setIsCallActive(false);
+    setCurrentCall(null);
+  }, []);
+
   return {
     isCallActive,
     currentCall,
     startAudioCall,
     startVideoCall,
     endCall,
+    leaveCall,
     getCallParticipants,
     forceEndCall,
   };

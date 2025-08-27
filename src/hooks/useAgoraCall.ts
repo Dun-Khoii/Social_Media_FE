@@ -577,6 +577,50 @@ export const useAgoraCall = ({
     }
   }, [onCallEnd]);
 
+  // Leave call without ending it for others
+  const leaveCall = useCallback(async () => {
+    try {
+      console.log("Leaving call without ending it for others");
+
+      // Stop duration timer first
+      if (durationIntervalRef.current) {
+        clearInterval(durationIntervalRef.current);
+        durationIntervalRef.current = null;
+      }
+
+      // Stop local tracks but don't notify others
+      if (localVideoRef.current) {
+        localVideoRef.current.stop();
+        localVideoRef.current.close();
+        localVideoRef.current = null;
+      }
+
+      if (localAudioRef.current) {
+        localAudioRef.current.stop();
+        localAudioRef.current.close();
+        localAudioRef.current = null;
+      }
+
+      // Leave channel quietly
+      if (clientRef.current) {
+        await clientRef.current.leave();
+        clientRef.current = null;
+      }
+
+      // Reset local states
+      setCallState(CallState.ENDED);
+      setRemoteUsers([]);
+      setCallDuration(0);
+      setIsVideoEnabled(false);
+      setIsAudioEnabled(true);
+      callStartTimeRef.current = null;
+
+      // Note: We don't call onCallEnd() callback to avoid triggering global call end events
+    } catch (error) {
+      console.error("Error leaving call:", error);
+    }
+  }, []);
+
   // Toggle video
   const toggleVideo = useCallback(async () => {
     try {
@@ -822,6 +866,7 @@ export const useAgoraCall = ({
     // Actions
     startCall,
     endCall,
+    leaveCall,
     toggleVideo,
     toggleAudio,
     resetCallState,

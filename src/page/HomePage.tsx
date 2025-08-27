@@ -7,13 +7,11 @@ import RightSidebar from "../components/RightSidebar";
 import PostPopup from "../components/PostPopup";
 import { useApp } from "../contexts/AppContext";
 import CommentPopup from "../components/CommentPopup";
-import ChatWidget from "../components/ChatWidget";
 import ImageZoomPopup from "../components/ImageZoomPopup";
 
 const HomePage = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const {
-    error,
     showPostPopup,
     setShowPostPopup,
     showCommentPopup,
@@ -35,19 +33,13 @@ const HomePage = () => {
   return (
     <>
       <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300">
-        {/* Error Message */}
-        {error && (
-          <div className="fixed top-4 right-4 z-50 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg">
-            {error}
-          </div>
-        )}
         {/* Drawer Sidebar for Mobile/Tablet */}
         <DrawerSidebar isOpen={isDrawerOpen} onClose={handleDrawerClose} />
 
         {/* Header positioned to align with main feed */}
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
           <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">
-            <Header />
+            <Header onMenuClick={handleMenuClick} />
           </div>
         </div>
 
@@ -89,7 +81,6 @@ const HomePage = () => {
           onClose={() => setShowPostPopup(false)}
         />
       </div>
-      <ChatWidget />
       {showCommentPopup && (
         <CommentPopup
           isOpen={showCommentPopup}

@@ -12,7 +12,25 @@ import { useAuth } from "../../contexts/AuthContext";
 import useDebounce from "../useDebounce";
 import { formatDateToAgo } from "../../utils/ConvertDate";
 import { useTingSound } from "../../utils/soundTing";
-import { useChatWidget } from "./useChatWidget";
+
+// Types
+interface UserRef {
+  _id: string;
+  fullName: string;
+  avatar_url?: string;
+}
+
+interface Member {
+  userId: string | UserRef;
+  isMuted?: boolean;
+}
+
+interface Message {
+  _id: string;
+  content?: string;
+  createdAt: string;
+  sender: string | UserRef;
+}
 
 interface ChatItem {
   _id: string;
@@ -24,36 +42,38 @@ interface ChatItem {
   time?: string;
   unread: number;
   isOnline: boolean;
-  messages?: any[];
-  members?: any[];
-  lastMessageTime?: string; // Add timestamp for sorting
-  lastActive?: string; // Add last active time
+  messages?: Message[];
+  members?: Member[];
+  lastMessageTime?: string;
+  lastActive?: string | null;
+  isDelete?: boolean;
 }
 
 export const useChatList = () => {
   const [recentChats, setRecentChats] = useState<ChatItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchInputValue, setSearchInputValue] = useState("");
-  const [friendSearchResults, setFriendSearchResults] = useState<any[]>([]);
+  const [friendSearchResults, setFriendSearchResults] = useState<UserRef[]>([]);
   const [isSearchingFriends, setIsSearchingFriends] = useState(false);
-const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
-  // Refs để tránh infinite loop
+  const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
+
   const searchAbortController = useRef<AbortController | null>(null);
   const lastSearchQuery = useRef<string>("");
   const hasInitialFetch = useRef<boolean>(false);
 
   const { user } = useAuth();
   const searchQuery = useDebounce(searchInputValue, 300);
-
-  // Memoize user ID để tránh dependency thay đổi liên tục
   const userId = useMemo(() => user?._id, [user?._id]);
-
   const ting = useTingSound();
 
   const [userOnlineStatus, setUserOnlineStatus] = useState<any[]>([]);
-  const fetchUserOnlineStatus = useCallback(async () => {
-    if (!userId) return;
 
+  // Helpers
+  const normalizeId = (id: string | UserRef) =>
+    typeof id === "string" ? id : id._id;
+
+  const fetchUserOnlineStatus = useCallback(async () => {
+    if (!userId) return [];
     try {
       const response = await getUserOnlineStatus();
       if (response?.success) {
@@ -65,12 +85,11 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
     }
     return [];
   }, [userId]);
-  // Fetch chat list - sử dụng unreadCount từ getUserChannels
+
   const fetchChatList = useCallback(async () => {
-    if (!userId) return; // Early return nếu chưa có user
+    if (!userId) return;
     try {
       setLoading(true);
-
       const response = await getUserChannels();
       if (response?.success) {
         const chats: ChatItem[] = response.data.map((channel: any) => {
@@ -82,10 +101,11 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
             displayAvatar = channel.avatar;
           } else {
             const otherMember = channel.members?.find(
-              (member: any) => member.userId._id !== userId
+              (member: Member) => normalizeId(member.userId) !== userId
             );
-            displayName = otherMember?.userId.fullName || "Unknown User";
-            displayAvatar = otherMember?.userId.avatar_url;
+            const otherUser = otherMember?.userId as UserRef;
+            displayName = otherUser?.fullName || "Unknown User";
+            displayAvatar = otherUser?.avatar_url;
           }
 
           return {
@@ -95,20 +115,20 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
             name: displayName,
             avatar: displayAvatar,
             lastMessage: channel.lastMessage || "Click to show messages",
-            unread: channel.unreadCount || 0, // Backend đã tính unreadCount
+            unread: channel.unreadCount || 0,
             members: channel.members,
             lastMessageTime:
-              channel.lastMessageTime || channel.updatedAt || channel.createdAt, // Add timestamp for sorting
+              channel.lastMessageTime || channel.updatedAt || channel.createdAt,
+            isOnline: false,
           };
         });
 
-        // Sort chats by last message time (newest first)
+        // Sort by last message time
         const sortedChats = chats.sort((a, b) => {
           const timeA = new Date(a.lastMessageTime || 0).getTime();
           const timeB = new Date(b.lastMessageTime || 0).getTime();
-          return timeB - timeA; // Newest first
+          return timeB - timeA;
         });
-
         setRecentChats(sortedChats);
       }
     } catch (error) {
@@ -118,358 +138,32 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
     }
   }, [userId]);
 
-  const handleMuteChat = async (channelId: string, isMuted: boolean) => {
-    if (!userId) return;
-
-    try {
-      const response = await muteGroupChat(channelId, isMuted);
-      if (response?.success) {
-        // Update local chat list
-        setRecentChats((prevChats) =>
-          prevChats.map((chat) => {
-            if (chat.channelId !== channelId) return chat;
-
-            return {
-              ...chat,
-              members: chat.members.map((member) =>
-                member.userId === userId || member.userId?._id === userId
-                  ? { ...member, isMuted }
-                  : member
-              ),
-            };
-          })
-        );
-      }
-    } catch (error) {
-      console.error("Error muting chat:", error);
-    }
-  };
-
-  const handleDeleteChat = async (channelId: string) => {
-    if (!userId) return;
-
-    try {
-      const response = await deleteChat(channelId);
-      if (response?.success) {
-        // Update local chat list
-        setRecentChats((prevChats) =>
-          prevChats.filter((chat) => chat.channelId !== channelId)
-        );
-      }
-    } catch (error) {
-      console.error("Error deleting chat:", error);
-    }
-  };
-
-  const handleRestoreChat = async (channelId: string) => {
-    if (!userId) return;
-
-    try {
-      const response = await restoreChat(channelId);
-      if (response?.success) {
-        // Update local chat list
-        setRecentChats((prevChats) =>
-          prevChats.map((chat) => {
-            if (chat.channelId === channelId) {
-              return { ...chat, isDelete: false };
-            }
-            return chat;
-          })
-        );
-      }
-    } catch (error) {
-      console.error("Error restoring chat:", error);
-    }
-  };
-
-  const updateChatOnlineStatus = (onlineStatuses: any[]) => {
-    setRecentChats((prevChats) =>
-      prevChats.map((chat) => {
-        if (chat.type === "group") {
-          const onlineStatus = chat.members.some((member: any) => {
-            if (member.userId._id.toString() === userId.toString()) return false;
-            const friendStatus = onlineStatuses.find(
-              (f) => f.friendId === member.userId._id.toString()
-            );
-            return friendStatus?.isOnline === true;
-          });
-          return { ...chat, isOnline: onlineStatus };
-        } else {
-          const otherMember = chat.members?.find(
-            (member: any) => member.userId._id !== userId
-          );
-          const friendStatus = onlineStatuses.find(
-            (f) => f.friendId === otherMember?.userId._id
-          );
-          return { ...chat, isOnline: friendStatus?.isOnline ?? false, lastActive: formatDateToAgo(friendStatus?.lastActive) ?? null };
-        }
-      })
-    );
-    setSelectedChat((prevChat: any) => {
-      if (!prevChat) return prevChat;
-
-      if (prevChat.type === "group") {
-        const onlineStatus = prevChat.members.some((member: any) => {
-          if (member.userId._id.toString() === userId.toString()) return false;
-          const friendStatus = onlineStatuses.find(
-            (f) => f.friendId === member.userId._id.toString()
-          );
-          return friendStatus?.isOnline === true;
-        });
-        return { ...prevChat, isOnline: onlineStatus };
-      } else {
-        const otherMember = prevChat.members?.find(
-          (member: any) => member.userId._id !== userId
-        );
-        const friendStatus = onlineStatuses.find(
-          (f) => f.friendId === otherMember?.userId._id
-        );
-        return {
-          ...prevChat,
-          isOnline: friendStatus?.isOnline ?? false,
-          lastActive: formatDateToAgo(friendStatus?.lastActive) ?? null,
-        };
-      }
-    });
-  };
-
-  // Update online status every 10 seconds
-  useEffect(() => {
-    if (!userId) return;
-
-    const interval = setInterval(async () => {
-      const onlineStatuses = await fetchUserOnlineStatus();
-      setUserOnlineStatus(onlineStatuses);
-      updateChatOnlineStatus(onlineStatuses);
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [userId, fetchUserOnlineStatus]);
-
-  // Handle create new channel
-  const handleCreateNewChannel = useCallback(
-    async (friend: any) => {
-      if (!userId) return;
-
-      try {
-        setLoading(true);
-        const response = await creatChannelPrivate({
-          userAId: userId,
-          userBId: friend._id,
-        });
-
-        if (
-          response.status === 200 ||
-          response.status === 201 ||
-          response.success
-        ) {
-          // Fetch lại chat list thay vì gọi fetchChatList (tránh dependency)
-          const newResponse = await getUserChannels();
-          if (newResponse.success) {
-            const chats: ChatItem[] = newResponse.data.map((channel: any) => {
-              let displayName = "";
-              let displayAvatar = "";
-              let onlineStatus = false;
-
-              if (channel.type === "group") {
-                displayName = channel.name || "Group Chat";
-                displayAvatar = channel.avatar;
-              } else {
-                const otherMember = channel.members?.find(
-                  (member: any) => member.userId._id !== userId
-                );
-                displayName = otherMember?.userId.fullName || "Unknown User";
-                displayAvatar = otherMember?.userId.avatar_url;
-                const friendStatus = userOnlineStatus.find(
-                  (f) => f.friendId === otherMember?.userId._id
-                );
-                onlineStatus = friendStatus ? friendStatus.isOnline : false;
-              }
-
-              return {
-                _id: channel._id,
-                channelId: channel.channelId,
-                type: channel.type,
-                name: displayName,
-                avatar: displayAvatar,
-                lastMessage: channel.lastMessage || "Click to show messages",
-                unread: channel.unreadCount || 0,
-                isOnline: onlineStatus,
-                members: channel.members,
-                lastMessageTime:
-                  channel.lastMessageTime ||
-                  channel.updatedAt ||
-                  channel.createdAt, // Add timestamp
-              };
-            });
-            setRecentChats(chats);
-          }
-
-          const newChannel = response.data;
-          const newChatItem: ChatItem = {
-            _id: newChannel._id,
-            channelId: newChannel.channelId,
-            type: "private",
-            name: friend.fullName,
-            avatar: friend.avatar_url,
-            lastMessage: "Click to start a conversation",
-            lastMessageTime: new Date().toISOString(), // Add current timestamp for new chats
-            unread: 0,
-            isOnline: false,
-            members: newChannel.members,
-          };
-
-          setSearchInputValue("");
-          return newChatItem;
-        }
-      } catch (error) {
-        console.error("Error creating new channel:", error);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [userId] // Chỉ depend vào userId
-  );
-
-  // Mark chat as read
-  const markChatAsRead = useCallback((channelId: string) => {
-    setRecentChats((prev) =>
-      prev.map((chat) =>
-        chat.channelId === channelId ? { ...chat, unread: 0 } : chat
-      )
-    );
-  }, []);
-
-  // Update chat with new message and move to top
-  const updateChatWithNewMessage = useCallback(
-    (channelId: string, message: any, isCurrentChat: boolean = false) => {
-      setRecentChats((prev) => {
-        // Find the chat to update
-        const chatIndex = prev.findIndex(
-          (chat) => chat.channelId === channelId
-        );
-        if (chatIndex === -1) return prev; // Chat not found, return unchanged
-
-        // Create updated chat
-        const updatedChat = {
-          ...prev[chatIndex],
-          lastMessage: message.content || "Attachment sent",
-          time: "Just now",
-          lastMessageTime: new Date().toISOString(), // Add current timestamp
-          // Only increase unread count if user is not currently viewing this chat
-          unread: isCurrentChat ? 0 : (prev[chatIndex].unread || 0) + 1,
-        };
-        const me = updatedChat.members?.find((m) => m.userId._id === userId);
-        if (me && !me.isMuted) {
-          ting.current?.play();
-        }
-
-        // Remove old chat and add updated chat to the beginning
-        const otherChats = prev.filter((_, index) => index !== chatIndex);
-        return [updatedChat, ...otherChats];
-      });
-    },
-    [userId, ting]
-  );
-
-  // Update chat when user sends message and move to top
-  const updateChatWithSentMessage = useCallback(
-    (channelId: string, lastMessage: string, time: string) => {
-      setRecentChats((prev) => {
-        // Find the chat to update
-        const chatIndex = prev.findIndex(
-          (chat) => chat.channelId === channelId
-        );
-        if (chatIndex === -1) return prev; // Chat not found, return unchanged
-
-        // Create updated chat
-        const updatedChat = {
-          ...prev[chatIndex],
-          lastMessage,
-          time,
-          lastMessageTime: new Date().toISOString(), // Add current timestamp
-          unread: 0, // Reset unread to 0 since user sent the message
-        };
-
-        // Remove old chat and add updated chat to the beginning
-        const otherChats = prev.filter((_, index) => index !== chatIndex);
-        return [updatedChat, ...otherChats];
-      });
-    },
-    []
-  );
-
-  // Get filtered chats
-  const filteredChats = useMemo(
-    () =>
-      recentChats.filter((chat) =>
-        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-      ),
-    [recentChats, searchQuery]
-  );
-
-  // Calculate total unread
-  const totalUnread = useMemo(() => {
-    return recentChats.reduce(
-      (total, chat) =>
-        total + (typeof chat.unread === "number" ? chat.unread : 0),
-      0
-    );
-  }, [recentChats]);
-
-  // Memoize channel user IDs - STABLE reference
-  const channelUserIds = useMemo(() => {
-    return recentChats
-      .filter((chat) => chat.type === "private")
-      .flatMap((chat) => chat.members?.map((m) => m.userId._id) || [])
-      .join(","); // Convert to string để so sánh stable
-  }, [recentChats]);
-
-  // Auto-fetch ONLY on mount và khi có userId
-  useEffect(() => {
-    if (userId && !hasInitialFetch.current) {
-      hasInitialFetch.current = true;
-      fetchChatList();
-    }
-  }, [userId, fetchChatList]);
-
-  // Friend search effect - OPTIMIZED
+  // Friend search effect (single debounce)
   useEffect(() => {
     const searchInFriends = async () => {
-      // Early returns
       if (!searchQuery.trim()) {
         setFriendSearchResults([]);
         lastSearchQuery.current = "";
         return;
       }
+      if (searchQuery === lastSearchQuery.current) return;
 
-      if (searchQuery === lastSearchQuery.current) {
-        return;
-      }
-
-      // Cancel previous search
-      if (searchAbortController.current) {
-        searchAbortController.current.abort();
-      }
-
+      if (searchAbortController.current) searchAbortController.current.abort();
       try {
         setIsSearchingFriends(true);
         searchAbortController.current = new AbortController();
-
-        // Always search friends when there's a search query, don't depend on chat results
         const response = await searchFriends(searchQuery);
 
-        if (searchAbortController.current?.signal.aborted) {
-          return;
-        }
+        if (searchAbortController.current?.signal.aborted) return;
 
-        // Parse channelUserIds từ string
-        const userIdsArray = channelUserIds
-          ? channelUserIds.split(",").filter(Boolean)
-          : [];
+        const channelUserIds = recentChats
+          .filter((chat) => chat.type === "private")
+          .flatMap(
+            (chat) => chat.members?.map((m) => normalizeId(m.userId)) || []
+          );
 
         const filteredFriends = response.data.filter(
-          (friend: any) => !userIdsArray.includes(friend._id)
+          (friend: UserRef) => !channelUserIds.includes(friend._id)
         );
 
         setFriendSearchResults(filteredFriends);
@@ -483,57 +177,231 @@ const [selectedChat, setSelectedChat] = useState<ChatItem | null>(null);
         setIsSearchingFriends(false);
       }
     };
-
-    const timeoutId = setTimeout(searchInFriends, 300); // Tăng debounce time
+    searchInFriends();
 
     return () => {
-      clearTimeout(timeoutId);
-      if (searchAbortController.current) {
-        searchAbortController.current.abort();
-      }
+      if (searchAbortController.current) searchAbortController.current.abort();
     };
-  }, [searchQuery, channelUserIds]); // Loại bỏ filteredChats dependency
+  }, [searchQuery, recentChats]);
 
-  // Cleanup on unmount
+  // Auto fetch on mount
   useEffect(() => {
-    return () => {
-      if (searchAbortController.current) {
-        searchAbortController.current.abort();
+    if (userId && !hasInitialFetch.current) {
+      hasInitialFetch.current = true;
+      fetchChatList();
+    }
+  }, [userId, fetchChatList]);
+
+  // Online status updater
+  useEffect(() => {
+    if (!userId) return;
+    const interval = setInterval(async () => {
+      const onlineStatuses = await fetchUserOnlineStatus();
+      updateChatOnlineStatus(onlineStatuses);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [userId, fetchUserOnlineStatus]);
+
+  // Update online status
+  const updateChatOnlineStatus = (onlineStatuses: any[]) => {
+    setRecentChats((prevChats) =>
+      prevChats.map((chat) => {
+        if (chat.type === "group") {
+          const onlineStatus = chat.members?.some((member) => {
+            const memberId = normalizeId(member.userId);
+            if (memberId === userId) return false;
+            const friendStatus = onlineStatuses.find(
+              (f) => f.friendId === memberId
+            );
+            return friendStatus?.isOnline;
+          });
+          return { ...chat, isOnline: onlineStatus ?? false };
+        } else {
+          const otherMember = chat.members?.find(
+            (m) => normalizeId(m.userId) !== userId
+          );
+          const friendStatus = onlineStatuses.find(
+            (f) => f.friendId === normalizeId(otherMember?.userId || "")
+          );
+          return {
+            ...chat,
+            isOnline: friendStatus?.isOnline ?? false,
+            lastActive: friendStatus?.lastActive
+              ? formatDateToAgo(friendStatus.lastActive)
+              : null,
+          };
+        }
+      })
+    );
+  };
+
+  // --- Actions ---
+  const handleCreateNewChannel = useCallback(
+    async (friend: UserRef) => {
+      if (!userId) return null;
+      try {
+        setLoading(true);
+        const response = await creatChannelPrivate({
+          userAId: userId,
+          userBId: friend._id,
+        });
+        if (response?.success) {
+          await fetchChatList();
+          setSearchInputValue("");
+          return response.data;
+        }
+      } catch (error) {
+        console.error("Error creating new channel:", error);
+      } finally {
+        setLoading(false);
       }
-    };
+      return null;
+    },
+    [userId, fetchChatList]
+  );
+
+  const handleMuteChat = async (channelId: string, isMuted: boolean) => {
+    if (!userId) return;
+    try {
+      const response = await muteGroupChat(channelId, isMuted);
+      if (response?.success) {
+        setRecentChats((prevChats) =>
+          prevChats.map((chat) =>
+            chat.channelId === channelId
+              ? {
+                  ...chat,
+                  members: chat.members?.map((m) =>
+                    normalizeId(m.userId) === userId ? { ...m, isMuted } : m
+                  ),
+                }
+              : chat
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Error muting chat:", error);
+    }
+  };
+
+  const handleDeleteChat = async (channelId: string) => {
+    if (!userId) return;
+    try {
+      const response = await deleteChat(channelId);
+      if (response?.success) {
+        setRecentChats((prevChats) =>
+          prevChats.filter((chat) => chat.channelId !== channelId)
+        );
+      }
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+    }
+  };
+
+  const handleRestoreChat = async (channelId: string) => {
+    if (!userId) return;
+    try {
+      const response = await restoreChat(channelId);
+      if (response?.success) {
+        setRecentChats((prevChats) =>
+          prevChats.map((chat) =>
+            chat.channelId === channelId ? { ...chat, isDelete: false } : chat
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Error restoring chat:", error);
+    }
+  };
+
+  const markChatAsRead = useCallback((channelId: string) => {
+    setRecentChats((prev) =>
+      prev.map((chat) =>
+        chat.channelId === channelId ? { ...chat, unread: 0 } : chat
+      )
+    );
   }, []);
 
+  const updateChatWithNewMessage = useCallback(
+    (channelId: string, message: Message, isCurrentChat = false) => {
+      setRecentChats((prev) => {
+        const idx = prev.findIndex((c) => c.channelId === channelId);
+        if (idx === -1) return prev;
+
+        const updated = {
+          ...prev[idx],
+          lastMessage: message.content || "Attachment sent",
+          time: "Just now",
+          lastMessageTime: new Date().toISOString(),
+          unread: isCurrentChat ? 0 : (prev[idx].unread || 0) + 1,
+        };
+
+        const me = updated.members?.find(
+          (m) => normalizeId(m.userId) === userId
+        );
+        if (me && !me.isMuted) ting.current?.play();
+
+        return [updated, ...prev.filter((_, i) => i !== idx)];
+      });
+    },
+    [userId, ting]
+  );
+
+  const updateChatWithSentMessage = useCallback(
+    (channelId: string, lastMessage: string, time: string) => {
+      setRecentChats((prev) => {
+        const idx = prev.findIndex((c) => c.channelId === channelId);
+        if (idx === -1) return prev;
+        const updated = {
+          ...prev[idx],
+          lastMessage,
+          time,
+          lastMessageTime: new Date().toISOString(),
+          unread: 0,
+        };
+        return [updated, ...prev.filter((_, i) => i !== idx)];
+      });
+    },
+    []
+  );
+
+  // Derived data
+  const filteredChats = useMemo(
+    () =>
+      recentChats.filter((chat) =>
+        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
+      ),
+    [recentChats, searchQuery]
+  );
+
+  const totalUnread = useMemo(
+    () => recentChats.reduce((sum, c) => sum + (c.unread || 0), 0),
+    [recentChats]
+  );
+
   return {
-    // Display data (read-only)
     chats: filteredChats,
     totalUnread,
     loading,
     selectedChat,
     setSelectedChat,
 
-    // Search state
     searchInputValue,
     setSearchInputValue,
-    searchQuery,
     friendSearchResults,
-    setFriendSearchResults,
     isSearchingFriends,
 
-    // Actions
     fetchChatList,
     handleCreateNewChannel,
     handleMuteChat,
     handleDeleteChat,
     handleRestoreChat,
 
-    // Internal actions for coordination
     markChatAsRead,
-    updateSentMessage: updateChatWithSentMessage,
     updateNewMessage: updateChatWithNewMessage,
+    updateSentMessage: updateChatWithSentMessage,
 
-    // Debug helpers
-    rawChats: recentChats, // For debugging purposes
+    rawChats: recentChats,
   };
 };
 
-export type { ChatItem };
+export type { ChatItem, Member, Message, UserRef };

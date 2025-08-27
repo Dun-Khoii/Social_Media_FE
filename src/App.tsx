@@ -1,4 +1,11 @@
-import { BrowserRouter as Router, Routes, Route, useParams, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useParams,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import ProfilePage from "./page/ProfilePage";
@@ -23,78 +30,103 @@ import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import CallNotification from "./components/CallNotification";
+import ChatWidget from "./components/ChatWidget";
+
+function LayoutWithGlobalComponents({ children }) {
+  const location = useLocation();
+
+  // Nếu đang ở trang login thì không render global components
+  const hideGlobal = location.pathname === "/login";
+
+  return (
+    <>
+      {children}
+      {!hideGlobal && (
+        <>
+          <ChatWidget />
+          <CallNotification />
+        </>
+      )}
+    </>
+  );
+}
 
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
       <Router>
-        <Routes>
-          <Route path="/login" element={<AuthPage />} />
-          <Route path="/game" element={<FlutterEmbed />} />
-          <Route
-            path="/"
-            element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
-          />
-          <Route
-            path="/home"
-            element={<ProtectedRoute>{<HomePage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/profile/:userId"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile/photos"
-            element={<ProtectedRoute>{<PhotosPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/group/:groupId"
-            element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/group"
-            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/groups/create"
-            element={<ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/entertainment"
-            element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/changepassword"
-            element={<ProtectedRoute>{<ChangePasswordPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/ads"
-            element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/stories"
-            element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
-          />
-          <Route
-            path="/search"
-            element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
-          />
-        </Routes>
-
-        {/* Global Call Notification Component */}
-        <CallNotification />
+        <LayoutWithGlobalComponents>
+          <Routes>
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/game" element={<FlutterEmbed />} />
+            <Route
+              path="/"
+              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
+            />
+            <Route
+              path="/home"
+              element={<ProtectedRoute>{<HomePage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/profile/:userId"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile/photos"
+              element={<ProtectedRoute>{<PhotosPage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/group/:groupId"
+              element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/group"
+              element={
+                <ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>
+              }
+            />
+            <Route
+              path="/groups/create"
+              element={
+                <ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>
+              }
+            />
+            <Route
+              path="/entertainment"
+              element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/changepassword"
+              element={
+                <ProtectedRoute>{<ChangePasswordPage />}</ProtectedRoute>
+              }
+            />
+            <Route
+              path="/ads"
+              element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/stories"
+              element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
+            />
+            <Route
+              path="/search"
+              element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
+            />
+          </Routes>
+        </LayoutWithGlobalComponents>
       </Router>
     </div>
   );

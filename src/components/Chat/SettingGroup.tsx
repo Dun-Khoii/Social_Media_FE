@@ -16,6 +16,8 @@ import {
   MoreHorizontal,
   Volume2,
   User,
+  MessageCircle,
+  UserCog,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Avatar from "../Avatar";
@@ -24,6 +26,7 @@ import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { useGroupSettings } from "../../hooks/ChatHooks/useGroupSettings";
 import AddMemberModal from "./AddMemberModal";
 import { getChannelDetails } from "../../api/chat-channel";
+import { Link } from "react-router-dom";
 
 interface SettingsGroupProps {
   onClose: () => void;
@@ -490,6 +493,38 @@ const SettingsGroup = ({
                           {activeMenuMemberId === member.userId._id && (
                             <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl shadow-2xl z-50 overflow-hidden">
                               <div className="py-1">
+                                <Link
+                                  to={`/profile/${member.userId._id}`}
+                                  onClick={() => {
+                                    setActiveMenuMemberId(null);
+                                  }}
+                                  className="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gradient-to-r hover:from-red-50 hover:to-rose-50 dark:hover:from-red-900/20 dark:hover:to-rose-900/20 transition-all duration-200 disabled:opacity-50 group/item"
+                                >
+                                  <div className="p-1.5 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover/item:bg-blue-200 dark:group-hover/item:bg-blue-900/50 transition-colors">
+                                    <User className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                                  </div>
+                                  <span className="text-base font-medium text-gray-900 dark:text-white">
+                                    View Profile
+                                  </span>
+                                </Link>
+                                <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
+                                <button
+                                  onClick={() => {
+                                    setSelectedChat(member.userId._id);
+                                    onClose();
+                                    setActiveMenuMemberId(null);
+                                  }}
+                                  disabled={loading}
+                                  className="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gradient-to-r transition-all duration-200 disabled:opacity-50 group/item"
+                                >
+                                  <div className="p-1.5 bg-green-100 dark:bg-green-900/30 rounded-lg group-hover/item:bg-green-200 dark:group-hover/item:bg-green-900/50 transition-colors">
+                                    <MessageCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
+                                  </div>
+                                  <span className="text-base font-medium text-gray-900 dark:text-white">
+                                    Message with {member.userId.name}
+                                  </span>
+                                </button>
+                                <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                                 <button
                                   onClick={() => {
                                     handleChangeRole(
@@ -505,18 +540,16 @@ const SettingsGroup = ({
                                 >
                                   <div className="p-1.5 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg group-hover/item:bg-yellow-200 dark:group-hover/item:bg-yellow-900/50 transition-colors">
                                     {member.role === "admin" ? (
-                                      <User className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                                      <UserCog className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
                                     ) : (
                                       <Crown className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
                                     )}
                                   </div>
-                                  <div>
-                                    <span className="text-base font-medium text-gray-900 dark:text-white">
-                                      {member.role === "admin"
-                                        ? "Unset Admin"
-                                        : "Set Admin"}
-                                    </span>
-                                  </div>
+                                  <span className="text-base font-medium text-gray-900 dark:text-white">
+                                    {member.role === "admin"
+                                      ? "Unset Admin"
+                                      : "Set Admin"}
+                                  </span>
                                 </button>
 
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
