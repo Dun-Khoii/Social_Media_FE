@@ -20,9 +20,9 @@ interface CallUser {
 
 interface UseAgoraCallProps {
   channelId?: string;
-  onCallEnd?: () => void;
   onUserJoined?: (user: CallUser) => void;
   onUserLeft?: (uid: string) => void;
+  onCallEnd?: () => void; // Callback khi cuộc gọi kết thúc - gọi lên useCallManager
   participants?: Array<{
     userId: string; // Database user ID
     name: string;
@@ -42,9 +42,9 @@ const formatDuration = (seconds: number): string => {
 
 export const useAgoraCall = ({
   channelId,
-  onCallEnd,
   onUserJoined,
   onUserLeft,
+  onCallEnd,
   participants = [],
   currentUserId,
 }: UseAgoraCallProps = {}) => {
@@ -175,6 +175,69 @@ export const useAgoraCall = ({
 
     playRingTone();
   }, [callState]);
+
+  // Tách hàm dọn dẹp tài nguyên thành một hàm riêng
+  const cleanupCallResources = useCallback(async () => {
+    // Stop duration timer first
+    if (durationIntervalRef.current) {
+      clearInterval(durationIntervalRef.current);
+      durationIntervalRef.current = null;
+    }
+
+    // Stop local tracks
+    if (localVideoRef.current) {
+      localVideoRef.current.stop();
+      localVideoRef.current.close();
+      localVideoRef.current = null;
+    }
+
+    if (localAudioRef.current) {
+      localAudioRef.current.stop();
+      localAudioRef.current.close();
+      localAudioRef.current = null;
+    }
+
+    // Leave channel
+    if (clientRef.current) {
+      await clientRef.current.leave();
+      clientRef.current = null;
+    }
+
+    // Reset local states
+    setCallState(CallState.ENDED);
+    setRemoteUsers([]);
+    setCallDuration(0);
+    setIsVideoEnabled(false);
+    setIsAudioEnabled(true);
+    callStartTimeRef.current = null;
+  }, []);
+
+  // End call - kết thúc cho mọi người
+  const endCall = useCallback(async () => {
+    try {
+      console.log("Ending call for all participants");
+
+      await cleanupCallResources();
+
+      // Gọi callback để thông báo cho useCallManager
+      onCallEnd?.();
+    } catch (error) {
+      console.error("Error ending call:", error);
+    }
+  }, [cleanupCallResources, onCallEnd]);
+
+  // Leave call - chỉ tự rời đi
+  const leaveCall = useCallback(async () => {
+    try {
+      console.log("Leaving call without ending it for others");
+
+      await cleanupCallResources();
+
+      // KHÔNG gọi onCallEnd để không kết thúc cuộc gọi cho người khác
+    } catch (error) {
+      console.error("Error leaving call:", error);
+    }
+  }, [cleanupCallResources]);
 
   // Helper function to start call timer - only start once when call is answered
   const startCallTimer = useCallback(() => {
@@ -522,104 +585,6 @@ export const useAgoraCall = ({
     },
     [channelId, initializeClient, callState, currentUserId]
   );
-
-  // End call
-  const endCall = useCallback(async () => {
-    try {
-      // Stop duration timer first
-      if (durationIntervalRef.current) {
-        clearInterval(durationIntervalRef.current);
-        durationIntervalRef.current = null;
-      }
-
-      // Stop ring tone immediately
-      if (ringToneRef.current) {
-        try {
-          ringToneRef.current.pause();
-          if (ringToneRef.current.currentTime !== undefined) {
-            ringToneRef.current.currentTime = 0;
-          }
-        } catch (error) {
-          console.warn("Error stopping ring tone:", error);
-        }
-      }
-
-      // Stop and close local tracks
-      if (localVideoRef.current) {
-        localVideoRef.current.stop();
-        localVideoRef.current.close();
-        localVideoRef.current = null;
-      }
-
-      if (localAudioRef.current) {
-        localAudioRef.current.stop();
-        localAudioRef.current.close();
-        localAudioRef.current = null;
-      }
-
-      // Leave channel
-      if (clientRef.current) {
-        await clientRef.current.leave();
-        clientRef.current = null;
-      }
-
-      // Reset states
-      setCallState(CallState.ENDED);
-      setRemoteUsers([]);
-      setCallDuration(0);
-      setIsVideoEnabled(false); // Reset video state
-      setIsAudioEnabled(true); // Reset audio state to default
-      callStartTimeRef.current = null;
-
-      onCallEnd?.();
-    } catch (error) {
-      console.error("Error ending call:", error);
-    }
-  }, [onCallEnd]);
-
-  // Leave call without ending it for others
-  const leaveCall = useCallback(async () => {
-    try {
-      console.log("Leaving call without ending it for others");
-
-      // Stop duration timer first
-      if (durationIntervalRef.current) {
-        clearInterval(durationIntervalRef.current);
-        durationIntervalRef.current = null;
-      }
-
-      // Stop local tracks but don't notify others
-      if (localVideoRef.current) {
-        localVideoRef.current.stop();
-        localVideoRef.current.close();
-        localVideoRef.current = null;
-      }
-
-      if (localAudioRef.current) {
-        localAudioRef.current.stop();
-        localAudioRef.current.close();
-        localAudioRef.current = null;
-      }
-
-      // Leave channel quietly
-      if (clientRef.current) {
-        await clientRef.current.leave();
-        clientRef.current = null;
-      }
-
-      // Reset local states
-      setCallState(CallState.ENDED);
-      setRemoteUsers([]);
-      setCallDuration(0);
-      setIsVideoEnabled(false);
-      setIsAudioEnabled(true);
-      callStartTimeRef.current = null;
-
-      // Note: We don't call onCallEnd() callback to avoid triggering global call end events
-    } catch (error) {
-      console.error("Error leaving call:", error);
-    }
-  }, []);
 
   // Toggle video
   const toggleVideo = useCallback(async () => {

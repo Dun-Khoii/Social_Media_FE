@@ -12,11 +12,12 @@ interface CallInterfaceProps {
   channelId: string;
   callType: CallType;
   isVisible: boolean;
-  onClose: () => void;
+  onClose: () => void; // Kết thúc cuộc gọi cho mọi người - endCall
+  onLeave?: () => void; // Chỉ rời cuộc gọi - leaveCall
   chatName?: string;
   chatAvatar?: string;
-  currentUserId?: string; // Current user's database ID
-  isPrivateCall?: boolean; // Determine if this is a private call based on channel type (not participants count)
+  currentUserId?: string;
+  isPrivateCall?: boolean;
   participants?: Array<{
     id: string;
     name: string;
@@ -29,6 +30,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
   callType: initialCallType,
   isVisible,
   onClose,
+  onLeave, // Thêm prop mới này
   chatName = "Unknown",
   chatAvatar,
   currentUserId,
@@ -62,6 +64,25 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       avatar: p.avatar,
     })),
   });
+
+  // Đăng ký instance agoraCall với useCallManager
+  useEffect(() => {
+    // Import registerAgoraCallInstance từ ChatWidget prop hoặc context nếu cần
+    // Giả sử registerAgoraCallInstance được truyền qua props
+    if (window.registerAgoraCallInstance) {
+      window.registerAgoraCallInstance({
+        endCall,
+        leaveCall,
+      });
+    }
+
+    return () => {
+      // Unregister khi component unmount
+      if (window.registerAgoraCallInstance) {
+        window.registerAgoraCallInstance(null);
+      }
+    };
+  }, [endCall, leaveCall]);
 
   // Auto start call when component mounts
   useEffect(() => {
@@ -259,18 +280,25 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
     }
   }, [callType, remoteUsers.length]);
 
-  // Handle call end
+  // Handle call end - gọi onClose từ props (đã được truyền từ useCallManager)
   const handleEndCall = () => {
-    endCall();
+    endCall(); // Kết thúc kết nối Agora
     // Small delay before closing to ensure proper cleanup
     setTimeout(() => {
-      onClose();
+      onClose(); // Gọi callback từ useCallManager
     }, 100);
   };
 
+  // Handle leave call - chỉ rời khỏi cuộc gọi, không kết thúc cho người khác
   const handleLeaveCall = () => {
-    leaveCall();
-    // Small delay before closing to ensure proper cleanup
+    leaveCall(); // Rời khỏi kết nối Agora
+
+    // Gọi onLeave thay vì onClose
+    if (onLeave) {
+      setTimeout(() => {
+        onLeave(); // Gọi callback từ useCallManager.leaveCall
+      }, 100);
+    }
   };
 
   if (!isVisible) {

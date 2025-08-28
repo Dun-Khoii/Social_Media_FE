@@ -6,7 +6,6 @@ import { useCreateGroup } from "./useCreateGroup";
 import { searchFriends } from "../../api";
 import { useSettingGroup } from "./useSettingGroup";
 import { markChannelAsRead } from "../../api/channel-unread";
-import { useCallManager } from "../useCallManager";
 
 export const useChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -18,7 +17,6 @@ export const useChatWidget = () => {
   );
   const createGroup = useCreateGroup();
   const { newMessages, isConnected, clearNewMessages } = useMessaging();
-  const callManager = useCallManager();
 
   const settingGroup = useSettingGroup();
 
@@ -192,12 +190,5 @@ export const useChatWidget = () => {
     handleOpenSettingsGroup: settingGroup.handleOpenSettingsGroup,
     handleCloseSettingsGroup: settingGroup.handleCloseSettingsGroup,
 
-    // Call props
-    isCallActive: callManager.isCallActive,
-    currentCall: callManager.currentCall,
-    startAudioCall: callManager.startAudioCall,
-    startVideoCall: callManager.startVideoCall,
-    endCall: callManager.endCall,
-    getCallParticipants: callManager.getCallParticipants,
   };
 };
