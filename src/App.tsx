@@ -29,7 +29,10 @@ import ProfilePage from "./page/ProfilePage";
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
-      <Router>
+      <Router future={{
+        v7_relativeSplatPath: true,
+        v7_startTransition: true,
+      }}>
         <Routes>
           <Route path="/login" element={<AuthPage />} />
           <Route path="/game" element={<FlutterEmbed />} />

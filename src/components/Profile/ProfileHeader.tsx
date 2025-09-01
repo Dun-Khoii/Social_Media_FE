@@ -11,9 +11,15 @@ import {
   Send,
   MoreHorizontal,
 } from "lucide-react";
+import {
+  sendFriendRequest,
+  cancelFriendRequest,
+  getFriendsList,
+} from "../../api/friends";
 import Avatar from "../Avatar";
 import { updateAvatar, User } from "../../api";
 import ProfileEditPopup from "../ProfileEditPopup";
+import { useApp } from "../../contexts/AppContext";
 
 interface ProfileHeaderProps {
   user: User | null;
@@ -100,8 +106,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     <>
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         {/* Cover Photo with Blur Overlay */}
-        <div className="relative h-48 md:h-64 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
-          {/* Blur overlay to reduce confusion */}
+        <div className="relative h-72 md:h-90 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
           <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]">
             {user?.cover_photo_url ? (
               <>
@@ -137,155 +142,153 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         </div>
 
         {/* Profile Info */}
-        <div className="relative px-4 sm:px-6 pb-6">
-          {/* Avatar - Separated from background with better mobile spacing */}
-          <div className="flex justify-center -mt-12 sm:-mt-16 mb-4">
-            <div className="relative">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-full md:h-full bg-white dark:bg-gray-800 rounded-full p-1 shadow-xl border-4 border-white dark:border-gray-800">
-                <Avatar
-                  src={user?.avatar_url}
-                  name={user?.fullName}
-                  size="2xl"
-                />
+        <div className="relative p-4 px-4 sm:px-16" style={{ minHeight: 250 }}>
+          {/* Info Row: Avatar, Name, Email, Info khác bên trái - Nút bên phải */}
+          <div className="flex flex-row items-start gap-8 -mt-16">
+            {/* Left: Avatar + Name + Email + Info khác */}
+            <div className="flex flex-col items-start min-w-[260px] px-4 flex-1">
+              <div className="relative" style={{ minHeight: 112 }}>
+                <div className="w-32 h-32 bg-white dark:bg-gray-800 rounded-full p-0 shadow-xl border-2 border-white dark:border-gray-800 overflow-hidden">
+                  <Avatar
+                    src={user?.avatar_url}
+                    name={user?.fullName}
+                    size="2xl"
+                  />
+                </div>
+                {isOwnProfile && (
+                  <button
+                    onClick={handleAvatarUpload}
+                    className="absolute bottom-2 right-2 p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                  >
+                    <Camera className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              {isOwnProfile && (
+              <div className="mt-3">
+                <div className="flex items-center space-x-2 mb-1">
+                  <h1 className="text-2xl font-bold text-gray-900 dark:text-white font-poppins">
+                    {userInfo.name}
+                  </h1>
+                  {/* <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                    <span className="text-white text-xs">✓</span>
+                  </div> */}
+                </div>
+                <p className="text-gray-600 dark:text-gray-300 text-sm">
+                  {userInfo.email}
+                </p>
+                <p className="mt-3 text-gray-700 dark:text-gray-300 leading-relaxed mb-2 break-words max-w-[380px]">
+                  {userInfo.bio}
+                </p>
+              </div>
+              {/* Info row: vị trí & thời gian */}
+              <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
+                <div className="flex items-center space-x-1">
+                  <MapPin className="w-4 h-4" />
+                  <span>{userInfo.location}</span>
+                </div>
+                <div className="flex items-center space-x-1">
+                  <Calendar className="w-4 h-4" />
+                  <span>{userInfo.joinDate}</span>
+                </div>
+              </div>
+              {/* Stats */}
+              <div className="flex items-center gap-8 mb-2 mt-4 -ml-3">
+                <div className="text-center">
+                  <div className="text-xl font-bold text-gray-900 dark:text-white">
+                    {userInfo.posts}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Posts
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-gray-900 dark:text-white">
+                    {userInfo.followers.toLocaleString()}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Followers
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xl font-bold text-gray-900 dark:text-white">
+                    {userInfo.following.toLocaleString()}
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Following
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Right: chỉ chứa các nút */}
+          </div>
+          {/* Nút button absolute sát góc phải dưới */}
+          <div className="absolute bottom-4 right-4 flex flex-col items-end gap-3">
+            {isOwnProfile && (
+              <>
                 <button
-                  onClick={handleAvatarUpload}
-                  className="absolute bottom-0 right-0 p-1.5 sm:p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105"
+                  onClick={handleOpenEditPopup}
+                  className="min-w-[130px] justify-center bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2 text-base"
                 >
-                  <Camera className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <Edit3 className="w-4 h-4" />
+                  <span>Edit Profile</span>
                 </button>
-              )}
-            </div>
-          </div>
-
-          {/* User Info */}
-          <div className="text-center mb-6">
-            <div className="flex items-center justify-center space-x-2 mb-2">
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white font-poppins">
-                {userInfo.name}
-              </h1>
-              <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs">✓</span>
-              </div>
-            </div>
-            {/* Reduced font size for username */}
-            <p className="text-gray-600 dark:text-gray-300 mb-3 text-sm sm:text-base">
-              {userInfo.email}
-            </p>
-
-            {/* Increased padding for bio description */}
-            <div className="px-4 sm:px-8 mb-4">
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-md mx-auto">
-                {userInfo.bio}
-              </p>
-            </div>
-
-            {/* Location and Website */}
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400 mb-4">
-              <div className="flex items-center space-x-1">
-                <MapPin className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span>{userInfo.location}</span>
-              </div>
-              {/* <div className="flex items-center space-x-1">
-                <LinkIcon className="w-3 h-3 sm:w-4 sm:h-4" />
-                <a
-                  href={userInfo.website}
-                  className="text-purple-500 hover:text-purple-600 transition-colors truncate max-w-32 sm:max-w-none"
+                <button className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center space-x-2 text-base">
+                  <Settings className="w-4 h-4" />
+                  <span>Settings</span>
+                </button>
+              </>
+            )}
+            {!isOwnProfile && (
+              <>
+                <button
+                  onClick={() => {}}
+                  className={`min-w-[150px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
+                    isFollowing
+                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
+                  }`}
                 >
-                  {userInfo.website}
-                </a>
-              </div> */}
-              <div className="flex items-center space-x-1">
-                <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span>{userInfo.joinDate}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="flex items-center justify-center space-x-6 sm:space-x-8 mb-6">
-            <div className="text-center">
-              <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
-                {userInfo.posts}
-              </div>
-              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                Posts
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
-                {userInfo.followers.toLocaleString()}
-              </div>
-              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                Followers
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
-                {userInfo.following.toLocaleString()}
-              </div>
-              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                Following
-              </div>
-            </div>
-          </div>
-
-          {isOwnProfile ? (
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={handleOpenEditPopup}
-                className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm sm:text-base"
-              >
-                <Edit3 className="w-4 h-4" />
-                <span>Edit Profile</span>
-              </button>
-              <button className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
-                <Settings className="w-4 h-4" />
-                <span>Settings</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={() => {}}
-                className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 ${
-                  isFollowing
-                    ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                    : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                }`}
-              >
-                {isFollowing ? (
+                  {isFollowing ? (
+                    <>
+                      <UserMinus className="w-4 h-4" />
+                      <span>Bạn bè</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-4 h-4" />
+                      <span>Add Friend</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={() => {}}
+                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
+                    isFollowing
+                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
+                  }`}
+                >
+                  {isFollowing ? (
+                    <UserMinus className="w-4 h-4" />
+                  ) : (
+                    <UserPlus className="w-4 h-4" />
+                  )}
+                  <span>{isFollowing ? "Unfollow" : "Follow"}</span>
+                </button>
+                <button
+                  onClick={() => {}}
+                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
+                    isFollowing
+                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
+                  }`}
+                >
                   <Send className="w-4 h-4" />
-                ) : (
-                  <UserPlus className="w-4 h-4" />
-                )}
-                <span>{isFollowing ? "Unfriend" : "Add Friend"}</span>
-              </button>
-              <button
-                onClick={() => {}}
-                className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 ${
-                  isFollowing
-                    ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                    : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                }`}
-              >
-                {isFollowing ? (
-                  <UserMinus className="w-4 h-4" />
-                ) : (
-                  <UserPlus className="w-4 h-4" />
-                )}
-                <span>{isFollowing ? "Unfollow" : "Follow"}</span>
-              </button>
-              <button
-                onClick={() => {}}
-                className="px-6 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2"
-              >
-                <Send className="w-4 h-4" />
-                <span>Message</span>
-              </button>
-            </div>
-          )}
+                  <span>Message</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 

@@ -152,12 +152,11 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
           {/* Avatar */}
           <div className="mb-6 flex items-center">
             <div className="relative">
-              <div className="w-20 h-20 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
+              <div className="w-32 h-32 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
                 <Avatar 
                   src={avatarPreview || user?.avatar_url} 
                   name={user?.fullName}
-                  size="xl"
-                  className="w-full h-full object-cover"
+                  size="2xl"
                 />
               </div>
               <div className="absolute bottom-0 right-0">

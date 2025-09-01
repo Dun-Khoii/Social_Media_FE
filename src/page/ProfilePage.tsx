@@ -45,14 +45,15 @@ const ProfilePage = () => {
     respondToFriendRequest,
     loading,
     error,
+    privacyFlags,
   } = useProfileData(profileUserId, isOwnProfile);
 
   const userInfo = {
     name: user?.fullName || "User Name",
-    email: user?.email || "email@example.com",
+    email: user?.email || "",
     username: user?.email?.split("@")[0] || "username",
     bio: user?.bio || "",
-    location: "San Francisco, CA", // Default location
+    location: "HCM CITY",
     joinDate: formatDate(user?.createdAt || new Date().toISOString()),
     posts: userPosts?.length || 0,
     followers: followers?.length || 0,
@@ -168,6 +169,12 @@ const ProfilePage = () => {
                   handleTabChange={handleTabChange}
                   tabLoading={tabLoading}
                   isOwnProfile={isOwnProfile}
+                  canViewPosts={privacyFlags.canViewPosts}
+                  canViewPhotos={privacyFlags.canViewPhotos}
+                  canViewVideos={privacyFlags.canViewVideos}
+                  canViewFriends={privacyFlags.canViewFriends}
+                  canViewGroups={privacyFlags.canViewGroups}
+                  privacyFlags={privacyFlags}
                 />
 
                 {/* Tab Content */}
@@ -183,6 +190,13 @@ const ProfilePage = () => {
                     groups={groups}
                     handleCommentClick={handleCommentClick}
                     respondToFriendRequest={respondToFriendRequest}
+                    privacyFlags={privacyFlags || {
+                      canViewPosts: false,
+                      canViewPhotos: false,
+                      canViewVideos: false,
+                      canViewFriends: false,
+                      canViewGroups: false,
+                    }}
                   />
                 </div>
               </div>

@@ -332,7 +332,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                         size='md'
                       />
                       <div>
-                        <h4 className='font-semibold text-gray-900 dark:text-white'>
+                        <h4 className='font-semibold text-gray-900 dark:text-white max-w-[130px] truncate'>
                           {user?.fullName}
                         </h4>
                       </div>

@@ -168,6 +168,9 @@ export interface UserSetting {
   key:
   | "profile"
   | "profile.email"
+  | "profile.post"
+  | "profile.photo"
+  | "profile.video"
   | "profile.phone"
   | "profile.bio"
   | "profile.location"
@@ -186,6 +189,9 @@ export interface UpdateUserSettingData {
   | "profile"
   | "profile.email"
   | "profile.phone"
+  | "profile.post"
+  | "profile.photo"
+  | "profile.video"
   | "profile.bio"
   | "profile.location"
   | "profile.birthday"
@@ -208,7 +214,15 @@ export interface DefaultUserSettings {
     value: string;
     privacy_level: "public";
   };
-  "profile.phone": {
+  "profile.post": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.photo": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.video": {
     value: string;
     privacy_level: "public";
   };
@@ -224,24 +238,12 @@ export interface DefaultUserSettings {
     value: string;
     privacy_level: "friends";
   };
-  "notifications.email": {
-    value: boolean;
-    privacy_level: "private";
-  };
-  "notifications.push": {
-    value: boolean;
-    privacy_level: "private";
-  };
   "ui.theme": {
     value: "light" | "dark";
     privacy_level: "public";
   };
   "ui.language": {
     value: "vi" | "en";
-    privacy_level: "public";
-  };
-  "privacy.profile_visibility": {
-    value: "public" | "friends" | "private";
     privacy_level: "public";
   };
 }

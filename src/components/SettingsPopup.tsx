@@ -35,6 +35,19 @@ interface SettingsPopupProps {
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const { isDark, toggleTheme } = useTheme();
   const { user, updateProfile, updateAvatar } = useAuth();
+  const [phoneError, setPhoneError] = useState("");
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let val = e.target.value.replace(/\D/g, "");
+
+    if (val.length > 12) {
+      setPhoneError("Số điện thoại không được quá 12 số");
+    } else {
+      setPhoneError("");
+    }
+
+    val = val.slice(0, 12); // tự động cắt còn 12
+    setAccountData((prev) => ({ ...prev, phone: val }));
+  };
 
   // Sử dụng hook useUserSettings
   const { settings, loadSettings } = useUserSettings();
@@ -179,7 +192,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   };
   const [profilePrivacy, setProfilePrivacy] = useState("public");
   const [emailPrivacy, setEmailPrivacy] = useState("public");
-  const [phonePrivacy, setPhonePrivacy] = useState("public");
+  const [postPrivacy, setPostPrivacy] = useState("public");
+  const [photoPrivacy, setPhotoPrivacy] = useState("public");
+  const [videoPrivacy, setVideoPrivacy] = useState("public");
   const [friendsPrivacy, setFriendsPrivacy] = useState("public");
   const [groupsPrivacy, setGroupsPrivacy] = useState("public");
 
@@ -190,8 +205,14 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     setEmailPrivacy(
       settings.find((s) => s.key === "profile.email")?.privacy_level || "public"
     );
-    setPhonePrivacy(
-      settings.find((s) => s.key === "profile.phone")?.privacy_level || "public"
+    setPostPrivacy(
+      settings.find((s) => s.key === "profile.post")?.privacy_level || "public"
+    );
+    setPhotoPrivacy(
+      settings.find((s) => s.key === "profile.photo")?.privacy_level || "public"
+    );
+    setVideoPrivacy(
+      settings.find((s) => s.key === "profile.video")?.privacy_level || "public"
     );
     setGroupsPrivacy(
       settings.find((s) => s.key === "profile.group")?.privacy_level || "public"
@@ -206,7 +227,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       const settings = [
         { key: "profile", privacy_level: profilePrivacy },
         { key: "profile.email", privacy_level: emailPrivacy },
-        { key: "profile.phone", privacy_level: phonePrivacy },
+        { key: "profile.post", privacy_level: postPrivacy },
+        { key: "profile.photo", privacy_level: photoPrivacy },
+        { key: "profile.video", privacy_level: videoPrivacy },
         { key: "profile.friend", privacy_level: friendsPrivacy },
         { key: "profile.group", privacy_level: groupsPrivacy },
       ];
@@ -265,9 +288,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <input
             type="text"
             value={accountData.fullName}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, fullName: e.target.value }))
-            }
+            onChange={(e) => {
+              const input = e.target.value;
+              if (input.length <= 30) {
+                setAccountData((prev) => ({ ...prev, fullName: input }));
+              }
+            }}
+            maxLength={30}
             className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           />
         </div>
@@ -289,25 +316,17 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <input
             type="tel"
             value={accountData.phone}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, phone: e.target.value }))
-            }
+            onChange={(e) => {
+              const val = e.target.value.replace(/\D/g, "").slice(0, 12);
+              setAccountData((prev) => ({ ...prev, phone: val }));
+            }}
+            maxLength={12}
+            pattern="[0-9]{10,12}"
+            inputMode="numeric"
             className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            placeholder="Nhập số điện thoại"
           />
         </div>
-        {/* <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Location
-          </label>
-          <input
-            type="text"
-            value={accountData.location}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, location: e.target.value }))
-            }
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-          />
-        </div> */}
       </div>
       <div>
         <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -318,25 +337,11 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           onChange={(e) =>
             setAccountData((prev) => ({ ...prev, bio: e.target.value }))
           }
+          maxLength={100}
           rows={3}
           className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
           placeholder="Tell us about yourself..."
         />
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          onClick={handleSaveAccount}
-          disabled={loading}
-          className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? (
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          <span>{loading ? "Saving..." : "Save Changes"}</span>
-        </button>
       </div>
     </div>
   );
@@ -474,38 +479,16 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
       </div>
-
-      <div className="flex justify-end">
-        <button
-          onClick={() => {
-            // Handle security save
-            if (securityData.newPassword !== securityData.confirmPassword) {
-              showMessage("error", "Passwords do not match!");
-              return;
-            }
-
-            if (
-              securityData.newPassword &&
-              securityData.newPassword.length < 6
-            ) {
-              showMessage("error", "Password must be at least 6 characters!");
-              return;
-            }
-
-            // Add password change logic here
-            showMessage("success", "Security settings updated!");
-          }}
-          disabled={loading}
-          className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? (
-            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          <span>{loading ? "Saving..." : "Save Changes"}</span>
-        </button>
-      </div>
+      <button
+        onClick={() => {
+          onClose();
+          window.open("/changepassword", "_blank");
+        }}
+        className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
+      >
+        <Lock className="w-4 h-4" />
+        <span>Change password</span>
+      </button>
     </div>
   );
 
@@ -520,7 +503,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     return (
       <div className="space-y-4">
         <div className="gap-4">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
             Privacy Settings
           </h3>
           <div className="space-y-3 mt-4">
@@ -560,12 +543,49 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <div className="space-y-3 mt-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Phone
+                Post
               </label>
               <select
-                value={phonePrivacy}
+                value={postPrivacy}
                 onChange={(e) => {
-                  setPhonePrivacy(e.target.value);
+                  setPostPrivacy(e.target.value);
+                }}
+                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="public">Public</option>
+                <option value="friends">Friends only</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+          </div>
+          <div className="space-y-3 mt-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Photo
+              </label>
+              <select
+                value={photoPrivacy}
+                onChange={(e) => {
+                  setPhotoPrivacy(e.target.value);
+                }}
+                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value="public">Public</option>
+                <option value="friends">Friends only</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-3 mt-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Video
+              </label>
+              <select
+                value={videoPrivacy}
+                onChange={(e) => {
+                  setVideoPrivacy(e.target.value);
                 }}
                 className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
               >
@@ -612,20 +632,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </select>
             </div>
           </div>
-        </div>
-        <div className="flex justify-end">
-          <button
-            onClick={handleSavePrivacy}
-            disabled={loading}
-            className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            <span>{loading ? "Saving..." : "Save Changes"}</span>
-          </button>
         </div>
       </div>
     );
@@ -709,6 +715,42 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         return renderInterfaceTab();
       default:
         return renderAccountTab();
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      if (activeTab === 0) {
+        await handleSaveAccount();
+      } else if (activeTab === 1) {
+        // Security tab
+        if (securityData.newPassword !== securityData.confirmPassword) {
+          showMessage("error", "Passwords do not match!");
+          setLoading(false);
+          return;
+        }
+        if (securityData.newPassword && securityData.newPassword.length < 6) {
+          showMessage("error", "Password must be at least 6 characters!");
+          setLoading(false);
+          return;
+        }
+        // TODO: Gọi API đổi mật khẩu nếu có
+        showMessage("success", "Security settings updated!");
+      } else if (activeTab === 2) {
+        await handleSavePrivacy();
+      } else if (activeTab === 3) {
+        // Interface tab: nếu có lưu gì thì xử lý ở đây
+        showMessage("success", "Interface settings updated!");
+      }
+      // Sau khi lưu thành công, reload lại trang
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000); // Đợi 1 giây để hiển thị thông báo trước khi reload
+    } catch (error) {
+      showMessage("error", "Có lỗi xảy ra khi lưu!");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -797,27 +839,22 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               <div className="flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3 p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
                 <button
                   onClick={onClose}
-                  className="w-full sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                  className="bg-gray-300 w-full rounded-lg sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={() => {
-                    onClose();
-                    window.open("/changepassword", "_blank");
-                  }}
-                  className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
+                  onClick={handleSave}
+                  disabled={loading}
+                  className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Lock className="w-4 h-4" />
-                  <span>Change password</span>
+                  {loading ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  <span>{loading ? "Saving..." : "Save Changes"}</span>
                 </button>
-                {/* <button
-                  onClick={handleSaveAccount}
-                  className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
-                >
-                  <Save className="w-3 h-3" />
-                  <span>Save Changes</span>
-                </button> */}
               </div>
             </Dialog.Panel>
           </div>

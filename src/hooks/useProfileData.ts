@@ -25,7 +25,7 @@ import { useApp } from "../contexts/AppContext";
 
 export const useProfileData = (
   userId?: string,
-  isOwnProfile?: boolean = true
+  isOwnProfile: boolean = true
 ) => {
   const { user: currentUser } = useAuth();
   const { setSelectedPost, setShowCommentPopup } = useApp();
@@ -57,6 +57,13 @@ export const useProfileData = (
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [joinedGroups, setJoinedGroups] = useState([]);
   const [groups, setGroups] = useState([]);
+  const [privacyFlags, setPrivacyFlags] = useState({
+    canViewPosts: false,
+    canViewPhotos: false,
+    canViewVideos: false,
+    canViewFriends: false,
+    canViewGroups: false,
+  });
 
   // Loading states for each tab
   const [tabLoading, setTabLoading] = useState<{ [key: string]: boolean }>({
@@ -72,32 +79,46 @@ export const useProfileData = (
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set());
 
   const fetchUserProfile = useCallback(async () => {
-    if (fetchedUserIdRef.current === userId) {
-      return;
-    }
+    // if (fetchedUserIdRef.current === userId) {
+    //   return;
+    // }
 
     try {
       setLoading(true);
       setError(null);
-      console.log("🔄 Fetching user profile:", { userId, isOwnProfile });
-
       let userData;
-
+      let flags = {
+        canViewPosts: true,
+        canViewPhotos: true,
+        canViewVideos: true,
+        canViewFriends: true,
+        canViewGroups: true,
+      };
       if (isOwnProfile) {
         userData = currentUser;
       } else {
-        const response = await getUserById(userId);
-        userData = response.data;
+        // Gọi API getProfileWithPrivacy
+        if (!userId) {
+          throw new Error("User ID is required to fetch profile");
+        }
+        const response = await getUserById(userId); // response.data phải có các trường flag
+        userData = response.data.profile;
+        flags = {
+          canViewPosts: response.data.canViewPosts,
+          canViewPhotos: response.data.canViewPhotos,
+          canViewVideos: response.data.canViewVideos,
+          canViewFriends: response.data.canViewFriends,
+          canViewGroups: response.data.canViewGroups,
+        };
       }
-
       if (!userData) {
         throw new Error("User not found");
       }
 
       setUser(userData);
+      setPrivacyFlags(flags);
       fetchedUserIdRef.current = userId;
     } catch (error: any) {
-      console.error("❌ Error fetching user profile:", error);
       setError(error.response?.data?.message || "Failed to load profile");
     } finally {
       setLoading(false);
@@ -107,13 +128,16 @@ export const useProfileData = (
   // ✅ Fetch tab-specific data - memoized properly
   const fetchTabData = useCallback(
     async (tab: string) => {
-      if (!user?._id) {
-        console.log("🚫 No user ID available for tab fetch");
-        return;
-      }
+      if (!user?._id) return;
+      if (loadedTabs.has(tab)) return;
 
-      if (loadedTabs.has(tab)) {
-        return;
+      // Kiểm tra quyền trước khi gọi API
+      if (!isOwnProfile) {
+        if (tab === "posts" && !privacyFlags.canViewPosts) return;
+        if (tab === "photos" && !privacyFlags.canViewPhotos) return;
+        if (tab === "videos" && !privacyFlags.canViewVideos) return;
+        if (tab === "friends" && !privacyFlags.canViewFriends) return;
+        if (tab === "groups" && !privacyFlags.canViewGroups) return;
       }
 
       setTabLoading((prev) => ({ ...prev, [tab]: true }));
@@ -129,7 +153,6 @@ export const useProfileData = (
 
           case "photos":
             const photosResponse = await getUserImages(targetUserId);
-            console.log(photosResponse);
             setUserPhotos(photosResponse.data.data || []);
             break;
 
@@ -168,7 +191,7 @@ export const useProfileData = (
         setTabLoading((prev) => ({ ...prev, [tab]: false }));
       }
     },
-    [user?._id, userId, isOwnProfile, currentUser?._id]
+    [user?._id, userId, isOwnProfile, currentUser?._id, privacyFlags, loadedTabs]
   );
 
   const loadSidebarData = useCallback(async () => {
@@ -204,7 +227,6 @@ export const useProfileData = (
   // ✅ Load posts when user changes - only once
   useEffect(() => {
     if (user?._id && !loadedTabs.has("posts")) {
-      console.log("🎯 Effect: Loading initial posts");
       fetchTabData("posts");
     }
   }, [user?._id]);
@@ -297,5 +319,6 @@ export const useProfileData = (
     // Actions
     handleCommentClick,
     respondToFriendRequest,
+    privacyFlags,
   };
 };

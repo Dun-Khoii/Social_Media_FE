@@ -24,16 +24,19 @@ const TabInvites = ({
         friendRequests.map((invite) => (
           <div
             key={invite._id}
-            className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl"
+            className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl min-w-[320px] max-w-[400px] mx-auto"
           >
             <div className="flex items-center space-x-3">
-              <Avatar
-                src={invite.avatar_url}
-                name={invite.fullName || "User"}
-                size="md"
-              />
+              <div className="w-12 h-10 flex-shrink-0">
+                <Avatar
+                  src={invite.avatar_url}
+                  name={invite.fullName || "User"}
+                  size="md"
+                  className="w-full h-10 rounded-full object-cover"
+                />
+              </div>
               <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                <h4 className="font-semibold text-gray-900 dark:text-white text-sm max-w-[120px] truncate">
                   {invite.fullName || "Unknown User"}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -47,14 +50,14 @@ const TabInvites = ({
                 onClick={() => respondToFriendRequest(invite._id, "accept")}
               >
                 <Check className="w-4 h-4" />
-                <span>Accept</span>
+                {/* <span>Accept</span> */}
               </button>
               <button
                 className="px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors flex items-center space-x-1"
                 onClick={() => respondToFriendRequest(invite._id, "decline")}
               >
                 <X className="w-4 h-4" />
-                <span>Decline</span>
+                {/* <span>Decline</span> */}
               </button>
             </div>
           </div>
