@@ -12,8 +12,11 @@ import MessageInput from "./MessageInput";
 import Avatar from "../Avatar";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../contexts/AuthContext";
+import ActiveCallBanner from "../Call/ActiveCallBanner";
+import { CallType } from "../../config/agora.config";
+import { formatCallDuration } from "../../utils/timeUtils";
 
 interface ChatGroupProps {
   selectedChat: ChatItem;
@@ -38,6 +41,8 @@ interface ChatGroupProps {
   // Call props
   startAudioCall: (chat: ChatItem) => void;
   startVideoCall: (chat: ChatItem) => void;
+  activeCalls: any[];
+  joinExistingCall: (existingChannelId: string, type: CallType) => void;
 }
 
 const ChatGroup: React.FC<ChatGroupProps> = ({
@@ -61,6 +66,8 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   handleOpenSettingsGroup,
   startAudioCall,
   startVideoCall,
+  activeCalls,
+  joinExistingCall,
 }) => {
   const { user } = useAuth();
   // Group members
@@ -81,9 +88,12 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   const handleVideoCall = () => {
     startVideoCall(selectedChat);
   };
+  const activeCallForThisChat = activeCalls.find(
+    (call) => call.chatId === selectedChat._id
+  );
 
   return (
-    <>
+    <div className="relative flex flex-col h-full">
       {/* Group Chat Header */}
       <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white">
         <div className="flex items-center justify-between">
@@ -169,18 +179,24 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
         </div>
       </div>
 
+      {activeCallForThisChat && (
+        <ActiveCallBanner
+          chatName={selectedChat.name}
+          callType={CallType.VIDEO}
+          participantsCount={activeCallForThisChat.participantsCount + 1}
+          onJoin={() => {
+            console.log("Joining existing call:", activeCallForThisChat.channelId);
+            joinExistingCall(activeCallForThisChat.channelId, CallType.VIDEO);
+          }}
+          duration={formatCallDuration(activeCallForThisChat.duration)}
+          className="mt-0 mx-0 rounded-t-none z-50" // Thay đổi từ top-0 thành mt-0 và thêm z-10
+        />
+      )}
+
       {/* Messages Container */}
       <div
         ref={messagesContainerRef}
-        onScroll={
-          handleScroll
-            ? (e) => {
-                // Only pass actual user scrolling events to the handler
-                // Let the hook determine if it should be processed
-                handleScroll(e);
-              }
-            : undefined
-        }
+        onScroll={handleScroll}
         className="flex-1 p-3 space-y-3 overflow-y-auto bg-gray-50 dark:bg-gray-900"
       >
         {conversationLoading ? (
@@ -371,7 +387,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
         fileInputRef={fileInputRef}
         placeholder={`Enter a message to ${selectedChat.name || "group"}...`}
       />
-    </>
+    </div>
   );
 };
 

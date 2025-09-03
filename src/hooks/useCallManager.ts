@@ -30,6 +30,7 @@ const hashCode = (str: string): number => {
 interface AgoraCallRef {
   endCall: () => void;
   leaveCall: () => void;
+  joinExistingCall: (existingChannelId: string, type: CallType) => void;
 }
 
 export const useCallManager = () => {
@@ -43,7 +44,7 @@ export const useCallManager = () => {
   // Tạo ref để lưu trữ tham chiếu đến instance useAgoraCall
   const agoraCallRef = useRef<AgoraCallRef | null>(null);
 
-  const { sendCallNotification, endCallForAll } = useCallNotification();
+  const { sendCallNotification, endCallForAll, activeCalls } = useCallNotification();
 
   // Listen for call ended from other participants
   useEffect(() => {
@@ -200,7 +201,7 @@ export const useCallManager = () => {
           currentCall.chatInfo.members.length > 2);
 
       if (participants.length > 0) {
-        endCallForAll(currentCall.channelId, participants, isGroupCall);
+        endCallForAll(currentCall.channelId, participants, isGroupCall, currentCall.chatInfo._id);
       }
 
       // Kết thúc kết nối Agora thông qua callback
@@ -212,6 +213,13 @@ export const useCallManager = () => {
     setIsCallActive(false);
     setCurrentCall(null);
   }, [currentCall, endCallForAll, getParticipants]);
+
+  // Tham gia cuộc gọi hiện có
+  const joinExistingCall = useCallback((existingChannelId: string, type: CallType) => {
+    if (agoraCallRef.current) {
+      agoraCallRef.current.joinExistingCall(existingChannelId, type);
+    }
+  }, []);
 
   // Generate call participants from chat members
   const getCallParticipants = useCallback((chat: ChatItem) => {
@@ -258,5 +266,7 @@ export const useCallManager = () => {
     getCallParticipants,
     forceEndCall,
     registerAgoraCallInstance, // Export phương thức đăng ký
+    activeCalls,
+    joinExistingCall,
   };
 };

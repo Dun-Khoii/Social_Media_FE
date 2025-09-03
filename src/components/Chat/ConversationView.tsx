@@ -29,6 +29,9 @@ interface ConversationViewProps {
   // Call props
   startAudioCall: (chat: ChatItem) => void;
   startVideoCall: (chat: ChatItem) => void;
+
+  activeCalls: any[];
+  joinExistingCall: (existingChannelId: string, type: string) => void;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = (props) => {

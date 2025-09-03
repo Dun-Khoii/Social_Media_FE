@@ -54,6 +54,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
     toggleAudio,
     quickReset,
     leaveCall,
+    joinExistingCall,
   } = useAgoraCall({
     channelId,
     onCallEnd: onClose,
@@ -73,6 +74,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       window.registerAgoraCallInstance({
         endCall,
         leaveCall,
+        joinExistingCall,
       });
     }
 

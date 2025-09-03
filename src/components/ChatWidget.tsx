@@ -21,7 +21,6 @@ const ChatWidget: React.FC = () => {
   const chatProps = useChatWidget();
   const callManager = useCallManager();
   const { user } = useAuth();
-  const callInterfaceRef = useRef(null);
 
   // Đăng ký hàm registerAgoraCallInstance với window object
   useEffect(() => {

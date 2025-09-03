@@ -9,6 +9,7 @@ import AgoraRTC, {
 import { AGORA_CONFIG, CallType, CallState } from "../config/agora.config";
 import { generateTempToken } from "../utils/agoraUtils";
 import { getUserById } from "../api";
+import { formatCallDuration } from "../utils/timeUtils";
 
 interface CallUser {
   uid: string;
@@ -30,15 +31,6 @@ interface UseAgoraCallProps {
   }>;
   currentUserId?: string; // Current user's database ID
 }
-
-// Format duration helper
-const formatDuration = (seconds: number): string => {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins.toString().padStart(2, "0")}:${secs
-    .toString()
-    .padStart(2, "0")}`;
-};
 
 export const useAgoraCall = ({
   channelId,
@@ -217,6 +209,15 @@ export const useAgoraCall = ({
     try {
       console.log("Ending call for all participants");
 
+      // Add a guard to prevent duplicate calls
+      if (callState === CallState.ENDED) {
+        console.log("Call already ended, skipping duplicate endCall");
+        return;
+      }
+
+      // Set state to ENDED immediately to prevent multiple executions
+      setCallState(CallState.ENDED);
+
       await cleanupCallResources();
 
       // Gọi callback để thông báo cho useCallManager
@@ -224,7 +225,7 @@ export const useAgoraCall = ({
     } catch (error) {
       console.error("Error ending call:", error);
     }
-  }, [cleanupCallResources, onCallEnd]);
+  }, [cleanupCallResources, onCallEnd, callState]);
 
   // Leave call - chỉ tự rời đi
   const leaveCall = useCallback(async () => {
@@ -815,6 +816,89 @@ export const useAgoraCall = ({
     }
   }, [callState, participants.length, remoteUsers.length, endCall]);
 
+  // Thêm hàm joinExistingCall để tham gia vào cuộc gọi đang diễn ra
+  const joinExistingCall = useCallback(
+    async (existingChannelId: string, type: CallType) => {
+      try {
+        setCallState(CallState.CONNECTING);
+        setCallType(type);
+        setIsVideoEnabled(type === CallType.VIDEO);
+        setIsAudioEnabled(true);
+
+        const client = initializeClient();
+
+        if (!existingChannelId) {
+          throw new Error("Channel ID is required");
+        }
+
+        // Khởi tạo tracks âm thanh và video
+        const audioTrack = await AgoraRTC.createMicrophoneAudioTrack({
+          encoderConfig: "music_standard",
+        });
+        localAudioRef.current = audioTrack;
+
+        // Khởi tạo video track nếu là cuộc gọi video
+        if (type === CallType.VIDEO) {
+          try {
+            const devices = await AgoraRTC.getCameras();
+            if (devices.length > 0) {
+              const videoTrack = await AgoraRTC.createCameraVideoTrack({
+                encoderConfig: "480p_1",
+                optimizationMode: "motion",
+                facingMode: "user",
+              });
+              localVideoRef.current = videoTrack;
+            }
+          } catch (videoError) {
+            console.error("Không thể khởi tạo camera:", videoError);
+            setIsVideoEnabled(false);
+          }
+        }
+
+        // Tham gia kênh
+        const agoraUid = currentUserId || undefined;
+        const token = await generateTempToken(existingChannelId, agoraUid);
+
+        await client.join(
+          AGORA_CONFIG.APP_ID,
+          existingChannelId,
+          token,
+          agoraUid
+        );
+
+        // Publish tracks
+        const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [
+          audioTrack,
+        ];
+        if (localVideoRef.current) {
+          tracksToPublish.push(localVideoRef.current);
+        }
+
+        await client.publish(tracksToPublish);
+
+        // Đánh dấu đã tham gia cuộc gọi
+        startCallTimer();
+      } catch (error) {
+        console.error("Không thể tham gia cuộc gọi:", error);
+        setCallState(CallState.ENDED);
+
+        // Dọn dẹp tài nguyên nếu có lỗi
+        if (localVideoRef.current) {
+          localVideoRef.current.close();
+          localVideoRef.current = null;
+        }
+        if (localAudioRef.current) {
+          localAudioRef.current.close();
+          localAudioRef.current = null;
+        }
+        if (clientRef.current) {
+          await clientRef.current.leave().catch(console.error);
+        }
+      }
+    },
+    [currentUserId, initializeClient, startCallTimer]
+  );
+
   return {
     // State
     callState,
@@ -822,7 +906,7 @@ export const useAgoraCall = ({
     isVideoEnabled,
     isAudioEnabled,
     remoteUsers,
-    callDuration: formatDuration(callDuration),
+    callDuration: formatCallDuration(callDuration),
 
     // Local tracks
     localVideoTrack: localVideoRef.current,
@@ -841,5 +925,8 @@ export const useAgoraCall = ({
     // Utils
     isCallActive: callState === CallState.CONNECTED,
     isCallEnding: callState === CallState.ENDED,
+
+    // Thêm hàm joinExistingCall để tham gia vào cuộc gọi đang diễn ra
+    joinExistingCall,
   };
 };
