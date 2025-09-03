@@ -4,7 +4,7 @@ interface AvatarProps {
   src?: string | null;
   alt?: string;
   name?: string;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   className?: string;
   showOnlineStatus?: boolean;
   isOnline?: boolean;
@@ -23,6 +23,7 @@ const Avatar = ({
     md: "w-12 h-12",
     lg: "w-16 h-16",
     xl: "w-24 h-24",
+    "2xl": "w-32 h-32",
   };
 
   const onlineIndicatorSizes = {

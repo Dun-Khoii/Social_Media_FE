@@ -16,7 +16,11 @@ import {
   Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import Header from "../components/Header";
+import PekodaLogo from "../components/PekodaLogo";
 import { useTheme } from "../contexts/ThemeContext";
+import AppHeaderLayout from "../components/AppHeaderLayout";
+import GroupSidebar from "../components/GroupSidebar";
 import Avatar from "./Avatar";
 
 const CreateStoryPage: React.FC = () => {

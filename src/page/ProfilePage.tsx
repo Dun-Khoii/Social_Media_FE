@@ -45,16 +45,16 @@ const ProfilePage = () => {
     respondToFriendRequest,
     loading,
     error,
+    privacyFlags,
   } = useProfileData(profileUserId, isOwnProfile);
 
   const userInfo = {
     name: user?.fullName || "User Name",
-    email: user?.email || "email@example.com",
+    email: user?.email || "",
     username: user?.email?.split("@")[0] || "username",
     bio: user?.bio || "",
-    location: user?.location || "San Francisco, CA",
-    website: user?.website || "https://example.com",
-    joinDate: formatDate(user?.createdAt),
+    location: "HCM CITY",
+    joinDate: formatDate(user?.createdAt || new Date().toISOString()),
     posts: userPosts?.length || 0,
     followers: followers?.length || 0,
     following: following?.length || 0,
@@ -141,7 +141,7 @@ const ProfilePage = () => {
 
   return (
     <>
-      <div className='min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300'>
+      <div className='min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300'>
         {/* Header */}
         <div className='fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4'>
           <div className='lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]'>
@@ -159,7 +159,6 @@ const ProfilePage = () => {
                 user={user}
                 userInfo={userInfo}
                 isOwnProfile={isOwnProfile}
-                currentUser={currentUser}
               />
 
               {/* Tabs */}
@@ -170,6 +169,12 @@ const ProfilePage = () => {
                   handleTabChange={handleTabChange}
                   tabLoading={tabLoading}
                   isOwnProfile={isOwnProfile}
+                  canViewPosts={privacyFlags.canViewPosts}
+                  canViewPhotos={privacyFlags.canViewPhotos}
+                  canViewVideos={privacyFlags.canViewVideos}
+                  canViewFriends={privacyFlags.canViewFriends}
+                  canViewGroups={privacyFlags.canViewGroups}
+                  privacyFlags={privacyFlags}
                 />
 
                 {/* Tab Content */}
@@ -185,8 +190,13 @@ const ProfilePage = () => {
                     groups={groups}
                     handleCommentClick={handleCommentClick}
                     respondToFriendRequest={respondToFriendRequest}
-                    isOwnProfile={isOwnProfile}
-                    profileUser={user}
+                    privacyFlags={privacyFlags || {
+                      canViewPosts: false,
+                      canViewPhotos: false,
+                      canViewVideos: false,
+                      canViewFriends: false,
+                      canViewGroups: false,
+                    }}
                   />
                 </div>
               </div>

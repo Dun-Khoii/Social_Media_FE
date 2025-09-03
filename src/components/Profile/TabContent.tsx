@@ -21,6 +21,13 @@ interface TabContentProps {
     userId: string,
     action: "accept" | "decline"
   ) => Promise<void>;
+  privacyFlags: {
+    canViewPosts: boolean;
+    canViewPhotos: boolean;
+    canViewVideos: boolean;
+    canViewFriends: boolean;
+    canViewGroups: boolean;
+  };
 }
 
 const TabContent: React.FC<TabContentProps> = ({
@@ -34,8 +41,49 @@ const TabContent: React.FC<TabContentProps> = ({
   groups,
   handleCommentClick,
   respondToFriendRequest,
+  privacyFlags,
 }) => {
   const isTabLoading = tabLoading[activeTab] || false;
+
+  // if (activeTab === "posts" && !privacyFlags?.canViewPosts) {
+  //   return <div>You do not have permission to view this person's post.</div>;
+  // }
+  // kiểm tra quyền cho từng tab
+  if (activeTab === "posts" && !privacyFlags.canViewPosts) {
+    return (
+      <div className="text-center text-gray-500">
+        You do not have permission to view this person's post.
+      </div>
+    );
+  }
+  if (activeTab === "photos" && !privacyFlags.canViewPhotos) {
+    return (
+      <div className="text-center text-gray-500">
+        You do not have permission to view this person's photos.
+      </div>
+    );
+  }
+  if (activeTab === "videos" && !privacyFlags.canViewVideos) {
+    return (
+      <div className="text-center text-gray-500">
+        You do not have permission to view this person's videos.
+      </div>
+    );
+  }
+  if (activeTab === "friends" && !privacyFlags.canViewFriends) {
+    return (
+      <div className="text-center text-gray-500">
+        You do not have permission to view this person's friends.
+      </div>
+    );
+  }
+  if (activeTab === "groups" && !privacyFlags.canViewGroups) {
+    return (
+      <div className="text-center text-gray-500">
+        You do not have permission to view this person's groups.
+      </div>
+    );
+  }
 
   switch (activeTab) {
     case "photos":
@@ -58,13 +106,13 @@ const TabContent: React.FC<TabContentProps> = ({
     default:
       if (isTabLoading) {
         return (
-          <div className='flex justify-center items-center py-8'>
-            <div className='animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500'></div>
+          <div className="flex justify-center items-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
           </div>
         );
       }
       return (
-        <div className='space-y-6'>
+        <div className="space-y-6">
           {userPosts.length > 0 ? (
             userPosts.map((post: PostType) => (
               <Post
@@ -76,7 +124,7 @@ const TabContent: React.FC<TabContentProps> = ({
               />
             ))
           ) : (
-            <div className='text-center py-8 text-gray-500 dark:text-gray-400'>
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">
               No posts yet
             </div>
           )}

@@ -36,12 +36,21 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   useEffect(() => {
     const getReaction = async () => {
-      const res = await getUserReactionsForPosts(post._id);
-      const reactionResponse = await getPostReactions(post._id);
-      const resCountComments = await countCommentsOfPost(post._id);
-      setReaction(res.data.type || "");
-      setReactionData(reactionResponse.data || { reactions: [], counts: [] });
-      setCountComments(resCountComments.data || 0);
+      try {
+        const res = await getUserReactionsForPosts(post._id);
+        const reactionResponse = await getPostReactions(post._id);
+        const resCountComments = await countCommentsOfPost(post._id);
+        console.log("reaction ", reactionResponse.data);
+        setReaction(res.data.type || "");
+        setReactionData(reactionResponse.data || { reactions: [], counts: [] });
+        setCountComments(resCountComments.data || 0);
+      } catch (error) {
+        console.warn("Error loading reactions:", error);
+        // Set default values if API fails
+        setReaction("");
+        setReactionData({ reactions: [], counts: [] });
+        setCountComments(0);
+      }
     };
     getReaction();
   }, [post]);
@@ -131,7 +140,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
       {/* Post Content */}
       <div className="mb-4">
-        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
+        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
           {post.content}
         </p>
       </div>

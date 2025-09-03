@@ -8,7 +8,6 @@ import {
 } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
-import ProfilePage from "./page/ProfilePage";
 import GroupPage from "./page/GroupPage";
 import EntertainmentPage from "./page/EntertainmentPage";
 import AdsPage from "./page/AdsPage";
@@ -52,6 +51,7 @@ function LayoutWithGlobalComponents({ children }) {
     </>
   );
 }
+import ProfilePage from "./page/ProfilePage";
 
 function AppContent() {
   return (
