@@ -1,14 +1,8 @@
 import React, { useState, useEffect } from "react";
 import {
   Edit3,
-  Trash2,
-  Eye,
-  Heart,
-  MessageCircle,
   Newspaper,
-  Share2,
   MoreHorizontal,
-  Pin,
   Flag,
   Check,
   Loader2,
@@ -18,7 +12,6 @@ import {
   getPendingPostsInGroup,
   approvePost,
   rejectPost,
-  pinPost,
   banUser,
   type GroupPost,
 } from "../../../api/groupPosts";
@@ -75,11 +68,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
     return `${diffInDays} days ago`;
   };
 
-  const handleEdit = (postId: string) => {
-    console.log("Chỉnh sửa bài viết:", postId);
-    // TODO: Implement edit functionality
-  };
-
   const handleApprove = async (postId: string) => {
     try {
       setProcessingPostId(postId);
@@ -112,17 +100,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
       alert(err.response?.data?.message || "Failed to reject post");
     } finally {
       setProcessingPostId(null);
-    }
-  };
-
-  const handlePin = async (postId: string) => {
-    try {
-      await pinPost(groupId, postId);
-      console.log("Ghim bài viết:", postId);
-      // TODO: Update post pin status in local state
-    } catch (err: any) {
-      console.error("Error pinning post:", err);
-      alert(err.response?.data?.message || "Failed to pin post");
     }
   };
 
@@ -209,12 +186,12 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                    {post.user_id.username.charAt(0).toUpperCase()}
+                    <img src={post.user_id.avatar_url} alt={post.user_id.username} className="w-10 h-10 rounded-full" />
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
                       <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
-                        {post.user_id.username}
+                        {post.user_id.fullName}
                       </h4>
                       <span className="px-2 py-1 bg-yellow-100 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400 text-xs rounded-full">
                         {post.status}
@@ -227,20 +204,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
                 </div>
 
                 <div className="flex items-center space-x-1 relative">
-                  <button
-                    onClick={() => handlePin(post._id)}
-                    className="p-2 text-gray-400 hover:text-purple-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                    title="Pin post"
-                  >
-                    <Pin className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleEdit(post._id)}
-                    className="p-2 text-gray-400 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-                    title="Edit post"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
                   <button
                     className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                     onClick={() => toggleBanMenu(post._id)}
@@ -282,7 +245,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
               </div>
 
               {/* Post Content */}
-              {/* Post Content */}
               <div className="text-gray-900 dark:text-white text-sm mb-3 leading-relaxed">
                 <p
                   className="whitespace-pre-wrap"
@@ -302,14 +264,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
                   {post.content}
                 </p>
 
-                {post.content && post.content.length > 0 && (
-                  <button
-                    onClick={() => toggleExpand(post._id)}
-                    className="text-purple-500 hover:text-purple-600 text-sm font-medium mt-1"
-                  >
-                    {expanded[post._id] ? "Thu gọn" : "Xem thêm"}
-                  </button>
-                )}
               </div>
 
               {/* Post Media*/}

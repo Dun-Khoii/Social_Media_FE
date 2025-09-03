@@ -6,7 +6,7 @@ interface MemberDropdownProps {
   memberName: string;
   currentUserId: string;
   creatorId: string;
-  memberRole: string; // Role của người đang được hiển thị
+  memberRole: string;
   onSendMessage?: (memberId: string, memberName: string) => void;
   onViewProfile?: (memberId: string, memberName: string) => void;
   onTransferCreator?: (memberId: string, memberName: string) => void;
@@ -26,23 +26,7 @@ const MemberDropdown: React.FC<MemberDropdownProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Determine user roles
-  const isCurrentUserCreator = currentUserId === creatorId;
-  const isTargetUserCreator = memberId === creatorId;
-  const isTargetUserAdmin = memberRole === 'admin' || isTargetUserCreator;
-  const isSelf = memberId === currentUserId;
-
-  // Chỉ hiển thị dropdown cho admin (bao gồm creator)
-  if (!isTargetUserAdmin) {
-    return null; // Không hiển thị gì cho member thường
-  }
-
-  // Creator's own dropdown is disabled
-  if (isCurrentUserCreator && isSelf) {
-    return null;
-  }
-
-  // Close dropdown when clicking outside
+  // Define hooks first
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const dropdowns = document.querySelectorAll('[data-dropdown]');
@@ -69,7 +53,7 @@ const MemberDropdown: React.FC<MemberDropdownProps> = ({
   }, [isOpen]);
 
   const toggleDropdown = useCallback(() => {
-    setIsOpen(prev => !prev);
+    setIsOpen((prev) => !prev);
   }, []);
 
   const handleSendMessage = useCallback(() => {
@@ -91,6 +75,22 @@ const MemberDropdown: React.FC<MemberDropdownProps> = ({
     onDemoteSelf?.(memberId, memberName);
     setIsOpen(false);
   }, [memberId, memberName, onDemoteSelf]);
+
+  // Determine user roles
+  const isCurrentUserCreator = currentUserId === creatorId;
+  const isTargetUserCreator = memberId === creatorId;
+  const isTargetUserAdmin = memberRole === 'admin' || isTargetUserCreator;
+  const isSelf = memberId === currentUserId;
+
+  // Chỉ hiển thị dropdown cho admin (bao gồm creator)
+  if (!isTargetUserAdmin) {
+    return null; // Không hiển thị gì cho member thường
+  }
+
+  // Creator's own dropdown is disabled
+  if (isCurrentUserCreator && isSelf) {
+    return null;
+  }
 
   return (
     <div className="relative" data-dropdown>

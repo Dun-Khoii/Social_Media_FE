@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Crown,
   Shield,
-  Lock,
 } from "lucide-react";
 import Header from "../components/Header";
 import SidebarOutsideGroup from "../components/Group/SidebarOutsideGroup";
@@ -16,8 +15,6 @@ import { getGroupFeed } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
 // import InfinityScrollContainer from "../components/InfinityScrollContainer";
 // import { useInfinityScroll } from "../hooks/useInfinityScroll";
-import { motion } from "framer-motion";
-import GroupAdminView from "../components/Group/Admin/GroupAdminView";
 
 const GroupManagementPage: React.FC = () => {
   const navigate = useNavigate();

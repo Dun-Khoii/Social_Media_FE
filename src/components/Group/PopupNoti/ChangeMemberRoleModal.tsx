@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Crown, X, CheckCircle, XCircle, AlertTriangle, Shield } from "lucide-react";
+import {
+  Crown,
+  X,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Shield,
+} from "lucide-react";
 
 interface ChangeMemberRoleModalProps {
   isOpen: boolean;
@@ -11,7 +18,7 @@ interface ChangeMemberRoleModalProps {
   newRole: string;
 }
 
-type NotificationType = 'success' | 'error' | null;
+type NotificationType = "success" | "error" | null;
 
 const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
   isOpen,
@@ -29,28 +36,27 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
 
   // Reset notification when modal opens
   useEffect(() => {
-    if (isOpen) {
-      setNotification({ type: null, message: "" });
-    }
-  }, [isOpen]);
+    setNotification({ type: null, message: "" });
+  }, []);
 
   const handleConfirm = async () => {
     try {
       await onConfirm();
-      
-      const action = newRole === 'admin' ? 'promoted to Admin' : 'demoted to Member';
+
+      const action =
+        newRole === "admin" ? "promoted to Admin" : "demoted to Member";
       setNotification({
-        type: 'success',
-        message: `${memberName} has been successfully ${action}.`
+        type: "success",
+        message: `${memberName} has been successfully ${action}.`,
       });
-      
+
       // Auto close after 2 seconds
       setTimeout(() => {
         onClose();
       }, 2000);
     } catch (error: any) {
       let errorMessage = "Failed to change member role. Please try again.";
-      
+
       if (error.response?.status === 403) {
         if (error.response.data.error.includes("Chỉ người tạo nhóm")) {
           errorMessage = "Only the group creator can change member roles.";
@@ -72,18 +78,16 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
       } else if (error.response?.data?.error) {
         errorMessage = error.response.data.error;
       }
-      
+
       setNotification({
-        type: 'error',
-        message: errorMessage
+        type: "error",
+        message: errorMessage,
       });
     }
   };
 
-  if (!isOpen) return null;
-
   const getActionIcon = () => {
-    if (newRole === 'admin') {
+    if (newRole === "admin") {
       return <Crown className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />;
     } else {
       return <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400" />;
@@ -91,18 +95,20 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
   };
 
   const getActionColor = () => {
-    if (newRole === 'admin') {
-      return 'bg-yellow-100 dark:bg-yellow-900/30';
+    if (newRole === "admin") {
+      return "bg-yellow-100 dark:bg-yellow-900/30";
     } else {
-      return 'bg-blue-100 dark:bg-blue-900/30';
+      return "bg-blue-100 dark:bg-blue-900/30";
     }
   };
 
   const getNotificationIcon = () => {
     switch (notification.type) {
-      case 'success':
-        return <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />;
-      case 'error':
+      case "success":
+        return (
+          <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
+        );
+      case "error":
         return <XCircle className="w-8 h-8 text-red-600 dark:text-red-400" />;
       default:
         return null;
@@ -111,43 +117,43 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
 
   const getNotificationTitle = () => {
     switch (notification.type) {
-      case 'success':
-        return 'Role Changed Successfully';
-      case 'error':
-        return 'Error';
+      case "success":
+        return "Role Changed Successfully";
+      case "error":
+        return "Error";
       default:
-        return '';
+        return "";
     }
   };
 
   const getNotificationBgColor = () => {
     switch (notification.type) {
-      case 'success':
-        return 'bg-green-100 dark:bg-green-900/30';
-      case 'error':
-        return 'bg-red-100 dark:bg-red-900/30';
+      case "success":
+        return "bg-green-100 dark:bg-green-900/30";
+      case "error":
+        return "bg-red-100 dark:bg-red-900/30";
       default:
-        return '';
+        return "";
     }
   };
 
   const getNotificationTextColor = () => {
     switch (notification.type) {
-      case 'success':
-        return 'text-green-900 dark:text-green-100';
-      case 'error':
-        return 'text-red-900 dark:text-red-100';
+      case "success":
+        return "text-green-900 dark:text-green-100";
+      case "error":
+        return "text-red-900 dark:text-red-100";
       default:
-        return '';
+        return "";
     }
   };
 
   const getActionText = () => {
-    return newRole === 'admin' ? 'Promote to Admin' : 'Demote to Member';
+    return newRole === "admin" ? "Promote to Admin" : "Demote to Member";
   };
 
   const getActionDescription = () => {
-    if (newRole === 'admin') {
+    if (newRole === "admin") {
       return `${memberName} will become an admin and gain access to group management features.`;
     } else {
       return `${memberName} will become a regular member and lose admin privileges.`;
@@ -181,16 +187,20 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
           {notification.type ? (
             // Notification state
             <div className="text-center">
-              <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 ${getNotificationBgColor()}`}>
+              <div
+                className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 ${getNotificationBgColor()}`}
+              >
                 {getNotificationIcon()}
               </div>
-              <h4 className={`text-lg font-semibold mb-2 ${getNotificationTextColor()}`}>
+              <h4
+                className={`text-lg font-semibold mb-2 ${getNotificationTextColor()}`}
+              >
                 {getNotificationTitle()}
               </h4>
               <p className="text-gray-700 dark:text-gray-300">
                 {notification.message}
               </p>
-              {notification.type === 'success' && (
+              {notification.type === "success" && (
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
                   This modal will close automatically...
                 </p>
@@ -200,7 +210,9 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
             // Confirmation state
             <>
               <div className="text-center mb-4">
-                <div className={`inline-flex items-center justify-center w-12 h-12 rounded-full mb-3 ${getActionColor()}`}>
+                <div
+                  className={`inline-flex items-center justify-center w-12 h-12 rounded-full mb-3 ${getActionColor()}`}
+                >
                   {getActionIcon()}
                 </div>
                 <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
@@ -220,12 +232,22 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
                       {memberName}
                     </p>
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      Current role: {currentRole.charAt(0).toUpperCase() + currentRole.slice(1)}
+                      Current role:{" "}
+                      {currentRole.charAt(0).toUpperCase() +
+                        currentRole.slice(1)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm text-gray-500 dark:text-gray-400">New role:</p>
-                    <p className={`font-medium ${newRole === 'admin' ? 'text-yellow-600 dark:text-yellow-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      New role:
+                    </p>
+                    <p
+                      className={`font-medium ${
+                        newRole === "admin"
+                          ? "text-yellow-600 dark:text-yellow-400"
+                          : "text-blue-600 dark:text-blue-400"
+                      }`}
+                    >
                       {newRole.charAt(0).toUpperCase() + newRole.slice(1)}
                     </p>
                   </div>
@@ -233,7 +255,7 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
               </div>
 
               {/* Warning for demotion */}
-              {newRole === 'member' && (
+              {newRole === "member" && (
                 <div className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg p-3 mb-4">
                   <div className="flex items-start space-x-2">
                     <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0" />
@@ -242,7 +264,8 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
                         Warning
                       </p>
                       <p className="text-sm text-orange-700 dark:text-orange-300">
-                        This user will lose all admin privileges and won't be able to manage the group anymore.
+                        This user will lose all admin privileges and won't be
+                        able to manage the group anymore.
                       </p>
                     </div>
                   </div>
@@ -250,7 +273,7 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
               )}
 
               {/* Info for promotion */}
-              {newRole === 'admin' && (
+              {newRole === "admin" && (
                 <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-4">
                   <div className="flex items-start space-x-2">
                     <Crown className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
@@ -259,7 +282,8 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
                         Admin Privileges
                       </p>
                       <p className="text-sm text-blue-700 dark:text-blue-300">
-                        This user will gain access to manage members, approve requests, and moderate content.
+                        This user will gain access to manage members, approve
+                        requests, and moderate content.
                       </p>
                     </div>
                   </div>
@@ -283,9 +307,9 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
               onClick={handleConfirm}
               disabled={loading}
               className={`flex-1 px-4 py-2 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 ${
-                newRole === 'admin' 
-                  ? 'bg-gradient-to-r from-yellow-500 to-orange-500' 
-                  : 'bg-gradient-to-r from-blue-500 to-indigo-500'
+                newRole === "admin"
+                  ? "bg-gradient-to-r from-yellow-500 to-orange-500"
+                  : "bg-gradient-to-r from-blue-500 to-indigo-500"
               }`}
             >
               {loading ? (
@@ -301,7 +325,7 @@ const ChangeMemberRoleModal: React.FC<ChangeMemberRoleModalProps> = ({
         )}
 
         {/* Close button for notification state */}
-        {notification.type === 'error' && (
+        {notification.type === "error" && (
           <div className="p-6 pt-0">
             <button
               onClick={onClose}

@@ -29,6 +29,8 @@ import FlutterEmbed from "./page/GamePage";
 import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
+import GroupAdminView from "./components/Group/Admin/GroupAdminView";
+import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 import CallNotification from "./components/CallNotification";
 import ChatWidget from "./components/ChatWidget";
 

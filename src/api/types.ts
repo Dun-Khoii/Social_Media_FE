@@ -49,6 +49,7 @@ export interface Post {
   privacy: "public" | "friends" | "private";
   createdAt: string;
   updatedAt: string;
+  isReshared?: boolean;
   is_deleted: boolean;
 }
 

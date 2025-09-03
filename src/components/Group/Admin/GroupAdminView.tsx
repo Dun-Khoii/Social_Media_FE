@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { useOutletContext, useParams } from "react-router-dom";
 import { Users, UserPlus, Settings, Shield, Newspaper } from "lucide-react";
 import { getPendingRequests } from "../../../api/groups";
 import JoinRequestList from "./JoinRequestList";
@@ -8,8 +9,9 @@ import MemberList from "./MemberList";
 import GroupSettings from "./GroupSettings";
 import { useAuth } from "../../../contexts/AuthContext";
 
+// Make all props optional since we'll get them from context
 interface GroupAdminViewProps {
-  group: {
+  group?: {
     id: number | string;
     name: string;
     description: string;
@@ -20,20 +22,40 @@ interface GroupAdminViewProps {
       _id: string;
     };
   };
-  onBack: () => void;
-  onRefreshGroup?: () => void; // Add this prop to refresh group data
+  onBack?: () => void;
+  onRefreshGroup?: () => void;
 }
 
 type TabId = "members" | "requests" | "posts" | "settings" | "reported";
 
-const GroupAdminView: React.FC<GroupAdminViewProps> = ({
-  group,
-  onBack,
-  onRefreshGroup, // Add this prop
-}) => {
+const GroupAdminView: React.FC<GroupAdminViewProps> = (props = {}) => {
+
+  // Get context from parent route if props not provided
+  const outletContext = useOutletContext<{
+    group: any;
+    onBack: () => void;
+    onRefreshGroup: () => void;
+  }>();
+
+  const group = props.group || outletContext?.group;
+  const onBack = props.onBack || outletContext?.onBack;
+  const onRefreshGroup = props.onRefreshGroup || outletContext?.onRefreshGroup;
+
   const { user } = useAuth();
   const [activeTab, setActiveTab] = React.useState<TabId>("members");
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+
+  // Add safety check for group
+  if (!group) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading group data...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Fetch pending requests count
   const fetchPendingRequestsCount = useCallback(async () => {
@@ -48,8 +70,10 @@ const GroupAdminView: React.FC<GroupAdminViewProps> = ({
   }, [group.id]);
 
   useEffect(() => {
-    fetchPendingRequestsCount();
-  }, [fetchPendingRequestsCount]);
+    if (group) {
+      fetchPendingRequestsCount();
+    }
+  }, [fetchPendingRequestsCount, group]);
 
   // Handle requests count change
   const handleRequestsChange = useCallback(() => {
@@ -88,7 +112,9 @@ const GroupAdminView: React.FC<GroupAdminViewProps> = ({
     }
 
     // Then navigate back
-    onBack();
+    if (onBack) {
+      onBack();
+    }
   }, [onBack, onRefreshGroup]);
 
   const tabs: {

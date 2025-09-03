@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams, Outlet, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Users,
@@ -16,7 +16,6 @@ import MediaTab from "../components/Group/Tabs/MediaTab";
 import MembersTab from "../components/Group/Tabs/MembersTab";
 import PostsTab from "../components/Group/Tabs/PostsTab";
 import AboutTab from "../components/Group/Tabs/AboutTab";
-import GroupAdminView from "../components/Group/Admin/GroupAdminView";
 import { useTheme } from "../contexts/ThemeContext";
 import { getGroupDetail, leaveGroup, requestJoinGroup } from "../api/groups";
 import { getAllPostsInGroup } from "../api/groupPosts";
@@ -28,11 +27,13 @@ import JoinGroupModal from "../components/Group/PopupNoti/JoinGroupModal";
 const GroupPage: React.FC = () => {
   const { isDark } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
   const { groupId } = useParams();
   const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState("posts");
-  const [showAdminView, setShowAdminView] = useState(false);
+  // Check if we're on admin route
+  const isAdminRoute = location.pathname.endsWith("/admin");
 
   const [groupInfo, setGroupInfo] = useState<any>(null);
   const [groupPosts, setGroupPosts] = useState<any[]>([]);
@@ -76,9 +77,7 @@ const GroupPage: React.FC = () => {
         posts: group.totalPosts,
         isJoined: group.isJoined,
         isAdmin: group.isAdmin,
-        coverImage:
-          group.cover_url ||
-          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        coverImage: group.cover_url,
         privacy: group.privacy,
         postApproval: group.post_approval,
         creator: group.creator,
@@ -109,10 +108,8 @@ const GroupPage: React.FC = () => {
         members: group.totalMembers,
         posts: group.totalPosts,
         isJoined: group.isJoined,
-        isAdmin: group.isAdmin, // This will be updated if user lost admin privileges
-        coverImage:
-          group.cover_url ||
-          "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        isAdmin: group.isAdmin,
+        coverImage: group.cover_url,
         privacy: group.privacy,
         postApproval: group.post_approval,
         creator: group.creator,
@@ -238,11 +235,11 @@ const GroupPage: React.FC = () => {
   };
 
   const handleBackFromAdmin = () => {
-    setShowAdminView(false);
+    navigate(`/group/${groupId}`);
   };
 
   //Refresh group posts when needed
-  const refreshGroupPosts = async () => {
+  const refreshGroupPosts = useCallback(async () => {
     if (!groupId) return;
 
     setPostsLoading(true);
@@ -250,7 +247,6 @@ const GroupPage: React.FC = () => {
       const response = await getAllPostsInGroup(groupId);
       const postsData = response.data.posts || response.data || [];
 
-      // Sử dụng mapping logic
       const mappedPosts = await mapPostsData(postsData);
       setGroupPosts(mappedPosts);
     } catch (err) {
@@ -259,7 +255,7 @@ const GroupPage: React.FC = () => {
     } finally {
       setPostsLoading(false);
     }
-  };
+  }, [groupId]);
 
   useEffect(() => {
     fetchGroupDetail();
@@ -357,8 +353,8 @@ const GroupPage: React.FC = () => {
     </div>
   );
 
-  // If showing admin view, render GroupAdminView component
-  if (showAdminView) {
+  // If on admin route, render nested admin view
+  if (isAdminRoute) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
         {/* Header for Admin View */}
@@ -372,7 +368,7 @@ const GroupPage: React.FC = () => {
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <h1 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
-                Admin Panel - {groupInfo.name}
+                Admin Panel - {groupInfo?.name}
               </h1>
             </div>
             <div className="flex mr-6 items-center space-x-2">
@@ -385,10 +381,12 @@ const GroupPage: React.FC = () => {
         </div>
 
         <div className="max-w-4xl mx-auto p-4 lg:p-6">
-          <GroupAdminView 
-            group={groupInfo} 
-            onBack={handleBackFromAdmin}
-            onRefreshGroup={refreshGroupData} // Add this prop
+          <Outlet
+            context={{
+              group: groupInfo,
+              onBack: handleBackFromAdmin,
+              onRefreshGroup: refreshGroupData,
+            }}
           />
         </div>
       </div>
@@ -422,6 +420,11 @@ const GroupPage: React.FC = () => {
             currentUser={currentUser}
             groupName={groupInfo?.name}
             onRefreshPosts={refreshGroupPosts} //callback
+            onPostDeleted={(id) =>
+              setGroupPosts((prev) =>
+                prev.filter((p) => (p.id || p._id) !== id)
+              )
+            }
           />
         );
     }
@@ -440,14 +443,14 @@ const GroupPage: React.FC = () => {
               <ArrowLeft className="w-5 h-5" />
             </button>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
-              {groupInfo.name}
+              {groupInfo?.name}
             </h1>
           </div>
           <div className="flex items-center space-x-2">
-            {/* Admin Panel Button - Only show if user is admin */}
-            {groupInfo.isAdmin && (
+            {/* Update Admin Panel Button */}
+            {groupInfo?.isAdmin && (
               <button
-                onClick={() => setShowAdminView(true)}
+                onClick={() => navigate("admin")} // Navigate to admin route
                 className="flex items-center space-x-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 mr-6 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
               >
                 <Crown className="w-4 h-4" />
