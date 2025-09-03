@@ -1,4 +1,11 @@
-import { BrowserRouter as Router, Routes, Route, useParams, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useParams,
+  useNavigate,
+  Navigate,
+} from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import GroupPage from "./page/GroupPage";
@@ -18,21 +25,25 @@ import SettingsPopup from "./components/SettingsPopup";
 import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
-import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 import CallNotification from "./components/CallNotification";
 import ProfilePage from "./page/ProfilePage";
+import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
+import CreateStoryPage from "./page/CreateStoryPage";
+
 
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
-      <Router future={{
-        v7_relativeSplatPath: true,
-        v7_startTransition: true,
-      }}>
+      <Router
+        future={{
+          v7_relativeSplatPath: true,
+          v7_startTransition: true,
+        }}
+      >
         <Routes>
           <Route path="/login" element={<AuthPage />} />
           <Route path="/game" element={<FlutterEmbed />} />
@@ -66,15 +77,19 @@ function AppContent() {
           />
           <Route
             path="/group/:groupId"
-            element={<ProtectedRoute><GroupPage /></ProtectedRoute>}
+            element={
+              <ProtectedRoute>
+                <GroupPage />
+              </ProtectedRoute>
+            }
           >
-            <Route 
-              path="admin" 
+            <Route
+              path="admin"
               element={
                 <AdminProtectedRoute>
                   <GroupAdminView />
                 </AdminProtectedRoute>
-              } 
+              }
             />
           </Route>
           <Route
@@ -98,8 +113,12 @@ function AppContent() {
             element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
           />
           <Route
-            path="/stories"
+            path="/create-story"
             element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
+          />
+          <Route
+            path="/view-my-stories"
+            element={<ProtectedRoute>{<ViewMyStoriesPage />}</ProtectedRoute>}
           />
           <Route
             path="/search"
