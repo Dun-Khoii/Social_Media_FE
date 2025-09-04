@@ -1,8 +1,10 @@
 import React from "react";
 import { Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 // import DefaultAvatar from "./DefaultAvatar"; // Đã xoá
 
 const Stories: React.FC = () => {
+  const navigate = useNavigate();
   const stories = [
     {
       id: "add",
@@ -101,7 +103,11 @@ const Stories: React.FC = () => {
           <div key={story.id} className="flex-shrink-0 cursor-pointer group">
             {story.isAddStory ? (
               // Add Story Button
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 dark:bg-gray-700 rounded-2xl overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-purple-500 dark:hover:border-purple-400 transition-all duration-200 group-hover:scale-105">
+              <div
+                className="relative w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 dark:bg-gray-700 rounded-2xl overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-purple-500 dark:hover:border-purple-400 transition-all duration-200 group-hover:scale-105 cursor-pointer"
+                onClick={() => navigate("/create-story")}
+                title="Tạo story mới"
+              >
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <div className="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mb-1 shadow-lg">
                     <Plus className="w-3 h-3 sm:w-4 sm:h-4 text-white" />

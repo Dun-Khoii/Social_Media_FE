@@ -19,9 +19,7 @@ import { motion } from "framer-motion";
 import Header from "../components/Header";
 import PekodaLogo from "../components/PekodaLogo";
 import { useTheme } from "../contexts/ThemeContext";
-import AppHeaderLayout from "../components/AppHeaderLayout";
-import GroupSidebar from "../components/GroupSidebar";
-import Avatar from "./Avatar";
+import Avatar from "../components/Avatar";
 
 const CreateStoryPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -36,6 +34,7 @@ const CreateStoryPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
   const [privacy, setPrivacy] = useState("friends"); // "private", "friends", "public"
+  const [showStoryViewer, setShowStoryViewer] = useState(false);
 
   const backgroundColors = [
     "#6366f1",
@@ -49,6 +48,11 @@ const CreateStoryPage: React.FC = () => {
     "#6366f1",
     "#8b5cf6",
   ];
+  const handleStoryClick = (index: number) => {
+    setSelectedUserIndex(index);
+    setSelectedStoryIndex(0);
+    setShowStoryViewer(true);
+  };
 
   const textColors = ["#ffffff", "#000000", "#374151", "#6b7280", "#f3f4f6"];
 
@@ -74,29 +78,25 @@ const CreateStoryPage: React.FC = () => {
     "art",
     "music",
   ];
-
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMediaUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        setSelectedImage(e.target?.result as string);
+        const result = e.target?.result as string;
+
+        // Check if file is image or video
+        if (file.type.startsWith("image/")) {
+          setSelectedImage(result);
+          setSelectedVideo(null); // Clear video if image is selected
+        } else if (file.type.startsWith("video/")) {
+          setSelectedVideo(result);
+          setSelectedImage(null); // Clear image if video is selected
+        }
       };
       reader.readAsDataURL(file);
     }
   };
-
-  const handleVideoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setSelectedVideo(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleAddTag = () => {
     if (newTag.trim() && !tags.includes(newTag.trim()) && tags.length < 10) {
       setTags([...tags, newTag.trim()]);
@@ -158,6 +158,16 @@ const CreateStoryPage: React.FC = () => {
     }
   };
   // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
+  const mystories = [
+    {
+      id: 1,
+      user: "Anatoly Pro",
+      image:
+        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
+      avatar:
+        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
+    },
+  ];
   const stories = [
     {
       id: 1,
@@ -168,39 +178,21 @@ const CreateStoryPage: React.FC = () => {
         "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
     },
     {
-      id: 2,
-      user: "Lolita Earns",
+      id: 1,
+      user: "Anatoly Pro",
       image:
-        "https://images.pexels.com/photos/1366957/pexels-photo-1366957.jpeg?auto=compress&cs=tinysrgb&w=300",
+        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
       avatar:
-        "https://images.pexels.com/photos/1043471/pexels-photo-1043471.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
+        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
     },
     {
-      id: 3,
-      user: "Mike Chen",
+      id: 1,
+      user: "Anatoly Pro",
       image:
-        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=300",
+        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
       avatar:
-        "https://images.pexels.com/photos/1181686/pexels-photo-1181686.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
+        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
     },
-    {
-      id: 4,
-      user: "Sarah Kim",
-      image:
-        "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-    {
-      id: 5,
-      user: "David Lee",
-      image:
-        "https://images.pexels.com/photos/1183986/pexels-photo-1183986.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1043471/pexels-photo-1043471.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-    
-    
   ];
 
   // NOTE: demo user, cần lấy từ BE khi tích hợp
@@ -211,17 +203,16 @@ const CreateStoryPage: React.FC = () => {
       className={`min-h-screen  bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 flex`}
     >
       {/* Sidebar */}
-      <div className="w-72 h-full bg-white dark:bg-gray-900 text-black dark:text-white flex flex-col p-4 shadow-lg sticky top-0">
+      <div className="w-80 h-screen bg-white dark:bg-gray-800 text-black dark:text-white flex flex-col p-4 shadow-lg sticky top-0 overflow-hidden">
         {/* Header: Avatar + điều hướng + cài đặt */}
-        <div className="flex items-center gap-2 mb-6">
+        <div className="flex items-center gap-2 mb-6 flex-shrink-0">
           {/* Nút quay lại */}
           <ArrowLeft
             onClick={() => navigate(-1)}
             className="w-5 h-5 text-gray-600 dark:text-gray-300 cursor-pointer"
           />
-          
         </div>
-        <div className="flex items-center space-x-3 mb-6">
+        <div className="flex items-center space-x-3 mb-4 flex-shrink-0">
           {/* Avatar cá nhân */}
           <img
             onClick={() => navigate("/profile")}
@@ -232,45 +223,103 @@ const CreateStoryPage: React.FC = () => {
           <p>DAT DEV</p>
         </div>
 
-        {/* Tiêu đề danh sách stories */}
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-purple-600">
-            Stories của bạn bè
-          </h3>
-             {/* Cài đặt */}
-          <button
-            onClick={() => setShowPrivacyPopup(true)}
-            className="p-2 bg-purple-500 hover:bg-purple-600 rounded-full"
-          >
-            <Settings className="w-5 h-5 text-white" />
-          </button>
-        </div>
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+          <div>
+            {/* Tiêu đề danh sách stories của tôi */}
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-purple-600">
+                Stories của tôi
+              </h3>
+              {/* Cài đặt */}
+              <button
+                onClick={() => setShowPrivacyPopup(true)}
+                className="p-2 bg-purple-500 hover:bg-purple-600 rounded-full"
+              >
+                <Settings className="w-5 h-5 text-white" />
+              </button>
+            </div>
 
-        {/* Danh sách stories - chỉ hiện stories của người khác, không có nút thêm */}
-        <div className="flex flex-col gap-4 mt-2 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-          {stories.map((story) => (
-            <div
-              key={story.id}
-              className="relative w-full h-24 bg-gradient-to-r from-purple-100/60 to-pink-100/60 dark:from-purple-900/40 dark:to-pink-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border border-purple-200 dark:border-purple-800"
-              title={story.user}
-            >
-              <img
-                src={story.image}
-                alt={`${story.user}'s story`}
-                className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-purple-200 dark:border-purple-800"
-              />
-              <div className="flex items-center px-4 flex-1 min-w-0">
+            {/* Story của tôi - chỉ 1 thẻ duy nhất */}
+            <div className="flex flex-col gap-4 mt-2 mb-8">
+              <div
+                className="relative w-full h-24 bg-gradient-to-r from-blue-100/60 to-indigo-100/60 dark:from-blue-900/40 dark:to-indigo-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border border-blue-200 dark:border-blue-800"
+                title="My Story"
+                onClick={() => {
+                  // Chuyển đến trang xem stories của mình
+                  navigate("/view-my-stories");
+                  // Hoặc mở popup StoryViewer với flag isMyStory = true
+                  // setShowStoryViewer(true);
+                }}
+              >
                 <img
-                  src={story.avatar}
-                  alt={story.user}
-                  className="w-12 h-12 rounded-full border-2 border-white dark:border-purple-400 object-cover mr-4 shadow-md"
+                  src="https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=300"
+                  alt="My story preview"
+                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-blue-200 dark:border-blue-800 flex-shrink-0"
                 />
-                <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
-                  {story.user}
-                </span>
+                <div className="flex items-center px-4 flex-1 min-w-0">
+                  <img
+                    src="./asset/image.png"
+                    alt="My avatar"
+                    className="w-12 h-12 rounded-full border-2 border-white dark:border-blue-400 object-cover shadow-md flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 ml-4">
+                    <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate block">
+                      DAT DEV
+                    </span>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      3 stories • 2h ago
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* Tiêu đề danh sách stories của bạn bè */}
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-lg font-semibold text-purple-600">
+              Stories của bạn bè
+            </h3>
+          </div>
+
+          {/* Danh sách stories của bạn bè */}
+          <div className="flex flex-col gap-4 mt-2 pb-4">
+            {stories.map((story, index) => (
+              <div
+                key={`friend-${story.id}-${index}`}
+                className="relative w-full h-24 bg-gradient-to-r from-purple-100/60 to-pink-100/60 dark:from-purple-900/40 dark:to-pink-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border border-purple-200 dark:border-purple-800"
+                title={story.user}
+                onClick={() => {
+                  // Chuyển đến trang xem stories của bạn bè
+                  navigate(`/stories/user/${story.id}`);
+                  // Hoặc mở popup StoryViewer với user ID
+                  // handleStoryClick(story.id);
+                }}
+              >
+                <img
+                  src={story.image}
+                  alt={`${story.user}'s story`}
+                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-purple-200 dark:border-purple-800 flex-shrink-0"
+                />
+                <div className="flex items-center px-4 flex-1 min-w-0">
+                  <img
+                    src={story.avatar}
+                    alt={story.user}
+                    className="w-12 h-12 rounded-full border-2 border-white dark:border-purple-400 object-cover shadow-md flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 ml-4">
+                    <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate block">
+                      {story.user}
+                    </span>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                      1 story • 4h ago
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -393,16 +442,16 @@ const CreateStoryPage: React.FC = () => {
                         </p>
                         <input
                           type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
+                          accept="image/*,video/*"
+                          onChange={handleMediaUpload}
                           className="hidden"
-                          id="image-upload"
+                          id="media-upload"
                         />
                         <label
-                          htmlFor="image-upload"
+                          htmlFor="media-upload"
                           className="mt-4 inline-block bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
                         >
-                          Choose Image
+                          Choose Media
                         </label>
                       </div>
                     )}
@@ -410,7 +459,7 @@ const CreateStoryPage: React.FC = () => {
                 </div>
 
                 {/* Video Upload */}
-                <div>
+                {/* <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Add Video (Optional)
                   </label>
@@ -455,7 +504,7 @@ const CreateStoryPage: React.FC = () => {
                       </div>
                     )}
                   </div>
-                </div>
+                </div> */}
 
                 {/* Background Color */}
                 <div>
@@ -635,6 +684,15 @@ const CreateStoryPage: React.FC = () => {
                       alt="Story background"
                       className="w-full h-full object-cover"
                     />
+                  ) : selectedVideo ? (
+                    <video
+                      src={selectedVideo}
+                      className="w-full h-full object-cover"
+                      autoPlay
+                      muted
+                      loop
+                      controls={false}
+                    />
                   ) : (
                     <div className="absolute inset-0 bg-gradient-to-br from-black/20 to-black/40"></div>
                   )}
@@ -643,7 +701,7 @@ const CreateStoryPage: React.FC = () => {
                   <div className="absolute inset-0 flex flex-col justify-between p-6">
                     {/* Header */}
                     <div className="flex items-center space-x-3">
-                      <Avatar name="Your Name" size="sm" />
+                        <Avatar name="Your Name" src="/path/to/avatar.jpg" size="sm" />
                       <div>
                         <h3 className="text-white font-semibold text-sm">
                           Your Name
@@ -658,16 +716,20 @@ const CreateStoryPage: React.FC = () => {
                         <p
                           className="text-center font-medium leading-relaxed px-4"
                           style={{
-                            color: selectedImage ? "#ffffff" : textColor,
+                            color:
+                              selectedImage || selectedVideo
+                                ? "#ffffff"
+                                : textColor,
                             fontSize:
                               storyText.length > 100
                                 ? "16px"
                                 : storyText.length > 50
                                 ? "18px"
                                 : "20px",
-                            textShadow: selectedImage
-                              ? "0 2px 4px rgba(0,0,0,0.5)"
-                              : "none",
+                            textShadow:
+                              selectedImage || selectedVideo
+                                ? "0 2px 4px rgba(0,0,0,0.5)"
+                                : "none",
                           }}
                         >
                           {storyText}
@@ -694,6 +756,54 @@ const CreateStoryPage: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* Video Controls Overlay */}
+                  {selectedVideo && (
+                    <div className="absolute bottom-6 right-6">
+                      <div className="bg-black/30 backdrop-blur-sm rounded-full p-2 flex space-x-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            const video = e.currentTarget
+                              .closest(".relative")
+                              ?.querySelector("video");
+                            if (video) {
+                              video.paused ? video.play() : video.pause();
+                            }
+                          }}
+                          className="text-white/80 hover:text-white transition-colors"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M8 5v10l8-5-8-5z" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            const video = e.currentTarget
+                              .closest(".relative")
+                              ?.querySelector("video") as HTMLVideoElement;
+                            if (video) {
+                              video.muted = !video.muted;
+                            }
+                          }}
+                          className="text-white/80 hover:text-white transition-colors"
+                        >
+                          <svg
+                            className="w-4 h-4"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.617.793L4.5 13.5H2a1 1 0 01-1-1v-5a1 1 0 011-1h2.5l3.883-3.293z" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Mobile Frame */}

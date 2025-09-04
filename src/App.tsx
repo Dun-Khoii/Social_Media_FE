@@ -5,6 +5,7 @@ import {
   useParams,
   useNavigate,
   useLocation,
+  Navigate,
 } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
@@ -25,7 +26,6 @@ import SettingsPopup from "./components/SettingsPopup";
 import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
-import CreateStoryPage from "./components/CreateStoryPage";
 import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
@@ -52,6 +52,9 @@ function LayoutWithGlobalComponents({ children }) {
   );
 }
 import ProfilePage from "./page/ProfilePage";
+import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
+import CreateStoryPage from "./page/CreateStoryPage";
+
 
 function AppContent() {
   return (
