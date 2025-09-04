@@ -1,10 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Heart,
   MessageCircle,
   Share2,
   MoreHorizontal,
   Eye,
+  Edit,
+  Trash2,
+  Flag,
+  Megaphone,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
@@ -19,6 +23,7 @@ import {
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
+import { useAuth } from "../contexts/AuthContext";
 
 interface PostProps {
   post: PostType;
@@ -31,8 +36,14 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     reactions: any[];
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
-  const [ countComments, setCountComments] = useState<number>(0);
+  const [countComments, setCountComments] = useState<number>(0);
+  const [showDropdown, setShowDropdown] = useState(false);
   const { zoomImage } = useApp();
+  const { user } = useAuth();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const currentUserId = user?._id;
+  const isOwnPost = post.author._id === currentUserId;
 
   useEffect(() => {
     const getReaction = async () => {
@@ -46,18 +57,54 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     getReaction();
   }, [post]);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowDropdown(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   const handleReactionChange = async (newReaction: string | null) => {
     setReaction(newReaction || "");
     await reactToPost({
       post_id: post._id,
-      type: newReaction as
-        | "like"
-        | "love"
-        | "haha"
-        | "wow"
-        | "sad"
-        | "angry",
+      type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
     });
+  };
+
+  // Handle dropdown actions
+  const handleCreateCampaign = () => {
+    setShowDropdown(false);
+    // TODO: Implement create campaign functionality
+    console.log("Create campaign for post:", post._id);
+  };
+
+  const handleEdit = () => {
+    setShowDropdown(false);
+    // TODO: Implement edit functionality
+    console.log("Edit post:", post._id);
+  };
+
+  const handleDelete = () => {
+    setShowDropdown(false);
+    // TODO: Implement delete functionality
+    console.log("Delete post:", post._id);
+  };
+
+  const handleReport = () => {
+    setShowDropdown(false);
+    // TODO: Implement report functionality
+    console.log("Report post:", post._id);
   };
 
   // Calculate total reactions from counts array
@@ -100,7 +147,10 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     >
       {/* Post Header */}
       <div className="flex items-start justify-between mb-4">
-        <Link to={`/profile/${post.author._id}`} className="flex items-start space-x-3">
+        <Link
+          to={`/profile/${post.author._id}`}
+          className="flex items-start space-x-3"
+        >
           <div className="flex-shrink-0">
             <Avatar
               src={post.author.avatar_url}
@@ -120,14 +170,58 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           </div>
         </Link>
 
-        <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200"
-        >
-          <MoreHorizontal className="w-5 h-5" />
-        </motion.button>
+        {/* More Options Dropdown */}
+        <div className="relative" ref={dropdownRef}>
+          <motion.button
+            onClick={() => setShowDropdown(!showDropdown)}
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+          >
+            <MoreHorizontal className="w-5 h-5" />
+          </motion.button>
+
+          {showDropdown && (
+            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
+              {isOwnPost ? (
+                <>
+                  <button
+                    onClick={handleCreateCampaign}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                  >
+                    <Megaphone className="w-4 h-4" />
+                    <span>Create Campaign</span>
+                  </button>
+                  <button
+                    onClick={handleEdit}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                  >
+                    <Edit className="w-4 h-4" />
+                    <span>Edit Post</span>
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={handleReport}
+                  className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
+                >
+                  <Flag className="w-4 h-4" />
+                  <span>Report</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* ...existing code... */}
 
       {/* Post Content */}
       <div className="mb-4">
@@ -228,9 +322,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             )}
           </div>
           <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-            {countComments > 0 && (
-              <span>{countComments} Comments</span>
-            )}
+            {countComments > 0 && <span>{countComments} Comments</span>}
             {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
           </div>
         </div>
