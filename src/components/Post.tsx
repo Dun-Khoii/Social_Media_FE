@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Heart,
   MessageCircle,
@@ -14,6 +14,7 @@ import {
   countCommentsOfPost,
   getPostReactions,
   getUserReactionsForPosts,
+  increasePostViewCount,
   reactToPost,
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
@@ -100,9 +101,33 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         return "👍";
     }
   };
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [viewed, setViewed] = useState(false);
+
+  useEffect(() => {
+    if (!ref.current || viewed) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting && !viewed) {
+          setViewed(true);
+          increasePostViewCount(post._id);
+        }
+      },
+      { threshold: 0.5 } // phải hiện >= 50% bài viết mới tính là "xem"
+    );
+
+    observer.observe(ref.current);
+
+    return () => {
+      if (ref.current) observer.unobserve(ref.current);
+    };
+  }, [post._id, viewed]);
 
   return (
     <motion.div
+      ref={ref}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-gray-100 dark:bg-gray-800 rounded-3xl p-4 sm:p-6 shadow-[8px_8px_16px_rgba(0,0,0,0.2),0px_0px_12px_rgba(190,185,185,0.6)] dark:shadow-[0px_8px_16px_rgba(0,0,0,0.4),-6px_-6px_12px_rgb(122,117,117/0.6)] transition-all duration-100"
@@ -272,7 +297,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
           <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
           <span className="text-xs sm:text-sm">
-            {(likesCount * 3).toLocaleString()}
+            {post.viewCount || 0}
           </span>
         </div>
       </div>

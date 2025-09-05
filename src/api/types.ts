@@ -71,6 +71,7 @@ export interface Post {
   updatedAt: string;
   isReshared?: boolean;
   is_deleted: boolean;
+  viewCount: number;
 }
 
 // Comment types
