@@ -1,3 +1,4 @@
+// filepath: c:\Users\khoi\Documents\Im_code\GitHub\social_media_FE\src\components\Post.tsx
 import React, { useEffect, useRef, useState } from "react";
 import {
   Heart,
@@ -38,7 +39,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   }>({ reactions: [], counts: [] });
   const [countComments, setCountComments] = useState<number>(0);
   const [showDropdown, setShowDropdown] = useState(false);
-  const { zoomImage } = useApp();
+  const { zoomMediaGallery } = useApp(); // Use zoomMediaGallery instead of zoomImage
   const { user } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -85,26 +86,38 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   // Handle dropdown actions
   const handleCreateCampaign = () => {
     setShowDropdown(false);
-    // TODO: Implement create campaign functionality
     console.log("Create campaign for post:", post._id);
   };
 
   const handleEdit = () => {
     setShowDropdown(false);
-    // TODO: Implement edit functionality
     console.log("Edit post:", post._id);
   };
 
   const handleDelete = () => {
     setShowDropdown(false);
-    // TODO: Implement delete functionality
     console.log("Delete post:", post._id);
   };
 
   const handleReport = () => {
     setShowDropdown(false);
-    // TODO: Implement report functionality
     console.log("Report post:", post._id);
+  };
+
+  // Convert post media to MediaObj format for gallery
+  const convertToMediaObjects = (postMedia: any[]) => {
+    return postMedia.map(media => ({
+      type: media.type as "image" | "video" | "audio" | "document",
+      url: media.url
+    }));
+  };
+
+  // Handle media click - open gallery with all media
+  const handleMediaClick = (clickedIndex: number) => {
+    if (post.media && post.media.length > 0) {
+      const mediaObjects = convertToMediaObjects(post.media);
+      zoomMediaGallery(mediaObjects, clickedIndex);
+    }
   };
 
   // Calculate total reactions from counts array
@@ -221,8 +234,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         </div>
       </div>
 
-      {/* ...existing code... */}
-
       {/* Post Content */}
       <div className="mb-4">
         <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
@@ -244,37 +255,44 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                 : "grid-cols-2"
             }`}
           >
-            {post.media.map((media, index) => (
+            {post.media.slice(0, 4).map((media, index) => (
               <motion.div
                 key={media._id}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.1 }}
                 whileHover={{ scale: 1.02 }}
-                className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 ${
+                className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer ${
                   post.media!.length === 3 && index === 0 ? "col-span-1" : ""
-                } ${index >= 4 ? "hidden" : ""}`}
+                }`}
                 style={{
                   aspectRatio: post.media!.length === 1 ? "16/10" : "1",
                 }}
+                onClick={() => handleMediaClick(index)}
               >
                 {media.type === "image" ? (
                   <img
                     src={media.url}
                     alt=""
-                    className="w-full h-full object-cover cursor-pointer"
-                    onClick={() => zoomImage(media.url)}
+                    className="w-full h-full object-cover"
                   />
                 ) : media.type === "video" ? (
-                  <video
-                    src={media.url}
-                    className="w-full h-full object-cover cursor-pointer"
-                    controls
-                  />
+                  <div className="relative w-full h-full">
+                    <video
+                      src={media.url}
+                      className="w-full h-full object-cover"
+                      muted
+                    />
+                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                      <div className="w-12 h-12 bg-black/50 rounded-full flex items-center justify-center">
+                        <div className="w-0 h-0 border-l-4 border-l-white border-y-2 border-y-transparent ml-1"></div>
+                      </div>
+                    </div>
+                  </div>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
-                    <span className="text-gray-600 dark:text-gray-400">
-                      {media.filename}
+                    <span className="text-gray-600 dark:text-gray-400 text-sm text-center px-2">
+                      {media.filename || `${media.type.toUpperCase()} File`}
                     </span>
                   </div>
                 )}

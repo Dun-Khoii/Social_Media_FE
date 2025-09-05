@@ -20,7 +20,6 @@ const AdsPage: React.FC = () => {
     { id: 'overview', label: 'Overview', icon: BarChart3, path: '/ads' },
     { id: 'campaigns', label: 'Campaigns', icon: Target, path: '/ads/campaigns' },
     { id: 'create', label: 'Create Ad', icon: Plus, path: '/ads/create' },
-    { id: 'analytics', label: 'Analytics', icon: TrendingUp, path: '/ads/analytics' }
   ];
 
   const isActiveTab = (path: string) => {

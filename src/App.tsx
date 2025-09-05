@@ -28,7 +28,6 @@ import CallNotification from "./components/CallNotification";
 import AdsOverview from "./components/Ads/AdsOverview";
 import AdsCampaigns from "./components/Ads/AdsCampaigns";
 import CreateAd from "./components/Ads/CreateAd";
-import AdsAnalytics from "./components/Ads/AdsAnalytics";
 import PaymentSuccessPage from './page/PaymentSuccessPage';
 import PaymentCancelPage from './page/PaymentCancelPage';
 
@@ -103,7 +102,6 @@ function AppContent() {
             <Route index element={<AdsOverview />} />
             <Route path="campaigns" element={<AdsCampaigns />} />
             <Route path="create" element={<CreateAd />} />
-            <Route path="analytics" element={<AdsAnalytics />} />
           </Route>
           <Route
             path="/stories"

@@ -8,6 +8,8 @@ import React, {
 import { User, Post, Notification } from "../api/types";
 import { getAllPosts, getNotifications } from "../api";
 
+type MediaObj = { type: "image" | "video"| "audio"|"document"; url: string };
+
 interface AppContextType {
   isAuthenticated: boolean;
   setIsAuthenticated: (isAuth: boolean) => void;
@@ -32,11 +34,20 @@ interface AppContextType {
   // API methods
   fetchPosts: () => Promise<void>;
   fetchNotifications: () => Promise<void>;
+  // Remove old image zoom, keep only for backward compatibility
   showImageZoom: boolean;
   setShowImageZoom: (show: boolean) => void;
   selectedImage: string | null;
   setSelectedImage: (image: string | null) => void;
   zoomImage: (imageUrl: string) => void;
+  //Media Gallery - Updated
+  showMediaGallery: boolean;
+  setShowMediaGallery: (show: boolean) => void;
+  mediaGallery: MediaObj[];
+  setMediaGallery: (media: MediaObj[]) => void;
+  currentMediaIndex: number;
+  setCurrentMediaIndex: (index: number) => void;
+  zoomMediaGallery: (mediaList: MediaObj[], startIndex?: number) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -59,6 +70,11 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [error, setError] = useState<string | null>(null);
   const [showImageZoom, setShowImageZoom] = useState<boolean>(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  // Media gallery states
+  const [showMediaGallery, setShowMediaGallery] = useState<boolean>(false);
+  const [mediaGallery, setMediaGallery] = useState<MediaObj[]>([]);
+  const [currentMediaIndex, setCurrentMediaIndex] = useState<number>(0);
+
   // API methods
   const fetchPosts = async () => {
     if (loading) return; // Prevent multiple calls
@@ -80,6 +96,12 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const zoomImage = (imageUrl: string) => {
     setSelectedImage(imageUrl);
     setShowImageZoom(true);
+  };
+
+  const zoomMediaGallery = (mediaList: MediaObj[], startIndex: number = 0) => {
+    setMediaGallery(mediaList);
+    setCurrentMediaIndex(startIndex);
+    setShowMediaGallery(true);
   };
 
   const fetchNotifications = async () => {
@@ -123,6 +145,13 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       selectedImage,
       setSelectedImage,
       zoomImage,
+      showMediaGallery,
+      setShowMediaGallery,
+      mediaGallery,
+      setMediaGallery,
+      currentMediaIndex,
+      setCurrentMediaIndex,
+      zoomMediaGallery,
     }),
     [
       isAuthenticated,
@@ -136,6 +165,10 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       loading,
       error,
       showImageZoom,
+      selectedImage,
+      showMediaGallery,
+      mediaGallery,
+      currentMediaIndex,
     ]
   );
 

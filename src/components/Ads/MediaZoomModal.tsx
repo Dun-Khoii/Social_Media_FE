@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileText, Music, X } from "lucide-react";
 
-type MediaObj = { type: "image" | "video"; url: string };
+type MediaObj = { type: "image" | "video" | "audio" | "document"; url: string };
 
 export function MediaZoomModal({
   media,
@@ -22,6 +22,8 @@ export function MediaZoomModal({
 }) {
   const isImage = media.type === "image";
   const isVideo = media.type === "video";
+  const isAudio = media.type === "audio";
+  const isDocument = media.type === "document";
 
   // Keyboard navigation
   useEffect(() => {
@@ -109,6 +111,33 @@ export function MediaZoomModal({
             className="max-w-full max-h-full object-contain rounded-lg"
             onClick={stop}
           />
+        ) : isAudio ? (
+          <div className="w-full max-w-md p-8 bg-gray-800 rounded-lg" onClick={stop}>
+            <div className="flex flex-col items-center space-y-4">
+              <Music className="w-16 h-16 text-white" />
+              <h3 className="text-white text-lg font-medium">Audio File</h3>
+              <audio
+                src={media.url}
+                controls
+                className="w-full"
+              />
+            </div>
+          </div>
+        ) : isDocument ? (
+          <div className="w-full max-w-md p-8 bg-gray-800 rounded-lg" onClick={stop}>
+            <div className="flex flex-col items-center space-y-4">
+              <FileText className="w-16 h-16 text-white" />
+              <h3 className="text-white text-lg font-medium">Document</h3>
+              <a
+                href={media.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+              >
+                Open Document
+              </a>
+            </div>
+          </div>
         ) : (
           <div className="w-full h-64 flex items-center justify-center bg-gray-300 dark:bg-gray-600 rounded-lg">
             <span className="text-gray-600 dark:text-gray-400">Unsupported media type</span>
