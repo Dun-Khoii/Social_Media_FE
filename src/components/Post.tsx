@@ -19,6 +19,7 @@ import {
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
+import SharePopup from "./SharePopup";
 
 interface PostProps {
   post: PostType;
@@ -27,11 +28,12 @@ interface PostProps {
 
 const Post = ({ post, onCommentClick }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
+  const [showSharePopup, setShowSharePopup] = useState(false);
   const [reactionData, setReactionData] = useState<{
     reactions: any[];
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
-  const [ countComments, setCountComments] = useState<number>(0);
+  const [countComments, setCountComments] = useState<number>(0);
   const { zoomImage } = useApp();
 
   useEffect(() => {
@@ -59,13 +61,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     setReaction(newReaction || "");
     await reactToPost({
       post_id: post._id,
-      type: newReaction as
-        | "like"
-        | "love"
-        | "haha"
-        | "wow"
-        | "sad"
-        | "angry",
+      type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
     });
   };
 
@@ -102,181 +98,192 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="bg-gray-100 dark:bg-gray-800 rounded-3xl p-4 sm:p-6 shadow-[8px_8px_16px_rgba(0,0,0,0.2),0px_0px_12px_rgba(190,185,185,0.6)] dark:shadow-[0px_8px_16px_rgba(0,0,0,0.4),-6px_-6px_12px_rgb(122,117,117/0.6)] transition-all duration-100"
-    >
-      {/* Post Header */}
-      <div className="flex items-start justify-between mb-4">
-        <Link to={`/profile/${post.author._id}`} className="flex items-start space-x-3">
-          <div className="flex-shrink-0">
-            <Avatar
-              src={post.author.avatar_url}
-              name={post.author.fullName}
-              size="md"
-            />
-          </div>
-          <div className="flex-grow">
-            <div className="flex items-center space-x-2 hover:underline">
-              <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
-                {post.author.fullName}
-              </h3>
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gray-100 dark:bg-gray-800 rounded-3xl p-4 sm:p-6 shadow-[8px_8px_16px_rgba(0,0,0,0.2),0px_0px_12px_rgba(190,185,185,0.6)] dark:shadow-[0px_8px_16px_rgba(0,0,0,0.4),-6px_-6px_12px_rgb(122,117,117/0.6)] transition-all duration-100"
+      >
+        {/* Post Header */}
+        <div className="flex items-start justify-between mb-4">
+          <Link
+            to={`/profile/${post.author._id}`}
+            className="flex items-start space-x-3"
+          >
+            <div className="flex-shrink-0">
+              <Avatar
+                src={post.author.avatar_url}
+                name={post.author.fullName}
+                size="md"
+              />
             </div>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-              {formatDate(post.createdAt)}
-            </p>
-          </div>
-        </Link>
-
-        <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200"
-        >
-          <MoreHorizontal className="w-5 h-5" />
-        </motion.button>
-      </div>
-
-      {/* Post Content */}
-      <div className="mb-4">
-        <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
-          {post.content}
-        </p>
-      </div>
-
-      {/* Media Content */}
-      {post.media && post.media.length > 0 && (
-        <div className="mb-4">
-          <div
-            className={`grid gap-2 rounded-2xl overflow-hidden ${
-              post.media.length === 1
-                ? "grid-cols-1"
-                : post.media.length === 2
-                ? "grid-cols-2"
-                : post.media.length === 3
-                ? "grid-cols-3"
-                : "grid-cols-2"
-            }`}
-          >
-            {post.media.map((media, index) => (
-              <motion.div
-                key={media._id}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ scale: 1.02 }}
-                className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 ${
-                  post.media!.length === 3 && index === 0 ? "col-span-1" : ""
-                } ${index >= 4 ? "hidden" : ""}`}
-                style={{
-                  aspectRatio: post.media!.length === 1 ? "16/10" : "1",
-                }}
-              >
-                {media.type === "image" ? (
-                  <img
-                    src={media.url}
-                    alt=""
-                    className="w-full h-full object-cover cursor-pointer"
-                    onClick={() => zoomImage(media.url)}
-                  />
-                ) : media.type === "video" ? (
-                  <video
-                    src={media.url}
-                    className="w-full h-full object-cover cursor-pointer"
-                    controls
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
-                    <span className="text-gray-600 dark:text-gray-400">
-                      {media.filename}
-                    </span>
-                  </div>
-                )}
-
-                {/* Show count for multiple images */}
-                {post.media!.length > 4 && index === 3 && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <span className="text-white text-lg font-bold">
-                      +{post.media!.length - 4}
-                    </span>
-                  </div>
-                )}
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Reactions Summary */}
-      {(likesCount > 0 || post.comments_count > 0) && (
-        <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center space-x-2">
-            {reactionsDisplay.length > 0 && (
-              <div className="flex items-center -space-x-1">
-                {reactionsDisplay.map((reactionItem, index) => (
-                  <motion.span
-                    key={reactionItem._id}
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: index * 0.1 }}
-                    whileHover={{ scale: 1.3, zIndex: 10 }}
-                    className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative`}
-                    title={`${reactionItem.user_id.fullName} reacted ${reactionItem.type}`}
-                  >
-                    {getReactionIcon(reactionItem.type)}
-                  </motion.span>
-                ))}
+            <div className="flex-grow">
+              <div className="flex items-center space-x-2 hover:underline">
+                <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+                  {post.author.fullName}
+                </h3>
               </div>
-            )}
-            {likesCount > 0 && (
-              <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                {likesCount.toLocaleString()}{" "}
-                {likesCount === 1 ? "reaction" : "reactions"}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-            {countComments > 0 && (
-              <span>{countComments} Comments</span>
-            )}
-            {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
-          </div>
-        </div>
-      )}
-
-      {/* Action Buttons */}
-      <div className="flex items-center justify-between pt-3">
-        <div className="flex items-center space-x-4 sm:space-x-6">
-          <ReactionButton reaction={reaction} onChange={handleReactionChange} />
+              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                {formatDate(post.createdAt)}
+              </p>
+            </div>
+          </Link>
 
           <motion.button
-            onClick={onCommentClick}
-            whileHover={{ scale: 1.1, x: 2 }}
+            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200"
           >
-            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="font-medium hidden sm:inline">Comment</span>
+            <MoreHorizontal className="w-5 h-5" />
           </motion.button>
+        </div>
 
-          <motion.button
-            whileHover={{ scale: 1.1, rotate: 5 }}
-            whileTap={{ scale: 0.9 }}
-            className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
-          >
-            <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="font-medium hidden sm:inline">Share</span>
-          </motion.button>
+        {/* Post Content */}
+        <div className="mb-4">
+          <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
+            {post.content}
+          </p>
         </div>
-        <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
-          <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
-          <span className="text-xs sm:text-sm">
-            {(likesCount * 3).toLocaleString()}
-          </span>
+
+        {/* Media Content */}
+        {post.media && post.media.length > 0 && (
+          <div className="mb-4">
+            <div
+              className={`grid gap-2 rounded-2xl overflow-hidden ${
+                post.media.length === 1
+                  ? "grid-cols-1"
+                  : post.media.length === 2
+                  ? "grid-cols-2"
+                  : post.media.length === 3
+                  ? "grid-cols-3"
+                  : "grid-cols-2"
+              }`}
+            >
+              {post.media.map((media, index) => (
+                <motion.div
+                  key={media._id}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.1 }}
+                  whileHover={{ scale: 1.02 }}
+                  className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 ${
+                    post.media!.length === 3 && index === 0 ? "col-span-1" : ""
+                  } ${index >= 4 ? "hidden" : ""}`}
+                  style={{
+                    aspectRatio: post.media!.length === 1 ? "16/10" : "1",
+                  }}
+                >
+                  {media.type === "image" ? (
+                    <img
+                      src={media.url}
+                      alt=""
+                      className="w-full h-full object-cover cursor-pointer"
+                      onClick={() => zoomImage(media.url)}
+                    />
+                  ) : media.type === "video" ? (
+                    <video
+                      src={media.url}
+                      className="w-full h-full object-cover cursor-pointer"
+                      controls
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
+                      <span className="text-gray-600 dark:text-gray-400">
+                        {media.filename}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Show count for multiple images */}
+                  {post.media!.length > 4 && index === 3 && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                      <span className="text-white text-lg font-bold">
+                        +{post.media!.length - 4}
+                      </span>
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Reactions Summary */}
+        {(likesCount > 0 || post.comments_count > 0) && (
+          <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex items-center space-x-2">
+              {reactionsDisplay.length > 0 && (
+                <div className="flex items-center -space-x-1">
+                  {reactionsDisplay.map((reactionItem, index) => (
+                    <motion.span
+                      key={reactionItem._id}
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: index * 0.1 }}
+                      whileHover={{ scale: 1.3, zIndex: 10 }}
+                      className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative`}
+                      title={`${reactionItem.user_id.fullName} reacted ${reactionItem.type}`}
+                    >
+                      {getReactionIcon(reactionItem.type)}
+                    </motion.span>
+                  ))}
+                </div>
+              )}
+              {likesCount > 0 && (
+                <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                  {likesCount.toLocaleString()}{" "}
+                  {likesCount === 1 ? "reaction" : "reactions"}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              {countComments > 0 && <span>{countComments} Comments</span>}
+              {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
+            </div>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-between pt-3">
+          <div className="flex items-center space-x-4 sm:space-x-6">
+            <ReactionButton
+              reaction={reaction}
+              onChange={handleReactionChange}
+            />
+
+            <motion.button
+              onClick={onCommentClick}
+              whileHover={{ scale: 1.1, x: 2 }}
+              whileTap={{ scale: 0.9 }}
+              className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
+            >
+              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium hidden sm:inline">Comment</span>
+            </motion.button>
+
+            <motion.button
+              onClick={() => setShowSharePopup(true)}
+              whileHover={{ scale: 1.1, rotate: 5 }}
+              whileTap={{ scale: 0.9 }}
+              className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
+            >
+              <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="font-medium hidden sm:inline">Share</span>
+            </motion.button>
+          </div>
+          <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
+            <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
+            <span className="text-xs sm:text-sm">
+              {(likesCount * 3).toLocaleString()}
+            </span>
+          </div>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+      <SharePopup
+        isOpen={showSharePopup}
+        onClose={() => setShowSharePopup(false)}
+      />
+    </>
   );
 };
 
