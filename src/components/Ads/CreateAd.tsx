@@ -1,22 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { VIETNAM_PROVINCES } from "../../constants/vietnamProvinces";
 import CustomSelect from "./CustomSelect/CustomSelect";
-import CustomDatePicker from "./CustomSelect/CustomDatePicker";
 import PostPreview from "./PostPreView";
 import SelectedPostPreview from "./SelectedPostPreview";
 import { useAuth } from "../../contexts/AuthContext";
 import { createAd } from "../../api/ads";
 import { createCheckoutSession, paymentHelpers } from "../../api/payment";
 
-type DurationKey = "15d" | "1m" | "2m" | "3m";
 type Step = 1 | 2;
-
-const DURATIONS: Record<DurationKey, { label: string; days: number; price: number }> = {
-  "15d": { label: "15 Days", days: 15, price: 20 },
-  "1m": { label: "1 Month", days: 30, price: 35 },
-  "2m": { label: "2 Months", days: 60, price: 60 },
-  "3m": { label: "3 Months", days: 90, price: 80 },
-};
 
 const CreateAd: React.FC = () => {
   // State
@@ -24,17 +15,46 @@ const CreateAd: React.FC = () => {
   const [selectedPostId, setSelectedPostId] = useState<string>("");
   const [campaignName, setCampaignName] = useState<string>("");
   const [ageRange, setAgeRange] = useState("18-24");
-  const [gender, setGender] = useState("all");
-  const [location, setLocation] = useState("nationwide");
-  const [startDate, setStartDate] = useState<string>("");
-  const [duration, setDuration] = useState<DurationKey>("15d");
+  const [gender, setGender] = useState("");
+  const [location, setLocation] = useState("");
+  const [targetViews, setTargetViews] = useState<number>(1000); // Default to 1000 views
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string>("");
 
   const { user } = useAuth();
 
-  // Get today's date for minDate
-  const today = new Date().toISOString().split("T")[0];
+  // Pricing calculation function with discounts for higher volumes (max 30% discount)
+  const calculatePrice = (views: number): number => {
+    const basePrice = 0.01; // $0.01 per view as base price
+
+    // Apply discount tiers (maximum 30% discount)
+    if (views >= 8000) return views * 0.007; // 30% discount for 8000+ views
+    if (views >= 5000) return views * 0.0075; // 25% discount for 5000+ views
+    if (views >= 3000) return views * 0.008; // 20% discount for 3000+ views
+    if (views >= 2000) return views * 0.0085; // 15% discount for 2000+ views
+    if (views >= 1000) return views * 0.009; // 10% discount for 1000+ views
+    if (views >= 500) return views * 0.0095; // 5% discount for 500+ views
+
+    return views * basePrice; // No discount for under 500 views
+  };
+
+  // Calculate current price and price per view
+  const currentPrice = useMemo(() => {
+    return Math.round(calculatePrice(targetViews) * 100) / 100; // Round to 2 decimal places
+  }, [targetViews]);
+
+  const pricePerView = useMemo(() => {
+    return (currentPrice / targetViews).toFixed(4);
+  }, [currentPrice, targetViews]);
+
+  // Get discount percentage for display
+  const getDiscountPercentage = (views: number): number => {
+    const basePrice = views * 0.01;
+    const discountedPrice = calculatePrice(views);
+    return Math.round(((basePrice - discountedPrice) / basePrice) * 100);
+  };
+
+  const currentDiscount = getDiscountPercentage(targetViews);
 
   const ageOptions = [
     { value: "18-24", label: "18-24 years old" },
@@ -45,42 +65,17 @@ const CreateAd: React.FC = () => {
   ];
 
   const genderOptions = [
-    { value: "all", label: "All genders" },
     { value: "male", label: "Male" },
     { value: "female", label: "Female" },
+    { value: "other", label: "Other" },
   ];
 
   const locationOptions = [
-    { value: "nationwide", label: "Nationwide" },
     ...VIETNAM_PROVINCES.map((province) => ({
       value: province,
       label: province,
     })),
   ];
-
-  // Calculate end date + total days
-  const { endDateStr, totalDays, totalPrice } = useMemo(() => {
-    if (!startDate)
-      return { 
-        endDateStr: "", 
-        totalDays: DURATIONS[duration].days,
-        totalPrice: DURATIONS[duration].price 
-      };
-    const s = new Date(startDate + "T00:00:00");
-    const d = DURATIONS[duration].days;
-    const e = new Date(s);
-    e.setDate(s.getDate() + d - 1);
-    const fmt = (dt: Date) =>
-      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(dt.getDate()).padStart(2, "0")}`;
-    return { 
-      endDateStr: fmt(e), 
-      totalDays: d,
-      totalPrice: DURATIONS[duration].price 
-    };
-  }, [startDate, duration]);
 
   const handleSelectPost = (postId: string) => {
     setSelectedPostId(postId);
@@ -100,13 +95,13 @@ const CreateAd: React.FC = () => {
     setError("");
   };
 
+  const handleViewsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value);
+    setTargetViews(value);
+  };
+
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!startDate) {
-      setError("Please select a start date.");
-      return;
-    }
 
     if (!campaignName.trim()) {
       setError("Please enter a campaign name.");
@@ -122,15 +117,17 @@ const CreateAd: React.FC = () => {
         post_id: selectedPostId,
         campaign_name: campaignName.trim(),
         target_age: ageRange,
-        target_gender: (gender === "all" ? "other" : gender) as "male" | "female" | "other",
+        target_gender: (gender === "all" ? "other" : gender) as
+          | "male"
+          | "female"
+          | "other",
         target_location: location,
-        start_date: startDate,
-        end_date: endDateStr,
+        target_views: targetViews,
       };
 
       console.log("Creating ad with data:", adData);
       const adResponse = await createAd(adData);
-      
+
       if (!adResponse.data?.success || !adResponse.data?.data?._id) {
         throw new Error(adResponse.data?.message || "Failed to create ad");
       }
@@ -141,23 +138,31 @@ const CreateAd: React.FC = () => {
       // Step 2: Create Stripe checkout session
       const checkoutData = {
         adsId: adsId,
-        amount: paymentHelpers.dollarsToCents(totalPrice), // Convert to cents
+        amount: paymentHelpers.dollarsToCents(currentPrice), // Convert to cents
       };
 
       console.log("Creating checkout session with data:", checkoutData);
       const checkoutResponse = await createCheckoutSession(checkoutData);
 
-      if (!checkoutResponse.data?.success || !checkoutResponse.data?.data?.url) {
-        throw new Error(checkoutResponse.data?.message || "Failed to create checkout session");
+      if (
+        !checkoutResponse.data?.success ||
+        !checkoutResponse.data?.data?.url
+      ) {
+        throw new Error(
+          checkoutResponse.data?.message || "Failed to create checkout session"
+        );
       }
 
       // Step 3: Redirect to Stripe checkout
       console.log("Redirecting to checkout:", checkoutResponse.data.data.url);
       paymentHelpers.redirectToCheckout(checkoutResponse.data.data.url);
-
     } catch (error: any) {
       console.error("Payment error:", error);
-      setError(error.response?.data?.message || error.message || "An error occurred during payment setup");
+      setError(
+        error.response?.data?.message ||
+          error.message ||
+          "An error occurred during payment setup"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -214,8 +219,16 @@ const CreateAd: React.FC = () => {
     <div className="mb-4 p-4 border border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-600 rounded-lg">
       <div className="flex">
         <div className="flex-shrink-0">
-          <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          <svg
+            className="h-5 w-5 text-red-400"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+              clipRule="evenodd"
+            />
           </svg>
         </div>
         <div className="ml-3">
@@ -275,7 +288,7 @@ const CreateAd: React.FC = () => {
               Configure Your Advertisement
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
-              Set up your target audience and campaign duration
+              Set up your target audience and view package
             </p>
           </div>
 
@@ -299,6 +312,96 @@ const CreateAd: React.FC = () => {
                     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                     required
                   />
+                </div>
+
+                {/* Target Views Slider */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Target Views
+                  </label>
+                  <div className="space-y-4">
+                    {/* Slider */}
+                    <div className="relative">
+                      <input
+                        type="range"
+                        min="500"
+                        max="10000"
+                        step="100"
+                        value={targetViews}
+                        onChange={handleViewsChange}
+                        className="w-full h-3 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer
+                          [&::-webkit-slider-thumb]:appearance-none
+                          [&::-webkit-slider-thumb]:h-5
+                          [&::-webkit-slider-thumb]:w-5
+                          [&::-webkit-slider-thumb]:rounded-full
+                          [&::-webkit-slider-thumb]:bg-purple-500
+                          [&::-webkit-slider-thumb]:cursor-pointer
+                          [&::-webkit-slider-thumb]:border-2
+                          [&::-webkit-slider-thumb]:border-white
+                          [&::-webkit-slider-thumb]:shadow-lg
+                          [&::-moz-range-thumb]:h-5
+                          [&::-moz-range-thumb]:w-5
+                          [&::-moz-range-thumb]:rounded-full
+                          [&::-moz-range-thumb]:bg-purple-500
+                          [&::-moz-range-thumb]:cursor-pointer
+                          [&::-moz-range-thumb]:border-2
+                          [&::-moz-range-thumb]:border-white
+                          [&::-moz-range-thumb]:shadow-lg
+                          [&::-moz-range-thumb]:border-none"
+                        style={{
+                          background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${
+                            ((targetViews - 500) / (10000 - 500)) * 100
+                          }%, #e5e7eb ${
+                            ((targetViews - 500) / (10000 - 500)) * 100
+                          }%, #e5e7eb 100%)`,
+                        }}
+                      />
+                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <span>500</span>
+                        <span>5,250</span>
+                        <span>10,000</span>
+                      </div>
+                    </div>
+
+                    {/* Current Selection Display */}
+                    <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-xl p-4 border border-purple-200 dark:border-purple-700">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                            {targetViews.toLocaleString()} views
+                          </div>
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                            ${pricePerView} per view
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-3xl font-bold text-gray-900 dark:text-white">
+                            ${currentPrice}
+                          </div>
+                          {currentDiscount > 0 && (
+                            <div className="text-sm font-medium text-green-600 dark:text-green-400">
+                              {currentDiscount}% discount applied!
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Discount Tiers Info */}
+                    <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 border border-blue-200 dark:border-blue-700">
+                      <h4 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">
+                        Volume Discounts Available:
+                      </h4>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs text-blue-700 dark:text-blue-300">
+                        <div>500+ views: 5% off</div>
+                        <div>1000+ views: 10% off</div>
+                        <div>2000+ views: 15% off</div>
+                        <div>3000+ views: 20% off</div>
+                        <div>5000+ views: 25% off</div>
+                        <div>8000+ views: 30% off</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Target Audience */}
@@ -343,78 +446,56 @@ const CreateAd: React.FC = () => {
                   />
                 </div>
 
-                {/* Campaign Duration */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Campaign Duration
-                  </label>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Start Date */}
-                    <div>
-                      <label className={labelSm}>Start Date</label>
-                      <CustomDatePicker
-                        value={startDate}
-                        onChange={setStartDate}
-                        placeholder="Select start date"
-                        minDate={today}
-                        dropDirection="up"
-                      />
-                    </div>
-
-                    {/* Duration */}
-                    <div>
-                      <label className={labelSm}>Duration</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {(Object.keys(DURATIONS) as DurationKey[]).map(
-                          (key) => {
-                            const active = duration === key;
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => setDuration(key)}
-                                className={[
-                                  "px-3 py-2 rounded-lg border text-sm transition-all relative",
-                                  active
-                                    ? "border-purple-500 bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300"
-                                    : "border-gray-200 dark:border-gray-600 hover:border-purple-400 hover:bg-purple-50/50 dark:hover:bg-gray-700",
-                                ].join(" ")}
-                                aria-pressed={active}
-                              >
-                                <div className="text-center">
-                                  <div className="font-medium">{DURATIONS[key].label}</div>
-                                  <div className="text-xs opacity-75">${DURATIONS[key].price}</div>
-                                </div>
-                              </button>
-                            );
-                          }
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Preview end-date & days */}
-                  <div className="mt-4 text-sm text-gray-700 dark:text-gray-300">
-                    {startDate ? (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span>
-                          Total duration: <strong>{totalDays} days</strong>
-                        </span>
-                        <span className="opacity-60">•</span>
-                        <span>
-                          Expected end date: <strong>{endDateStr}</strong>
-                        </span>
-                        <span className="opacity-60">•</span>
-                        <span>
-                          Total cost: <strong>${totalPrice}</strong>
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="opacity-70">
-                        Select start date to calculate end date and cost.
+                {/* Campaign Summary */}
+                <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                  <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    Campaign Summary
+                  </h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Target Views:
                       </span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {targetViews.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Audience:
+                      </span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {ageRange}, {gender === "all" ? "All genders" : gender}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">
+                        Location:
+                      </span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {location === "nationwide" ? "Nationwide" : location}
+                      </span>
+                    </div>
+                    {currentDiscount > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-gray-600 dark:text-gray-400">
+                          Discount:
+                        </span>
+                        <span className="font-medium text-green-600 dark:text-green-400">
+                          -{currentDiscount}%
+                        </span>
+                      </div>
                     )}
+                    <div className="border-t pt-2 mt-3">
+                      <div className="flex justify-between text-lg">
+                        <span className="font-medium text-gray-900 dark:text-white">
+                          Total Cost:
+                        </span>
+                        <span className="font-bold text-purple-600 dark:text-purple-400">
+                          ${currentPrice}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -433,21 +514,39 @@ const CreateAd: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={!startDate || !campaignName.trim() || isLoading}
+                disabled={!campaignName.trim() || !location || !gender || isLoading}
                 className={[
                   "px-6 py-3 rounded-xl font-medium transition-all duration-200 flex items-center gap-2",
-                  startDate && campaignName.trim() && !isLoading
+                  campaignName.trim() && location && gender && !isLoading
                     ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg hover:scale-105"
                     : "bg-gray-300 dark:bg-gray-600 text-gray-500 cursor-not-allowed",
                 ].join(" ")}
               >
                 {isLoading && (
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                 )}
-                {isLoading ? "Processing..." : `Proceed to Payment ($${totalPrice})`}
+                {isLoading
+                  ? "Processing..."
+                  : `Proceed to Payment ($${currentPrice})`}
               </button>
             </div>
           </form>

@@ -39,7 +39,9 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   }>({ reactions: [], counts: [] });
   const [countComments, setCountComments] = useState<number>(0);
   const [showDropdown, setShowDropdown] = useState(false);
-  const { zoomMediaGallery } = useApp(); // Use zoomMediaGallery instead of zoomImage
+  const { zoomMediaGallery } = useApp();
+  const [isVideoVisible, setIsVideoVisible] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { user } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -115,9 +117,9 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   // Convert post media to MediaObj format for gallery
   const convertToMediaObjects = (postMedia: any[]) => {
-    return postMedia.map(media => ({
+    return postMedia.map((media) => ({
       type: media.type as "image" | "video" | "audio" | "document",
-      url: media.url
+      url: media.url,
     }));
   };
 
@@ -183,6 +185,40 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       if (ref.current) observer.unobserve(ref.current);
     };
   }, [post._id, viewed]);
+
+  // Intersection Observer for video autoplay
+  useEffect(() => {
+    if (!videoRef.current) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting) {
+          setIsVideoVisible(true);
+          // Auto play video when visible
+          if (videoRef.current) {
+            videoRef.current.play().catch(console.error);
+          }
+        } else {
+          setIsVideoVisible(false);
+          // Pause video when not visible
+          if (videoRef.current) {
+            videoRef.current.pause();
+          }
+        }
+      },
+      {
+        threshold: 0.5, // Video phải hiển thị >= 50% mới autoplay
+        rootMargin: "-50px", // Tạo margin để tránh autoplay quá sớm
+      }
+    );
+
+    observer.observe(videoRef.current);
+
+    return () => {
+      if (videoRef.current) observer.unobserve(videoRef.current);
+    };
+  }, []);
 
   return (
     <motion.div
@@ -312,15 +348,15 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                 ) : media.type === "video" ? (
                   <div className="relative w-full h-full">
                     <video
+                      ref={index === 0 ? videoRef : null}
                       src={media.url}
                       className="w-full h-full object-cover"
+                      controls
                       muted
+                      loop
+                      playsInline
+                      preload="metadata"
                     />
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                      <div className="w-12 h-12 bg-black/50 rounded-full flex items-center justify-center">
-                        <div className="w-0 h-0 border-l-4 border-l-white border-y-2 border-y-transparent ml-1"></div>
-                      </div>
-                    </div>
                   </div>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
@@ -405,9 +441,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         </div>
         <div className="flex items-center space-x-1 sm:space-x-2 text-gray-400">
           <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
-          <span className="text-xs sm:text-sm">
-            {post.viewCount || 0}
-          </span>
+          <span className="text-xs sm:text-sm">{post.viewCount || 0}</span>
         </div>
       </div>
     </motion.div>

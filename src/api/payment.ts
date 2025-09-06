@@ -57,36 +57,4 @@ export const paymentHelpers = {
   redirectToCheckout: (checkoutUrl: string): void => {
     window.location.href = checkoutUrl;
   },
-
-  // Get payment status color for UI
-  getPaymentStatusColor: (status: string): string => {
-    switch (status) {
-      case "paid":
-        return "green";
-      case "pending":
-        return "orange";
-      case "failed":
-        return "red";
-      case "canceled":
-        return "gray";
-      default:
-        return "blue";
-    }
-  },
-
-  // Get payment status text
-  getPaymentStatusText: (status: string): string => {
-    switch (status) {
-      case "paid":
-        return "Paid";
-      case "pending":
-        return "Pending";
-      case "failed":
-        return "Failed";
-      case "canceled":
-        return "Canceled";
-      default:
-        return "Unknown";
-    }
-  },
 };

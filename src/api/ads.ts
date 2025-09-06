@@ -6,8 +6,7 @@ export interface CreateAdData {
   target_location: string;
   target_age: string;
   target_gender: "male" | "female" | "other";
-  start_date: string; // ISO date string
-  end_date: string; // ISO date string
+  target_views: number;
 }
 
 export interface UpdateAdData {
@@ -15,6 +14,7 @@ export interface UpdateAdData {
   target_location?: string;
   target_age?: string;
   target_gender?: "male" | "female" | "other";
+  target_views?: number;
 }
 
 export interface UpdateAdStatusData {
@@ -29,14 +29,20 @@ export interface Ad {
   target_location: string;
   target_age: string;
   target_gender: "male" | "female" | "other";
-  start_date: string;
-  end_date: string;
+  target_views: number;
+  current_views: number;
+  started_at?: string;
+  completed_at?: string;
+  progress_percentage?: number;
   status:
     | "active"
     | "paused"
     | "completed"
     | "waiting_payment"
-    | "pending_review";
+    | "pending_review"
+    | "payment_processing"
+    | "payment_failed"
+    | "canceled";
   created_at: string;
   updated_at: string;
   user?: {
@@ -56,23 +62,6 @@ export interface Ad {
     url: string;
     media_type: "image" | "video";
   }>;
-}
-
-export interface AdsPaginationResponse {
-  success: boolean;
-  message: string;
-  data: {
-    docs: Ad[];
-    totalDocs: number;
-    limit: number;
-    totalPages: number;
-    page: number;
-    pagingCounter: number;
-    hasPrevPage: boolean;
-    hasNextPage: boolean;
-    prevPage: number | null;
-    nextPage: number | null;
-  };
 }
 
 export interface PostAvailableForAds {
@@ -116,25 +105,22 @@ export async function getAllAds(params?: {
   const queryString = queryParams.toString();
   const url = `/ads${queryString ? `?${queryString}` : ""}`;
 
-  return api.get<AdsPaginationResponse>(url);
+  return api.get(url);
 }
 
 // Get specific ad by ID
 export async function getAdById(id: string) {
-  return api.get<{ success: boolean; message: string; data: Ad }>(`/ads/${id}`);
+  return api.get(`/ads/${id}`);
 }
 
-// Update ad (only allowed fields)
+// Update ad
 export async function updateAd(id: string, data: UpdateAdData) {
-  return api.put<{ success: boolean; message: string; data: Ad }>(
-    `/ads/${id}`,
-    data
-  );
+  return api.put(`/ads/${id}`, data);
 }
 
-// Delete ad (only if status is waiting_payment)
+// Delete ad
 export async function deleteAd(id: string) {
-  return api.delete<{ success: boolean; message: string }>(`/ads/${id}`);
+  return api.delete(`/ads/${id}`);
 }
 
 // Get ads by status with pagination
@@ -144,7 +130,10 @@ export async function getAdsByStatus(
     | "paused"
     | "completed"
     | "waiting_payment"
-    | "pending_review",
+    | "pending_review"
+    | "payment_processing"
+    | "payment_failed"
+    | "canceled",
   params?: { page?: number; limit?: number }
 ) {
   const queryParams = new URLSearchParams();
@@ -155,22 +144,20 @@ export async function getAdsByStatus(
   const queryString = queryParams.toString();
   const url = `/ads/status/${status}${queryString ? `?${queryString}` : ""}`;
 
-  return api.get<AdsPaginationResponse>(url);
+  return api.get(url);
 }
 
 // Update ad status
 export async function updateAdStatus(id: string, data: UpdateAdStatusData) {
-  return api.put<{ success: boolean; message: string; data: Ad }>(
-    `/ads/${id}/status`,
-    data
-  );
+  return api.patch(`/ads/${id}/status`, data);
 }
 
-// Get posts available for creating ads (posts with media that don't have active ads)
+// Get posts available for creating ads
 export async function getPostsAvailableForAds() {
-  return api.get<{
-    success: boolean;
-    message: string;
-    data: PostAvailableForAds[];
-  }>("/ads/available-posts");
+  return api.get("/ads/available-posts");
+}
+
+// Increment ad view count
+export async function incrementAdView(id: string) {
+  return api.post(`/ads/${id}/view`);
 }

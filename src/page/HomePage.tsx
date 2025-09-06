@@ -33,12 +33,6 @@ const HomePage = () => {
   return (
     <>
       <div className='min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:to-gray-700 transition-all duration-300'>
-        {/* Error Message */}
-        {error && (
-          <div className="fixed top-4 right-4 z-50 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg">
-            {error}
-          </div>
-        )}
         {/* Drawer Sidebar for Mobile/Tablet */}
         <DrawerSidebar isOpen={isDrawerOpen} onClose={handleDrawerClose} />
 
