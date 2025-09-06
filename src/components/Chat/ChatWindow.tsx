@@ -4,6 +4,7 @@ import ConversationView from "./ConversationView";
 import { motion } from "framer-motion";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
+import { CallType } from "../../config/agora.config";
 
 interface ChatWindowProps {
   // Widget state
@@ -47,6 +48,8 @@ interface ChatWindowProps {
   // Call props
   startAudioCall: (chat: ChatItem) => void;
   startVideoCall: (chat: ChatItem) => void;
+  activeCalls: any[];
+  joinExistingCall: (existingChannelId: string, type: CallType) => void;
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
@@ -104,6 +107,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
           handleCloseSettingsGroup={props.handleCloseSettingsGroup}
           startAudioCall={props.startAudioCall}
           startVideoCall={props.startVideoCall}
+          activeCalls={props.activeCalls}
+          joinExistingCall={props.joinExistingCall}
         />
       )}
     </motion.div>

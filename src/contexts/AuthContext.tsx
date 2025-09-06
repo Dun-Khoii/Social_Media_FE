@@ -6,8 +6,25 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { TokenService } from "../api/tokenManager"; // memory + localStorage
-import { api, getMe, loginApi, logoutApi, User } from "../api";
+import { TokenService } from "../api/tokenManager";
+import { 
+  api, 
+  getMe, 
+  loginApi, 
+  logoutApi, 
+  User,
+  updateProfile,
+  updateAvatar,
+  updateCoverPhoto,
+  deleteAccount,
+} from "../api";
+import { 
+  UpdateProfileData, 
+  UpdateAvatarData, 
+  UpdateCoverPhotoData,
+  UserSetting,
+  UpdateUserSettingData 
+} from "../api/types";
 import { AxiosError } from "axios";
 
 interface AuthContextType {
@@ -15,6 +32,14 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
+  updateUser: (userData: Partial<User>) => void;
+  updateProfile: (data: UpdateProfileData) => Promise<any>;
+  updateAvatar: (data: UpdateAvatarData) => Promise<any>;
+  updateCoverPhoto: (data: UpdateCoverPhotoData) => Promise<any>;
+  getUserSettings: (userId: string) => Promise<UserSetting[]>;
+  updateUserSetting: (userId: string, data: UpdateUserSettingData) => Promise<any>;
+  updateNotificationSettings: (userId: string, settings: any) => Promise<any>;
+  deleteAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,21 +53,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       let token = TokenService.getAccessToken();
 
       if (!token) {
-        try {
-          const refreshRes = await api.post(
-            "/refresh",
-            {},
-            { withCredentials: true }
-          );
-          const newToken = refreshRes.data.accessToken;
-          TokenService.setAccessToken(newToken);
-          token = newToken;
-        } catch (refreshErr) {
-          TokenService.clear();
-          setUser(null);
-          setLoading(false);
-          return;
-        }
+        const refreshRes = await api.post("/refresh", {});
+        const newToken = refreshRes.data.accessToken;
+        TokenService.setAccessToken(newToken);
       }
 
       if (token) {
@@ -83,7 +96,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      const res = await loginApi({ email, password }, true);
+      const res = await loginApi({ email, password });
       TokenService.setAccessToken(res.data.accessToken);
 
       const userRes = await getMe();
@@ -105,8 +118,66 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Hàm cập nhật user data trong context
+  const updateUser = (userData: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...userData } : null);
+  };
+
+  // Hàm cập nhật profile
+  const handleUpdateProfile = async (data: UpdateProfileData) => {
+    const response = await updateProfile(data);
+    if (response.status === 200) {
+      updateUser(response.data);
+    }
+    return response;
+  };
+
+  // Hàm cập nhật avatar
+  const handleUpdateAvatar = async (data: UpdateAvatarData) => {
+    try {
+      const response = await updateAvatar(data);
+      
+      if (response.status === 200 || response.status === 201) {
+        // Sử dụng avatar_url từ response như API mới trả về
+        if (response.data.avatar_url) {
+          updateUser({ avatar_url: response.data.avatar_url });
+        }
+      }
+      return response;
+    } catch (error) {
+      console.error("Error in handleUpdateAvatar:", error);
+      throw error;
+    }
+  };
+
+  // Hàm cập nhật cover photo
+  const handleUpdateCoverPhoto = async (data: UpdateCoverPhotoData) => {
+    const response = await updateCoverPhoto(data);
+    if (response.status === 200) {
+      updateUser({ cover_photo_url: response.data.cover_photo_url });
+    }
+    return response;
+  };
+
+  // Hàm xóa account
+  const handleDeleteAccount = async (password: string) => {
+    await deleteAccount(password);
+    TokenService.clear();
+    setUser(null);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      login, 
+      logout, 
+      loading,
+      updateUser,
+      updateProfile: handleUpdateProfile,
+      updateAvatar: handleUpdateAvatar,
+      updateCoverPhoto: handleUpdateCoverPhoto,
+      deleteAccount: handleDeleteAccount
+    }}>
       {children}
     </AuthContext.Provider>
   );

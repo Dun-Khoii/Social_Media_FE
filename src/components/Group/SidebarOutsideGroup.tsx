@@ -37,7 +37,7 @@ const SidebarOutsideGroup: React.FC<GroupSidebarProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="hidden lg:block w-80 fixed">
+    <div className="hidden lg:block w-80 fixed left-16 top-28 h-[calc(100vh-8rem)]">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 px-6 py-5 max-h-[calc(100vh-100px)] flex flex-col h-full ">
         {/* Search */}
         <div className="mb-6 flex items-center space-x-4">

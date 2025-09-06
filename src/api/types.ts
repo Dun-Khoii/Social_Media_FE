@@ -37,6 +37,26 @@ export interface User {
   updatedAt: string;
   cover_photo_url: string;
 }
+
+// Avatar and media upload types
+export interface CloudinaryResponse {
+  public_id: string;
+  version: number;
+  signature: string;
+  width: number;
+  height: number;
+  format: string;
+  resource_type: string;
+  created_at: string;
+  tags: string[];
+  bytes: number;
+  type: string;
+  etag: string;
+  url: string;
+  secure_url: string;
+  original_filename: string;
+}
+
 // Post types
 export interface Post {
   _id: string;
@@ -51,6 +71,7 @@ export interface Post {
   updatedAt: string;
   isReshared?: boolean;
   is_deleted: boolean;
+  viewCount: number;
 }
 
 // Comment types
@@ -140,21 +161,92 @@ export interface GroupPost {
   is_deleted: boolean;
 }
 
-// Notification types
-export interface Notification {
-  id: string;
-  user: User;
-  type:
-    | "friend_request"
-    | "post_like"
-    | "comment"
-    | "group_invite"
-    | "post_share";
-  title: string;
-  message: string;
-  data?: any;
-  is_read: boolean;
-  createdAt: string;
+
+// UserSetting types
+export interface UserSetting {
+  _id: string;
+  user_id: string;
+  key:
+  | "profile"
+  | "profile.email"
+  | "profile.post"
+  | "profile.photo"
+  | "profile.video"
+  | "profile.phone"
+  | "profile.bio"
+  | "profile.location"
+  | "profile.birthday"
+  | "profile.friend"
+  | "profile.group"
+  | "profile.privacy"
+  value: string;
+  privacy_level: "public" | "friends" | "private";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpdateUserSettingData {
+  key:
+  | "profile"
+  | "profile.email"
+  | "profile.phone"
+  | "profile.post"
+  | "profile.photo"
+  | "profile.video"
+  | "profile.bio"
+  | "profile.location"
+  | "profile.birthday"
+  | "profile.friend"
+  | "profile.group"
+  | "ui.theme"
+  | "ui.language"
+  | "privacy.profilevisibility";
+  value: string;
+  privacy_level?: "public" | "friends" | "private";
+}
+
+// Cấu trúc cài đặt mặc định
+export interface DefaultUserSettings {
+  "profile": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.email": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.post": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.photo": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.video": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.bio": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.location": {
+    value: string;
+    privacy_level: "public";
+  };
+  "profile.birthday": {
+    value: string;
+    privacy_level: "friends";
+  };
+  "ui.theme": {
+    value: "light" | "dark";
+    privacy_level: "public";
+  };
+  "ui.language": {
+    value: "vi" | "en";
+    privacy_level: "public";
+  };
 }
 
 // Error types
@@ -163,4 +255,9 @@ export interface ApiError {
   code?: string;
   status?: number;
   details?: any;
+}
+export interface privacySettings {
+  key: string;
+  privacy_level: "public" | "friends" | "private";
+  custom_group?: string; // Optional for custom groups
 }

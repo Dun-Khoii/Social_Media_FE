@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { CallType } from "../config/agora.config";
 import type { ChatItem } from "./ChatHooks/useChatList";
 import { useCallNotification } from "./useCallNotification";
@@ -26,6 +26,13 @@ const hashCode = (str: string): number => {
   return hash;
 };
 
+// Định nghĩa interface cho useAgoraCall ref
+interface AgoraCallRef {
+  endCall: () => void;
+  leaveCall: () => void;
+  joinExistingCall: (existingChannelId: string, type: CallType) => void;
+}
+
 export const useCallManager = () => {
   const [isCallActive, setIsCallActive] = useState(false);
   const [currentCall, setCurrentCall] = useState<{
@@ -34,7 +41,10 @@ export const useCallManager = () => {
     chatInfo: ChatItem;
   } | null>(null);
 
-  const { sendCallNotification, endCallForAll } = useCallNotification();
+  // Tạo ref để lưu trữ tham chiếu đến instance useAgoraCall
+  const agoraCallRef = useRef<AgoraCallRef | null>(null);
+
+  const { sendCallNotification, endCallForAll, activeCalls } = useCallNotification();
 
   // Listen for call ended from other participants
   useEffect(() => {
@@ -178,21 +188,38 @@ export const useCallManager = () => {
     [sendCallNotification, getParticipants]
   );
 
-  // End call
+  // End call - thông báo cho mọi người và kết thúc kết nối Agora
   const endCall = useCallback(() => {
-    console.trace("Call stack for endCall");
-
     if (currentCall) {
-      // Notify all participants that call has ended
+      // Thông báo cho người tham gia khác
       const participants = getParticipants(currentCall.chatInfo);
+
+      // Xác định xem đây có phải là cuộc gọi nhóm hay không
+      const isGroupCall =
+        currentCall.chatInfo?.type === "group" ||
+        (currentCall.chatInfo?.members &&
+          currentCall.chatInfo.members.length > 2);
+
       if (participants.length > 0) {
-        endCallForAll(currentCall.channelId, participants);
+        endCallForAll(currentCall.channelId, participants, isGroupCall, currentCall.chatInfo._id);
+      }
+
+      // Kết thúc kết nối Agora thông qua callback
+      if (agoraCallRef.current) {
+        agoraCallRef.current.endCall(); // Gọi endCall trong useAgoraCall
       }
     }
 
     setIsCallActive(false);
     setCurrentCall(null);
   }, [currentCall, endCallForAll, getParticipants]);
+
+  // Tham gia cuộc gọi hiện có
+  const joinExistingCall = useCallback((existingChannelId: string, type: CallType) => {
+    if (agoraCallRef.current) {
+      agoraCallRef.current.joinExistingCall(existingChannelId, type);
+    }
+  }, []);
 
   // Generate call participants from chat members
   const getCallParticipants = useCallback((chat: ChatItem) => {
@@ -213,13 +240,33 @@ export const useCallManager = () => {
     setCurrentCall(null);
   }, []);
 
+  // Rời cuộc gọi mà không kết thúc cho người khác
+  const leaveCall = useCallback(() => {
+    // Chỉ rời cuộc gọi local thông qua useAgoraCall
+    if (agoraCallRef.current) {
+      agoraCallRef.current.leaveCall();
+    }
+
+    setIsCallActive(false);
+    setCurrentCall(null);
+  }, []);
+
+  // Đăng ký agoraCall instance từ bên ngoài
+  const registerAgoraCallInstance = useCallback((instance: AgoraCallRef) => {
+    agoraCallRef.current = instance;
+  }, []);
+
   return {
     isCallActive,
     currentCall,
     startAudioCall,
     startVideoCall,
     endCall,
+    leaveCall,
     getCallParticipants,
     forceEndCall,
+    registerAgoraCallInstance, // Export phương thức đăng ký
+    activeCalls,
+    joinExistingCall,
   };
 };

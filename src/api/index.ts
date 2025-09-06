@@ -1,3 +1,4 @@
+
 // Re-export all API functions for easy importing
 export * from "./auth";
 export * from "./posts";
@@ -8,6 +9,7 @@ export * from "./groupPosts";
 export * from "./notifications";
 export * from "./room";
 export * from "./media";
+export * from "./userSettings";
 
 // Export types
 export * from "./types";

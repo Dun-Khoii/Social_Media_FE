@@ -117,10 +117,7 @@ export async function updateGroupChannelName(
 }
 
 // Update group avatar
-export async function updateGroupChannelAvatar(
-  channelId: string,
-  file: File
-) {
+export async function updateGroupChannelAvatar(channelId: string, file: File) {
   try {
     // If data is a File, use FormData to send it
     const formData = new FormData();

@@ -90,3 +90,7 @@ export async function getPostReactions(postId: string) {
 export async function getUserReactionsForPosts(postId: string) {
   return api.post("/post/user-reactions", { post_id: postId });
 }
+
+export async function increasePostViewCount(postId: string) {
+  return api.patch(`/post/${postId}/view`);
+}

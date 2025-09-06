@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+    import React, { useState } from "react";
 import {
   Heart,
   MessageCircle,
@@ -99,6 +99,7 @@ const ResharedPost: React.FC<ResharedPostProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-3">
           <motion.div whileHover={{ scale: 1.1 }} className="relative">
+            <Avatar name={post.sharer.name} size="md" />
             <Avatar src={post.sharer.avatar_url} name={post.sharer.name} size="md" />
           </motion.div>
           <div className="min-w-0 flex-1">

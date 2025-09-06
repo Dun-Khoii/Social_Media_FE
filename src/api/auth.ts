@@ -25,16 +25,39 @@ export interface ResetPasswordData {
   newPassword: string;
 }
 
+// Profile update interface
+export interface UpdateProfileData {
+  username?: string;
+  fullName?: string;
+  email?: string;
+  bio?: string;
+  phone?: string;
+}
+
+export interface UpdateAvatarData {
+  file: File;
+}
+
+export interface UpdateCoverPhotoData {
+  file: File;
+}
+
+// // Privacy settings
+export interface PrivacySetting {
+  key: string;
+  privacy_level: string;
+  custom_group?: string; // Optional for custom groups
+}
+
 // Authentication endpoints
 export async function register(data: RegisterData) {
   return api.post("/user/register", data);
 }
 
-export const loginApi = (credentials: LoginData, withCookie = false) => {
-  return api.post("/user/login", credentials, {
-    withCredentials: withCookie,
-  });
+export const loginApi = (credentials: LoginData) => {
+  return api.post("/user/login", credentials);
 };
+
 export async function logoutApi() {
   return api.post("/user/logout", {}, { withCredentials: true });
 }
@@ -66,3 +89,35 @@ export const getMe = () => {
 export const getUserById = (userId: string) => {
   return api.get(`/user/${userId}`);
 };
+
+// Profile update endpoints
+export async function updateProfile(data: UpdateProfileData) {
+  return api.put("/user/profile", data);
+}
+
+export async function updateAvatar(data: UpdateAvatarData) {
+  const formData = new FormData();
+  formData.append("file", data.file); // Đổi từ "avatar" thành "file" theo API mới
+
+  // Sử dụng endpoint đã xác nhận từ BE
+  return api.post("/user/avatar", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+}
+
+export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
+  const formData = new FormData();
+  formData.append("file", data.file);  // Đổi tên field để phù hợp với BE
+
+  return api.post("/user/background", formData, {  // Đổi method và đường dẫn
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+}
+
+export async function deleteAccount(password: string) {
+  return api.delete("/user/account", { data: { password } });
+}

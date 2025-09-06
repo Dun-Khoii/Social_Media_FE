@@ -61,7 +61,7 @@ const Suggestions = ({ suggestions }: any) => {
         <h3 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
           Friend suggestions
         </h3>
-      </div>
+      </div>  
       <div className="space-y-4">
         {suggestions.map((suggestion: any) => (
           <div
@@ -78,7 +78,7 @@ const Suggestions = ({ suggestions }: any) => {
                 className="w-12 h-12 rounded-full object-cover"
               />
               <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                <h4 className="font-semibold text-gray-900 dark:text-white text-sm max-w-[120px] truncate">
                   {suggestion.fullName}
                 </h4>
                 {requestedUsers.has(suggestion._id) ? (
@@ -139,7 +139,7 @@ const Suggestions = ({ suggestions }: any) => {
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4" />
-                      <span>Add</span>
+                      {/* <span></span> */}
                     </>
                   )}
                 </motion.button>

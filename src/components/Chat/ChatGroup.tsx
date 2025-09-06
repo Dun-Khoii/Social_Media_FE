@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   ArrowLeft,
   Phone,
@@ -6,9 +6,7 @@ import {
   X,
   Users,
   Settings,
-  UserPlus,
   Crown,
-  Shield,
 } from "lucide-react";
 import MessageInput from "./MessageInput";
 import Avatar from "../Avatar";
@@ -16,7 +14,9 @@ import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../../contexts/AuthContext";
-import { ms } from "date-fns/locale";
+import ActiveCallBanner from "../Call/ActiveCallBanner";
+import { CallType } from "../../config/agora.config";
+import { formatCallDuration } from "../../utils/timeUtils";
 
 interface ChatGroupProps {
   selectedChat: ChatItem;
@@ -41,6 +41,8 @@ interface ChatGroupProps {
   // Call props
   startAudioCall: (chat: ChatItem) => void;
   startVideoCall: (chat: ChatItem) => void;
+  activeCalls: any[];
+  joinExistingCall: (existingChannelId: string, type: CallType) => void;
 }
 
 const ChatGroup: React.FC<ChatGroupProps> = ({
@@ -64,6 +66,8 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   handleOpenSettingsGroup,
   startAudioCall,
   startVideoCall,
+  activeCalls,
+  joinExistingCall,
 }) => {
   const { user } = useAuth();
   // Group members
@@ -84,9 +88,12 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   const handleVideoCall = () => {
     startVideoCall(selectedChat);
   };
+  const activeCallForThisChat = activeCalls.find(
+    (call) => call.chatId === selectedChat._id
+  );
 
   return (
-    <>
+    <div className="relative flex flex-col h-full">
       {/* Group Chat Header */}
       <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white">
         <div className="flex items-center justify-between">
@@ -104,7 +111,11 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
                 name={selectedChat.name}
                 size="sm"
               />
-              <div className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${selectedChat.isOnline ? "bg-green-500" : "bg-red-500"}`} />
+              <div
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${
+                  selectedChat.isOnline ? "bg-green-500" : "bg-red-500"
+                }`}
+              />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -167,6 +178,20 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
           </div>
         </div>
       </div>
+
+      {activeCallForThisChat && (
+        <ActiveCallBanner
+          chatName={selectedChat.name}
+          callType={CallType.VIDEO}
+          participantsCount={activeCallForThisChat.participantsCount + 1}
+          onJoin={() => {
+            console.log("Joining existing call:", activeCallForThisChat.channelId);
+            joinExistingCall(activeCallForThisChat.channelId, CallType.VIDEO);
+          }}
+          duration={formatCallDuration(activeCallForThisChat.duration)}
+          className="mt-0 mx-0 rounded-t-none z-50" // Thay đổi từ top-0 thành mt-0 và thêm z-10
+        />
+      )}
 
       {/* Messages Container */}
       <div
@@ -362,7 +387,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
         fileInputRef={fileInputRef}
         placeholder={`Enter a message to ${selectedChat.name || "group"}...`}
       />
-    </>
+    </div>
   );
 };
 

@@ -20,7 +20,7 @@ import {
   Play
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import DefaultAvatar from './DefaultAvatar';
+// import DefaultAvatar from './DefaultAvatar'; // Đã xoá
 import { useTheme } from '../contexts/ThemeContext';
 
 const PremiumPage: React.FC = () => {
@@ -218,7 +218,7 @@ const PremiumPage: React.FC = () => {
               </div>
               <div className="space-y-4">
                 <div className="flex items-center space-x-3">
-                  <DefaultAvatar name="Regular User" size="md" />
+                  <img src="/public/default-avatar.png" alt="Regular User" className="rounded-full w-12 h-12 object-cover bg-gray-300" />
                   <div>
                     <h3 className="font-semibold text-gray-900 dark:text-white">Regular User</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">2 hours ago</p>
@@ -272,7 +272,7 @@ const PremiumPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center space-x-3">
                   <div className="relative">
-                    <DefaultAvatar name="Premium User" size="md" />
+                    <img src="/public/default-avatar.png" alt="Premium User" className="rounded-full w-12 h-12 object-cover bg-gray-300" />
                     <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
                       <Crown className="w-3 h-3 text-white" />
                     </div>

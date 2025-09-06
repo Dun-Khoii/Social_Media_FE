@@ -7,6 +7,14 @@ interface ProfileTabsProps {
   handleTabChange: (tabId: string) => void;
   tabLoading: { [key: string]: boolean };
   isOwnProfile: boolean;
+  canViewPosts: boolean;
+  canViewPhotos: boolean;
+  canViewVideos: boolean;
+  canViewFriends: boolean;
+  canViewGroups: boolean;
+  privacyFlags: {
+    canViewPhotos: boolean;
+  };
 }
 
 const ProfileTabs: React.FC<ProfileTabsProps> = ({
@@ -28,11 +36,11 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
     if (tab.ownProfileOnly) {
       return isOwnProfile;
     }
-    return true;
+    return tab.permission !== undefined ? tab.permission : true;
   });
 
   return (
-    <div className='flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent'>
+    <div className="flex space-x-1 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
       {tabs.map((tab) => (
         <motion.button
           key={tab.id}
@@ -45,10 +53,10 @@ const ProfileTabs: React.FC<ProfileTabsProps> = ({
               : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
           }`}
         >
-          <tab.icon className='w-4 h-4' />
-          <span className='text-xs sm:text-sm'>{tab.label}</span>
+          <tab.icon className="w-4 h-4" />
+          <span className="text-xs sm:text-sm">{tab.label}</span>
           {tabLoading[tab.id] && (
-            <div className='w-3 h-3 border border-current border-t-transparent rounded-full animate-spin'></div>
+            <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
           )}
         </motion.button>
       ))}
