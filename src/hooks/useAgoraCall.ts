@@ -276,8 +276,8 @@ export const useAgoraCall = ({
         const res = await getUserById(agoraUid);
         if (res?.data) {
           return {
-            name: res.data.fullName || `User ${agoraUid}`,
-            avatar: res.data.avatar_url,
+            name: res.data.profile.fullName || `User ${agoraUid}`,
+            avatar: res.data.profile.avatar_url,
           };
         }
       } catch (error) {
@@ -483,32 +483,6 @@ export const useAgoraCall = ({
             localVideoRef.current = videoTrack;
           } catch (videoError) {
             console.error("❌ Failed to create video track:", videoError);
-
-            // Handle specific camera errors
-            const errorMessage =
-              videoError instanceof Error
-                ? videoError.message
-                : String(videoError);
-
-            let userMessage = "";
-            if (errorMessage.includes("Could not start video source")) {
-              userMessage =
-                "Camera đang được sử dụng bởi ứng dụng khác. Bạn sẽ tham gia cuộc gọi video nhưng không thể bật camera.";
-            } else if (errorMessage.includes("Permission denied")) {
-              userMessage =
-                "Quyền truy cập camera bị từ chối. Bạn sẽ tham gia cuộc gọi video nhưng không thể bật camera.";
-            } else if (errorMessage.includes("No camera devices found")) {
-              userMessage =
-                "Không tìm thấy camera. Bạn sẽ tham gia cuộc gọi video nhưng không thể bật camera.";
-            } else {
-              userMessage =
-                "Không thể khởi động camera. Bạn sẽ tham gia cuộc gọi video nhưng không thể bật camera.";
-            }
-
-            // Notify user about camera issue but continue with video call
-            alert(userMessage);
-
-            // Keep video call mode but disable local video
             setIsVideoEnabled(false); // Local camera off
           }
         }
@@ -818,16 +792,17 @@ export const useAgoraCall = ({
 
   // Thêm hàm joinExistingCall để tham gia vào cuộc gọi đang diễn ra
   const joinExistingCall = useCallback(
-    async (existingChannelId: string, type: CallType) => {
+    async (channelCallId: string, type: CallType) => {
       try {
-        setCallState(CallState.CONNECTING);
+        console.log("Joining existing call in agora call:", channelCallId, type);
+        setCallState(CallState.CALLING);
         setCallType(type);
         setIsVideoEnabled(type === CallType.VIDEO);
         setIsAudioEnabled(true);
 
         const client = initializeClient();
 
-        if (!existingChannelId) {
+        if (!channelCallId) {
           throw new Error("Channel ID is required");
         }
 
@@ -857,14 +832,9 @@ export const useAgoraCall = ({
 
         // Tham gia kênh
         const agoraUid = currentUserId || undefined;
-        const token = await generateTempToken(existingChannelId, agoraUid);
+        const token = await generateTempToken(channelCallId, agoraUid);
 
-        await client.join(
-          AGORA_CONFIG.APP_ID,
-          existingChannelId,
-          token,
-          agoraUid
-        );
+        await client.join(AGORA_CONFIG.APP_ID, channelCallId, token, agoraUid);
 
         // Publish tracks
         const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [

@@ -22,6 +22,7 @@ interface UserRef {
 
 interface Member {
   userId: string | UserRef;
+  role: "admin" | "member";
   isMuted?: boolean;
 }
 
@@ -105,7 +106,7 @@ export const useChatList = () => {
             );
             const otherUser = otherMember?.userId as UserRef;
             displayName = otherUser?.fullName || "Unknown User";
-            displayAvatar = otherUser?.avatar_url;
+            displayAvatar = otherUser?.avatar_url || "";
           }
 
           return {
@@ -114,11 +115,14 @@ export const useChatList = () => {
             type: channel.type,
             name: displayName,
             avatar: displayAvatar,
-            lastMessage: channel.lastMessage || "Click to show messages",
+            lastMessage: channel.lastMessage?.media
+              ? channel.lastMessage?.media === "image"
+                ? "Sent an image"
+                : "Sent a video"
+              : channel.lastMessage?.content || "No messages yet",
             unread: channel.unreadCount || 0,
             members: channel.members,
-            lastMessageTime:
-              channel.lastMessageTime || channel.updatedAt || channel.createdAt,
+            lastMessageTime: channel.lastMessageTime,
             isOnline: false,
           };
         });

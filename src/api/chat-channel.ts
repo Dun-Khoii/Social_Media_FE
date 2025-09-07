@@ -243,3 +243,13 @@ export async function restoreChat(channelId: string) {
     throw error;
   }
 }
+
+export async function getChannelByUserId(userId: string) {
+  try {
+    const response = await api.get(`/channels/get-channel/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching channel by user ID:", error);
+    throw error;
+  }
+}

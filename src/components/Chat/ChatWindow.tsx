@@ -46,10 +46,14 @@ interface ChatWindowProps {
   handleCloseSettingsGroup: () => void;
 
   // Call props
-  startAudioCall: (chat: ChatItem) => void;
-  startVideoCall: (chat: ChatItem) => void;
-  activeCalls: any[];
-  joinExistingCall: (existingChannelId: string, type: CallType) => void;
+  startCall: (chat: ChatItem, callType: CallType) => void;
+  activeCall: any;
+  joinExistingCall: (
+    channelCallId: string,
+    type: CallType,
+    chatInfo: ChatItem
+  ) => void;
+  callDuration: any;
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
@@ -105,10 +109,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = (props) => {
           fileInputRef={props.fileInputRef}
           handleOpenSettingsGroup={props.handleOpenSettingsGroup}
           handleCloseSettingsGroup={props.handleCloseSettingsGroup}
-          startAudioCall={props.startAudioCall}
-          startVideoCall={props.startVideoCall}
-          activeCalls={props.activeCalls}
+          startCall={props.startCall}
+          activeCall={props.activeCall}
           joinExistingCall={props.joinExistingCall}
+          callDuration={props.callDuration}
         />
       )}
     </motion.div>

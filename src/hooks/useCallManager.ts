@@ -2,17 +2,15 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { CallType } from "../config/agora.config";
 import type { ChatItem } from "./ChatHooks/useChatList";
 import { useCallNotification } from "./useCallNotification";
+import { useAgoraCall } from "./useAgoraCall";
+import { useAuth } from "../contexts/AuthContext";
 
 // Generate a short, valid Agora channel name (max 64 chars, valid characters only)
-const generateChannelId = (chat: ChatItem): string => {
-  // Create a hash from the original channel ID to make it shorter
-  const hash = Math.abs(hashCode(chat.channelId)).toString(36);
-  // Use current timestamp for uniqueness but keep it short
+const generateChannelCallId = (channelId: string): string => {
+  const hash = Math.abs(hashCode(channelId)).toString(36);
   const timestamp = Date.now().toString(36);
-  // Create channel ID that's under 64 characters
-  const channelId = `call-${hash}-${timestamp}`;
-
-  return channelId;
+  const channelCallId = `call-${hash}-${timestamp}`;
+  return channelCallId;
 };
 
 // Simple hash function to create shorter identifiers
@@ -26,32 +24,47 @@ const hashCode = (str: string): number => {
   return hash;
 };
 
-// Định nghĩa interface cho useAgoraCall ref
-interface AgoraCallRef {
-  endCall: () => void;
-  leaveCall: () => void;
-  joinExistingCall: (existingChannelId: string, type: CallType) => void;
-}
-
 export const useCallManager = () => {
   const [isCallActive, setIsCallActive] = useState(false);
   const [currentCall, setCurrentCall] = useState<{
-    channelId: string;
+    channelCallId: string;
     callType: CallType;
     chatInfo: ChatItem;
   } | null>(null);
+  const { user } = useAuth();
 
-  // Tạo ref để lưu trữ tham chiếu đến instance useAgoraCall
-  const agoraCallRef = useRef<AgoraCallRef | null>(null);
+  // Generate call participants from chat members
+  const getCallParticipants = useCallback((chat: ChatItem) => {
+    if (!chat.members) return [];
 
-  const { sendCallNotification, endCallForAll, activeCalls } = useCallNotification();
+    return chat.members
+      .map((member: any) => ({
+        userId: member.userId?._id || member.userId || member._id,
+        name: member.userId?.fullName || member.fullName || "Unknown",
+        avatar: member.userId?.avatar_url || member.avatar_url,
+      }))
+      .filter((participant) => participant.userId);
+  }, []);
+
+  const agora = useAgoraCall({
+    channelId: currentCall?.channelCallId || "",
+    onCallEnd: () => {
+      setIsCallActive(false);
+      setCurrentCall(null);
+    },
+    currentUserId: user?._id || "",
+    participants: currentCall ? getCallParticipants(currentCall.chatInfo) : [],
+  });
+
+  const { sendCallNotification, endCallForAll, activeCalls } =
+    useCallNotification();
 
   // Listen for call ended from other participants
   useEffect(() => {
     const handleCallEnded = (event: CustomEvent) => {
       const { channelId } = event.detail;
 
-      if (currentCall && currentCall.channelId === channelId) {
+      if (currentCall && currentCall.channelCallId === channelId) {
         setIsCallActive(false);
         setCurrentCall(null);
       }
@@ -67,47 +80,17 @@ export const useCallManager = () => {
   // Listen for incoming call acceptance
   useEffect(() => {
     const handleAcceptIncomingCall = (event: CustomEvent) => {
-      const { channelId, callType, callerInfo, chatType, chatInfo } =
-        event.detail;
-
-      // Create a mock chat item for the incoming call
-      // IMPORTANT: Use the SAME channelId from incoming call, don't generate new one
-      const mockChat: ChatItem = {
-        _id: `call-${Date.now()}`,
-        channelId: channelId, // Use incoming channelId, not generated one
-        type: chatType || "private", // Use actual chat type from notification
-        name:
-          chatType === "private"
-            ? callerInfo.name // For private calls, use caller's name directly
-            : chatInfo?.name || `Group Call with ${callerInfo.name}`, // For group calls, use group name
-        avatar:
-          chatType === "private"
-            ? callerInfo.avatar // For private calls, use caller's avatar
-            : chatInfo?.avatar || callerInfo.avatar, // For group calls, use group avatar or fallback to caller
-        lastMessage: undefined,
-        time: undefined,
-        unread: 0,
-        isOnline: true,
-        members: chatInfo?.members || [
-          {
-            userId: {
-              _id: callerInfo.id,
-              fullName: callerInfo.name,
-              avatar_url: callerInfo.avatar,
-            },
-          },
-        ], // Use actual members if available
-        messages: [],
-      };
+      const { channelCallId, callType, chatInfo } = event.detail;
 
       const newCall = {
-        channelId, // Use the SAME channelId from caller
-        callType: callType === "video" ? CallType.VIDEO : CallType.AUDIO,
-        chatInfo: mockChat,
+        channelCallId,
+        callType: callType == "video" ? CallType.VIDEO : CallType.AUDIO,
+        chatInfo: chatInfo,
       };
 
       setCurrentCall(newCall);
       setIsCallActive(true);
+      agora.joinExistingCall(channelCallId, newCall.callType);
     };
 
     window.addEventListener(
@@ -138,14 +121,13 @@ export const useCallManager = () => {
     return participantIds;
   }, []);
 
-  // Start audio call
-  const startAudioCall = useCallback(
-    (chat: ChatItem) => {
-      const callId = generateChannelId(chat);
+  const startCall = useCallback(
+    (chat: ChatItem, callType: CallType) => {
+      const channelCallId = generateChannelCallId(chat.channelId);
 
       const newCall = {
-        channelId: callId,
-        callType: CallType.AUDIO,
+        channelCallId,
+        callType,
         chatInfo: chat,
       };
 
@@ -155,35 +137,13 @@ export const useCallManager = () => {
       // Send call notification to other participants
       const participants = getParticipants(chat);
       if (participants.length > 0) {
-        sendCallNotification(callId, "audio", participants, chat);
+        sendCallNotification(channelCallId, callType, participants, chat);
       } else {
         console.warn("⚠️ No participants found for call notification");
       }
-    },
-    [sendCallNotification, getParticipants]
-  );
 
-  // Start video call
-  const startVideoCall = useCallback(
-    (chat: ChatItem) => {
-      const callId = generateChannelId(chat);
-
-      const newCall = {
-        channelId: callId,
-        callType: CallType.VIDEO,
-        chatInfo: chat,
-      };
-
-      setCurrentCall(newCall);
-      setIsCallActive(true);
-
-      // Send call notification to other participants
-      const participants = getParticipants(chat);
-      if (participants.length > 0) {
-        sendCallNotification(callId, "video", participants, chat);
-      } else {
-        console.warn("⚠️ No participants found for call notification");
-      }
+      // Start call with Agora
+      agora.startCall(callType,channelCallId);
     },
     [sendCallNotification, getParticipants]
   );
@@ -201,13 +161,16 @@ export const useCallManager = () => {
           currentCall.chatInfo.members.length > 2);
 
       if (participants.length > 0) {
-        endCallForAll(currentCall.channelId, participants, isGroupCall, currentCall.chatInfo._id);
+        endCallForAll(
+          currentCall.channelCallId,
+          participants,
+          isGroupCall,
+          currentCall.chatInfo._id
+        );
       }
 
       // Kết thúc kết nối Agora thông qua callback
-      if (agoraCallRef.current) {
-        agoraCallRef.current.endCall(); // Gọi endCall trong useAgoraCall
-      }
+      agora.endCall();
     }
 
     setIsCallActive(false);
@@ -215,24 +178,20 @@ export const useCallManager = () => {
   }, [currentCall, endCallForAll, getParticipants]);
 
   // Tham gia cuộc gọi hiện có
-  const joinExistingCall = useCallback((existingChannelId: string, type: CallType) => {
-    if (agoraCallRef.current) {
-      agoraCallRef.current.joinExistingCall(existingChannelId, type);
-    }
-  }, []);
+  const joinExistingCall = useCallback(
+    (channelCallId: string, type: CallType, chatInfo: ChatItem) => {
+      const newCall = {
+        channelCallId,
+        callType: type,
+        chatInfo,
+      };
+      setCurrentCall(newCall);
+      setIsCallActive(true);
+      agora.joinExistingCall(channelCallId, type);
+    },
+    [agora]
+  );
 
-  // Generate call participants from chat members
-  const getCallParticipants = useCallback((chat: ChatItem) => {
-    if (!chat.members) return [];
-
-    return chat.members
-      .map((member: any) => ({
-        id: member.userId?._id || member.userId || member._id,
-        name: member.userId?.fullName || member.fullName || "Unknown",
-        avatar: member.userId?.avatar_url || member.avatar_url,
-      }))
-      .filter((participant) => participant.id);
-  }, []);
 
   // Force end call (for debugging)
   const forceEndCall = useCallback(() => {
@@ -243,29 +202,21 @@ export const useCallManager = () => {
   // Rời cuộc gọi mà không kết thúc cho người khác
   const leaveCall = useCallback(() => {
     // Chỉ rời cuộc gọi local thông qua useAgoraCall
-    if (agoraCallRef.current) {
-      agoraCallRef.current.leaveCall();
-    }
+    agora.leaveCall();
 
     setIsCallActive(false);
     setCurrentCall(null);
   }, []);
 
-  // Đăng ký agoraCall instance từ bên ngoài
-  const registerAgoraCallInstance = useCallback((instance: AgoraCallRef) => {
-    agoraCallRef.current = instance;
-  }, []);
-
   return {
+    ...agora,
     isCallActive,
     currentCall,
-    startAudioCall,
-    startVideoCall,
+    startCall,
     endCall,
     leaveCall,
     getCallParticipants,
     forceEndCall,
-    registerAgoraCallInstance, // Export phương thức đăng ký
     activeCalls,
     joinExistingCall,
   };

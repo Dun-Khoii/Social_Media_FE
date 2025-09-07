@@ -11,6 +11,7 @@ import {
   VideoOff,
 } from "lucide-react";
 import { memo, useState } from "react";
+import { useAuth } from "../../../contexts/AuthContext";
 
 // Component cho nút điều khiển cuộc gọi
 const CallControlButton = memo(
@@ -147,6 +148,7 @@ const LocalUserDisplay = memo(
     isVideoEnabled?: boolean;
     localVideoRef?: React.RefObject<HTMLDivElement> | null;
   }) => {
+    const { user } = useAuth();
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.8, x: 50 }}
@@ -177,7 +179,7 @@ const LocalUserDisplay = memo(
             {(!isVideoEnabled || !localVideoRef) && (
               <div className="relative mb-2">
                 <img
-                  src={avatar}
+                  src={user?.avatar_url || avatar}
                   alt=""
                   className="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg"
                 />

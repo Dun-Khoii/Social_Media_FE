@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { act, useCallback, useEffect, useState } from "react";
 import { useMessaging } from "../useMessaging";
 import { useChatList, ChatItem } from "./useChatList";
 import { useConversation } from "./useConversation";
@@ -178,6 +178,7 @@ export const useChatWidget = () => {
     messagesContainerRef: conversation.messagesContainerRef,
     handleScroll: conversation.handleScroll,
     fileInputRef: conversation.fileInputRef,
+    activeCall: conversation.activeCall,
 
     // Create group props
     showCreateGroup: createGroup.showCreateGroup,

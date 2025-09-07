@@ -3,6 +3,7 @@ import ChatPrivate from "./ChatPrivate";
 import ChatGroup from "./ChatGroup";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
+import { CallType } from "../../config/agora.config";
 
 interface ConversationViewProps {
   selectedChat: ChatItem;
@@ -27,11 +28,15 @@ interface ConversationViewProps {
   handleCloseSettingsGroup: () => void;
 
   // Call props
-  startAudioCall: (chat: ChatItem) => void;
-  startVideoCall: (chat: ChatItem) => void;
+  startCall: (chat: ChatItem, callType: CallType) => void;
 
-  activeCalls: any[];
-  joinExistingCall: (existingChannelId: string, type: string) => void;
+  activeCall: any;
+  joinExistingCall: (
+    channelCallId: string,
+    type: CallType,
+    chatInfo: ChatItem
+  ) => void;
+  callDuration: any;
 }
 
 const ConversationView: React.FC<ConversationViewProps> = (props) => {

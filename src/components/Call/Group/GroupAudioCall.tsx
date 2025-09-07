@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useAuth } from "../../../contexts/AuthContext";
 
 export default function GroupAudioCall({
   remoteUsers,
@@ -31,7 +32,7 @@ export default function GroupAudioCall({
     return "";
   };
   const [currentPage, setCurrentPage] = useState(0);
-
+  const { user } = useAuth();
   // Chia remoteUsers thành từng nhóm 4
   const chunkedUsers = [];
   for (let i = 0; i < remoteUsers.length; i += 4) {
@@ -277,7 +278,7 @@ export default function GroupAudioCall({
         <div className="relative z-10 flex flex-col items-center">
           <div className="relative mb-2">
             <img
-              src={chatAvatar}
+              src={user?.avatar_url || chatAvatar}
               alt=""
               className="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg"
             />

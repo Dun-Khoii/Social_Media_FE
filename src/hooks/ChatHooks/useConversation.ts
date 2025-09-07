@@ -15,6 +15,7 @@ interface Message {
   sender: "me" | "other";
   sender_id?: string;
   fullName?: string;
+  messageType?: string;
   avatar_url?: string;
   time: string;
   type: "text";
@@ -49,6 +50,8 @@ export const useConversation = (channelId: string | null) => {
   const isInitialRenderRef = useRef(true);
 
   const abortController = useRef<AbortController | null>(null);
+
+  const [ activeCall, setActiveCall ] = useState<any>(null);
 
   // Reset khi đổi channel
   useEffect(() => {
@@ -103,6 +106,7 @@ export const useConversation = (channelId: string | null) => {
     sender: (msg.from._id || msg.from) === user?._id ? "me" : "other",
     sender_id: msg.from._id || msg.from,
     fullName: msg.from.fullName,
+    messageType: msg.messageType || "",
     avatar_url: msg.from.avatar_url,
     time: new Date(msg.createdAt).toLocaleTimeString("vi-VN", {
       hour: "2-digit",
@@ -153,6 +157,7 @@ export const useConversation = (channelId: string | null) => {
             response.pagination?.hasMore ?? formattedMessages.length === 20;
           setHasMore(hasMoreMessages);
           setPage(pageNum);
+          setActiveCall(response.activeCall || null);
         } else {
           if (isInitial) setMessages([]);
           setHasMore(false);
@@ -361,6 +366,7 @@ export const useConversation = (channelId: string | null) => {
     refreshMessages: () => fetchMessages(1, true),
     loadMoreMessages,
     handleScroll,
+    activeCall,
   };
 };
 

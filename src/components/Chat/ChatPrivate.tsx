@@ -7,6 +7,7 @@ import { Message } from "../../hooks/ChatHooks/useConversation";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { CallType } from "../../config/agora.config";
 
 interface ChatPrivateProps {
   selectedChat: ChatItem;
@@ -27,8 +28,7 @@ interface ChatPrivateProps {
   removeSelectedFile: (index: number) => void;
   fileInputRef: React.RefObject<HTMLInputElement>;
   // Call props
-  startAudioCall: (chat: ChatItem) => void;
-  startVideoCall: (chat: ChatItem) => void;
+  startCall: (chat: ChatItem, callType: CallType) => void;
 }
 
 const ChatPrivate: React.FC<ChatPrivateProps> = ({
@@ -49,23 +49,13 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   handleFileChange,
   removeSelectedFile,
   fileInputRef,
-  startAudioCall,
-  startVideoCall,
+  startCall
 }) => {
   const { user } = useAuth();
   // Get other user from members (for private chat)
   const otherUser = selectedChat.members?.find(
     (member: any) => member.userId._id !== user?._id
   )?.userId;
-
-  // Handle call actions
-  const handleAudioCall = () => {
-    startAudioCall(selectedChat);
-  };
-
-  const handleVideoCall = () => {
-    startVideoCall(selectedChat);
-  };
 
   return (
     <>
@@ -106,7 +96,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={handleAudioCall}
+              onClick={() => startCall(selectedChat, CallType.AUDIO)}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Audio Call"
             >
@@ -117,7 +107,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={handleVideoCall}
+              onClick={() => startCall(selectedChat, CallType.VIDEO)}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Video Call"
             >

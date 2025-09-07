@@ -1,5 +1,5 @@
-import React from "react";
-import { Send, Paperclip, X, Play } from "lucide-react";
+import React, { useEffect, useRef } from "react";
+import { Send, Paperclip } from "lucide-react";
 import { motion } from "framer-motion";
 import FilePreview from "./FileReview";
 
@@ -22,67 +22,33 @@ const MessageInput: React.FC<MessageInputProps> = ({
   removeSelectedFile,
   handleSendMessage,
   fileInputRef,
-  placeholder = "Nhập tin nhắn...", // Default placeholder
 }) => {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
   };
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto"; // reset trước
+      const newHeight = textareaRef.current.scrollHeight;
+      const maxHeight = 120; // ~5 dòng
+
+      if (newHeight > maxHeight) {
+        textareaRef.current.style.height = `${maxHeight}px`;
+        textareaRef.current.style.overflowY = "auto"; // bật scroll
+      } else {
+        textareaRef.current.style.height = `${newHeight}px`;
+        textareaRef.current.style.overflowY = "hidden"; // ẩn scroll
+      }
+    }
+  }, [message]);
 
   return (
     <div className="p-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-      {/* Selected Files Preview */}
-      {/* {selectedFiles.length > 0 && (
-        <div className="mb-2 flex gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600">
-          {selectedFiles.map((file, index) => {
-            if (file.type.startsWith("image/")) {
-              return (
-                <div
-                  key={index}
-                  className="relative flex-shrink-0 w-20 h-20 group"
-                >
-                  <img
-                    src={URL.createObjectURL(file)}
-                    alt={file.name}
-                    className="w-20 h-20 object-cover rounded-md border border-gray-200 dark:border-gray-600"
-                  />
-                  <button
-                    onClick={() => removeSelectedFile(index)}
-                    className="absolute -top-1 -right-1 p-1 bg-gray-200 dark:bg-gray-600 hover:bg-red-500 rounded-full transition-colors"
-                  >
-                    <X className="w-3 h-3 text-gray-700 dark:text-gray-200" />
-                  </button>
-                </div>
-              );
-            } else if (file.type.startsWith("video/")) {
-              return (
-                <div
-                  key={index}
-                  className="relative flex-shrink-0 w-20 h-20 group"
-                >
-                  <video
-                    src={URL.createObjectURL(file)}
-                    className="w-20 h-20 object-cover rounded-md border border-gray-200 dark:border-gray-600"
-                    muted
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-md">
-                    <Play className="w-6 h-6 text-white" />
-                  </div>
-                  <button
-                    onClick={() => removeSelectedFile(index)}
-                    className="absolute -top-1 -right-1 p-1 bg-gray-200 dark:bg-gray-600 hover:bg-red-500 rounded-full transition-colors"
-                  >
-                    <X className="w-3 h-3 text-gray-700 dark:text-gray-200" />
-                  </button>
-                </div>
-              );
-            }
-            return null;
-          })}
-        </div>
-      )} */}
+      {/* File Preview Area */}
       <FilePreview
         selectedFiles={selectedFiles}
         removeSelectedFile={removeSelectedFile}
@@ -110,16 +76,16 @@ const MessageInput: React.FC<MessageInputProps> = ({
 
         <div className="flex-1 relative">
           <textarea
+            ref={textareaRef}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder={placeholder}
+            placeholder="Aa"
             rows={1}
-            className="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent resize-none text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+            className="w-full px-4 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent resize-none text-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 scrollbar-thin"
             style={{
               minHeight: "40px",
               maxHeight: "120px",
-              overflow: "auto",
             }}
           />
         </div>

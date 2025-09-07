@@ -19,98 +19,64 @@ interface CallInterfaceProps {
   currentUserId?: string;
   isPrivateCall?: boolean;
   participants?: Array<{
-    id: string;
+    userId: string;
     name: string;
     avatar?: string;
   }>;
+
+  remoteUsers: any[];
+  localVideoTrack: any;
+  isAudioEnabled: boolean;
+  isVideoEnabled: boolean;
+  toggleAudio: () => void;
+  toggleVideo: () => void;
+  callState: CallState;
+  callDuration: string;
+  quickReset: () => void;
+  endCall: () => void;
+  leaveCall: () => void;
 }
 
 const CallInterface: React.FC<CallInterfaceProps> = ({
   channelId,
-  callType: initialCallType,
+  callType,
   isVisible,
   onClose,
-  onLeave, // Thêm prop mới này
+  onLeave,
   chatName = "Unknown",
   chatAvatar,
   currentUserId,
   isPrivateCall = false,
   participants = [],
+  remoteUsers,
+  localVideoTrack,
+  isAudioEnabled,
+  isVideoEnabled,
+  toggleAudio,
+  toggleVideo,
+  callState,
+  callDuration,
+  quickReset,
+  endCall,
+  leaveCall,
 }) => {
   const [isMinimized, setIsMinimized] = React.useState(false);
   const localVideoRef = useRef<HTMLDivElement>(null);
 
-  const {
-    callState,
-    callType,
-    isVideoEnabled,
-    isAudioEnabled,
-    remoteUsers,
-    callDuration,
-    localVideoTrack,
-    startCall,
-    endCall,
-    toggleVideo,
-    toggleAudio,
-    quickReset,
-    leaveCall,
-    joinExistingCall,
-  } = useAgoraCall({
-    channelId,
-    onCallEnd: onClose,
-    currentUserId,
-    participants: participants.map((p) => ({
-      userId: p.id,
-      name: p.name,
-      avatar: p.avatar,
-    })),
-  });
-
-  // Đăng ký instance agoraCall với useCallManager
-  useEffect(() => {
-    // Import registerAgoraCallInstance từ ChatWidget prop hoặc context nếu cần
-    // Giả sử registerAgoraCallInstance được truyền qua props
-    if (window.registerAgoraCallInstance) {
-      window.registerAgoraCallInstance({
-        endCall,
-        leaveCall,
-        joinExistingCall,
-      });
-    }
-
-    return () => {
-      // Unregister khi component unmount
-      if (window.registerAgoraCallInstance) {
-        window.registerAgoraCallInstance(null);
-      }
-    };
-  }, [endCall, leaveCall]);
-
-  // Auto start call when component mounts
-  useEffect(() => {
-    // Only start call if component is visible and we have a channel
-    if (channelId && callState === CallState.IDLE && isVisible) {
-      startCall(initialCallType, channelId);
-    }
-  }, [channelId, initialCallType, startCall, callState, isVisible]);
-
   // Cleanup when component becomes invisible or unmounts
   useEffect(() => {
-    // Only setup cleanup, don't run immediately
     return () => {
-      // Only end call if it's actually active, not if it's just starting
       if (callState === CallState.CONNECTED) {
         endCall();
       } else if (callState === CallState.CALLING) {
         endCall();
       }
 
-      // Delayed reset to prevent conflicts
       setTimeout(() => {
         quickReset();
       }, 1000);
     };
-  }, []); // Remove dependencies to prevent frequent re-runs
+  }, []);
 
   // Handle visibility changes
   useEffect(() => {
@@ -165,7 +131,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
         );
 
         // Find user info in participants array
-        const rejectedUser = participants?.find((p) => p.id === rejectedBy);
+        const rejectedUser = participants?.find((p) => p.userId === rejectedBy);
 
         // Show notification to other participants
         const rejectionNotification = document.createElement("div");
@@ -282,27 +248,6 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
     }
   }, [callType, remoteUsers.length]);
 
-  // Handle call end - gọi onClose từ props (đã được truyền từ useCallManager)
-  const handleEndCall = () => {
-    endCall(); // Kết thúc kết nối Agora
-    // Small delay before closing to ensure proper cleanup
-    setTimeout(() => {
-      onClose(); // Gọi callback từ useCallManager
-    }, 100);
-  };
-
-  // Handle leave call - chỉ rời khỏi cuộc gọi, không kết thúc cho người khác
-  const handleLeaveCall = () => {
-    leaveCall(); // Rời khỏi kết nối Agora
-
-    // Gọi onLeave thay vì onClose
-    if (onLeave) {
-      setTimeout(() => {
-        onLeave(); // Gọi callback từ useCallManager.leaveCall
-      }, 100);
-    }
-  };
-
   if (!isVisible) {
     return null;
   }
@@ -335,7 +280,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                       isAudioEnabled,
                       toggleAudio,
                       toggleVideo,
-                      handleEndCall,
+                      handleEndCall: endCall,
                       callDuration,
                       setIsMinimized,
                       isMinimized,
@@ -351,8 +296,8 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                       isVideoEnabled,
                       toggleAudio,
                       toggleVideo,
-                      handleEndCall,
-                      handleLeaveCall,
+                      handleEndCall: endCall,
+                      handleLeaveCall: leaveCall,
                       isMinimized,
                       setIsMinimized,
                       callDuration,
@@ -368,7 +313,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                     chatAvatar,
                     isAudioEnabled,
                     toggleAudio,
-                    handleEndCall,
+                    handleEndCall: endCall,
                     callDuration,
                     setIsMinimized,
                     isMinimized,
@@ -382,7 +327,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                     chatAvatar,
                     isAudioEnabled,
                     toggleAudio,
-                    handleEndCall,
+                    handleEndCall: endCall,
                     isMinimized,
                     setIsMinimized,
                     callDuration,
@@ -489,7 +434,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                   whileTap={{ scale: 0.9 }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleEndCall();
+                    endCall();
                   }}
                   className="p-1.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 rounded-full transition-all duration-200"
                   title={isPrivateCall ? "End Call" : "End for All"}

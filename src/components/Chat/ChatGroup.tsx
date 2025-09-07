@@ -12,11 +12,10 @@ import MessageInput from "./MessageInput";
 import Avatar from "../Avatar";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useAuth } from "../../contexts/AuthContext";
 import ActiveCallBanner from "../Call/ActiveCallBanner";
 import { CallType } from "../../config/agora.config";
-import { formatCallDuration } from "../../utils/timeUtils";
 
 interface ChatGroupProps {
   selectedChat: ChatItem;
@@ -39,10 +38,10 @@ interface ChatGroupProps {
   handleOpenSettingsGroup: () => void;
   handleCloseSettingsGroup: () => void;
   // Call props
-  startAudioCall: (chat: ChatItem) => void;
-  startVideoCall: (chat: ChatItem) => void;
-  activeCalls: any[];
-  joinExistingCall: (existingChannelId: string, type: CallType) => void;
+  startCall: (chat: ChatItem, callType: CallType) => void;
+  activeCall: any;
+  joinExistingCall: (channelCallId: string, type: CallType, chatInfo: ChatItem) => void;
+  callDuration: any;
 }
 
 const ChatGroup: React.FC<ChatGroupProps> = ({
@@ -64,10 +63,10 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
   removeSelectedFile,
   fileInputRef,
   handleOpenSettingsGroup,
-  startAudioCall,
-  startVideoCall,
-  activeCalls,
+  startCall,
+  activeCall,
   joinExistingCall,
+  callDuration,
 }) => {
   const { user } = useAuth();
   // Group members
@@ -79,18 +78,6 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
     (member: any) => member.userId._id === user?._id
   );
   const isAdmin = currentUserMember?.role === "admin";
-
-  // Handle call actions
-  const handleAudioCall = () => {
-    startAudioCall(selectedChat);
-  };
-
-  const handleVideoCall = () => {
-    startVideoCall(selectedChat);
-  };
-  const activeCallForThisChat = activeCalls.find(
-    (call) => call.chatId === selectedChat._id
-  );
 
   return (
     <div className="relative flex flex-col h-full">
@@ -137,7 +124,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={handleAudioCall}
+              onClick={() => startCall(selectedChat, CallType.AUDIO)}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi thoại nhóm"
             >
@@ -147,7 +134,7 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={handleVideoCall}
+              onClick={() => startCall(selectedChat, CallType.VIDEO)}
               className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               title="Gọi video nhóm"
             >
@@ -179,16 +166,23 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
         </div>
       </div>
 
-      {activeCallForThisChat && (
+      {activeCall && (
         <ActiveCallBanner
           chatName={selectedChat.name}
-          callType={CallType.VIDEO}
-          participantsCount={activeCallForThisChat.participantsCount + 1}
+          callType={activeCall.type}
           onJoin={() => {
-            console.log("Joining existing call:", activeCallForThisChat.channelId);
-            joinExistingCall(activeCallForThisChat.channelId, CallType.VIDEO);
+            joinExistingCall(
+              activeCall.channelCallId,
+              activeCall.callType,
+              selectedChat
+            );
+            console.log(
+              "Joining existing call:",
+              activeCall.channelCallId,
+              activeCall.callType
+            );
           }}
-          duration={formatCallDuration(activeCallForThisChat.duration)}
+          duration={callDuration}
           className="mt-0 mx-0 rounded-t-none z-50" // Thay đổi từ top-0 thành mt-0 và thêm z-10
         />
       )}
@@ -225,6 +219,21 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
             {messages.length > 0 ? (
               <div className="space-y-2">
                 {messages.map((msg, index) => {
+                  if (msg.messageType === "system") {
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="flex justify-center my-2"
+                      >
+                        <div className="bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs px-3 py-1 rounded-full shadow-sm text-center">
+                          {msg.text}
+                        </div>
+                      </motion.div>
+                    );
+                  }
                   const isConsecutive =
                     index > 0 &&
                     messages[index - 1].sender === msg.sender &&

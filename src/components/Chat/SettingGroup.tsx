@@ -25,7 +25,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { useGroupSettings } from "../../hooks/ChatHooks/useGroupSettings";
 import AddMemberModal from "./AddMemberModal";
-import { getChannelDetails } from "../../api/chat-channel";
+import { getChannelByUserId, getChannelDetails } from "../../api/chat-channel";
 import { Link } from "react-router-dom";
 
 interface SettingsGroupProps {
@@ -496,6 +496,7 @@ const SettingsGroup = ({
                                 <Link
                                   to={`/profile/${member.userId._id}`}
                                   onClick={() => {
+                                    onClose();
                                     setActiveMenuMemberId(null);
                                   }}
                                   className="w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gradient-to-r hover:from-red-50 hover:to-rose-50 dark:hover:from-red-900/20 dark:hover:to-rose-900/20 transition-all duration-200 disabled:opacity-50 group/item"
@@ -509,8 +510,11 @@ const SettingsGroup = ({
                                 </Link>
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                                 <button
-                                  onClick={() => {
-                                    setSelectedChat(member.userId._id);
+                                  onClick={async () => {
+                                    const channelItem =
+                                      await getChannelByUserId(member.userId._id);
+                                    console.log("channelItem", channelItem);
+                                    setSelectedChat(channelItem.data);
                                     onClose();
                                     setActiveMenuMemberId(null);
                                   }}
@@ -521,7 +525,7 @@ const SettingsGroup = ({
                                     <MessageCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
                                   </div>
                                   <span className="text-base font-medium text-gray-900 dark:text-white">
-                                    Message with {member.userId.name}
+                                    Send Message
                                   </span>
                                 </button>
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>

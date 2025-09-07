@@ -30,7 +30,7 @@ import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
-import CallNotification from "./components/CallNotification";
+
 import ChatWidget from "./components/ChatWidget";
 
 function LayoutWithGlobalComponents({ children }) {
@@ -54,7 +54,8 @@ function LayoutWithGlobalComponents({ children }) {
 import ProfilePage from "./page/ProfilePage";
 import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
 import CreateStoryPage from "./page/CreateStoryPage";
-
+import CallNotification from "./components/Call/CallNotification";
+import PublicRoute from "./components/PublicRoute";
 
 function AppContent() {
   return (
@@ -62,7 +63,10 @@ function AppContent() {
       <Router>
         <LayoutWithGlobalComponents>
           <Routes>
-            <Route path="/login" element={<AuthPage />} />
+            <Route
+              path="/login"
+              element={<PublicRoute>{<AuthPage />}</PublicRoute>}
+            />
             <Route path="/game" element={<FlutterEmbed />} />
             <Route
               path="/"
@@ -123,13 +127,14 @@ function AppContent() {
               element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
             />
             <Route
-              path="/stories"
-              element={<ProtectedRoute>{<CreateStoryPage />}</ProtectedRoute>}
+              path="/view-my-stories"
+              element={<ProtectedRoute>{<ViewMyStoriesPage />}</ProtectedRoute>}
             />
             <Route
               path="/search"
               element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
             />
+            <Route path="/create-story" element={<CreateStoryPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
       </Router>

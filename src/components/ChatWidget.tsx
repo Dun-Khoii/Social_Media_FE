@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React from "react";
 import { AnimatePresence } from "framer-motion";
 import CreateGroup from "./Chat/CreateGroup";
 import { useChatWidget } from "../hooks/ChatHooks/useChatWidget";
@@ -10,28 +10,10 @@ import { CallType } from "../config/agora.config";
 import { useAuth } from "../contexts/AuthContext";
 import { useCallManager } from "../hooks/useCallManager";
 
-// Khai báo cho window object để lưu trữ registerAgoraCallInstance
-declare global {
-  interface Window {
-    registerAgoraCallInstance: any;
-  }
-}
-
 const ChatWidget: React.FC = () => {
   const chatProps = useChatWidget();
   const callManager = useCallManager();
   const { user } = useAuth();
-
-  // Đăng ký hàm registerAgoraCallInstance với window object
-  useEffect(() => {
-    // Lưu hàm đăng ký vào window để component CallInterface có thể truy cập
-    window.registerAgoraCallInstance = callManager.registerAgoraCallInstance;
-
-    return () => {
-      // Xóa khi component unmount
-      delete window.registerAgoraCallInstance;
-    };
-  }, [callManager.registerAgoraCallInstance]);
 
   return (
     <>
@@ -51,7 +33,7 @@ const ChatWidget: React.FC = () => {
       {/* Call Interface - Always render to prevent unmount issues */}
 
       <CallInterface
-        channelId={callManager.currentCall?.channelId || ""}
+        channelId={callManager.currentCall?.channelCallId || ""}
         callType={callManager.currentCall?.callType || CallType.AUDIO}
         isVisible={callManager.isCallActive && !!callManager.currentCall}
         onClose={callManager.endCall} // Kết thúc cuộc gọi cho tất cả
@@ -113,6 +95,17 @@ const ChatWidget: React.FC = () => {
             ? callManager.getCallParticipants(callManager.currentCall.chatInfo)
             : []
         }
+        remoteUsers={callManager.remoteUsers}
+        localVideoTrack={callManager.localVideoTrack}
+        isAudioEnabled={callManager.isAudioEnabled}
+        isVideoEnabled={callManager.isVideoEnabled}
+        toggleAudio={callManager.toggleAudio}
+        toggleVideo={callManager.toggleVideo}
+        callState={callManager.callState}
+        callDuration={callManager.callDuration}
+        quickReset={callManager.quickReset}
+        endCall={callManager.endCall}
+        leaveCall={callManager.leaveCall}
       />
 
       {/* Create Group Modal */}

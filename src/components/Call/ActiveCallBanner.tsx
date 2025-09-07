@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Phone, Video } from "lucide-react";
 import { CallType } from "../../config/agora.config";
@@ -6,7 +6,6 @@ import { CallType } from "../../config/agora.config";
 interface ActiveCallBannerProps {
   chatName: string;
   callType: CallType;
-  participantsCount: number;
   onJoin: () => void;
   duration?: string;
   className?: string; // Thêm prop className
@@ -15,7 +14,6 @@ interface ActiveCallBannerProps {
 const ActiveCallBanner: React.FC<ActiveCallBannerProps> = ({
   chatName,
   callType,
-  participantsCount,
   onJoin,
   duration,
   className = "", // Giá trị mặc định là chuỗi rỗng
@@ -45,8 +43,7 @@ const ActiveCallBanner: React.FC<ActiveCallBannerProps> = ({
               is ongoing
             </p>
             <p className="text-xs text-blue-100">
-              {participantsCount} participants are in the call
-              {duration ? ` • ${duration}` : ""}
+              {duration ? `${duration}` : ""}
             </p>
           </div>
         </div>

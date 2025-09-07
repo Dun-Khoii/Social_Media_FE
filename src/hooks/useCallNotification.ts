@@ -3,6 +3,7 @@ import { io, Socket } from "socket.io-client";
 import { useAuth } from "../contexts/AuthContext";
 import { ChatItem } from "./ChatHooks/useChatList";
 import { useChatWidget } from "./ChatHooks/useChatWidget";
+import { CallType } from "../config/agora.config";
 
 interface IncomingCall {
   channelId: string;
@@ -24,13 +25,13 @@ interface IncomingCall {
 }
 
 interface CallNotificationHook {
-  incomingCall: IncomingCall | null;
+  incomingCall: any | null;
   isReceivingCall: boolean;
   acceptCall: () => void;
   rejectCall: () => void;
   sendCallNotification: (
-    channelId: string,
-    callType: "audio" | "video",
+    channelCallId: string,
+    callType: CallType,
     participants: string[],
     chatInfo?: any
   ) => void;
@@ -47,7 +48,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export function useCallNotification(): CallNotificationHook {
   const socketRef = useRef<Socket | null>(null);
-  const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
+  const [incomingCall, setIncomingCall] = useState<any | null>(null);
   const [isReceivingCall, setIsReceivingCall] = useState(false);
   const [activeCalls, setActiveCalls] = useState<any[]>([]);
   const { user } = useAuth();
@@ -65,23 +66,13 @@ export function useCallNotification(): CallNotificationHook {
 
     socket.on("connect", () => {
       socket.emit("register_notifications", { userId: user._id });
-      console.log("Chats:", chats);
-      if (chats && chats.length > 0) {
-        // Lấy ra danh sách ID của các group chat
-        const groupChatIds = chats
-          .filter((chat) => chat.type === "group")
-          .map((chat) => chat._id);
-
-        console.log("🚀 Emitting check_active_calls for chats:", groupChatIds);
-        socket.emit("check_active_calls", { chatIds: groupChatIds });
-      }
     });
 
     socket.on("connect_error", (err) => {
       console.error("📞 Call notification socket connection error:", err);
     });
 
-    socket.on("incoming_call", (data: IncomingCall) => {
+    socket.on("incoming_call", (data: any) => {
       setIncomingCall(data);
       setIsReceivingCall(true);
 
@@ -99,13 +90,13 @@ export function useCallNotification(): CallNotificationHook {
           : `Call ${data.callType === "video" ? "video" : "audio"}`;
 
         const notificationIcon = isGroupCall
-          ? data.chatInfo?.avatar || "/default-group-avatar.png"
-          : data.callerInfo.avatar || "/default-avatar.png";
+          ? data.chatInfo?.avatar
+          : data.callerInfo.avatar;
 
         new Notification(notificationTitle, {
           body: notificationBody,
           icon: notificationIcon,
-          tag: `call-${data.channelId}`, // Prevent duplicate notifications
+          tag: `${data.channelCallId}`, // Prevent duplicate notifications
         });
       }
     });
@@ -170,16 +161,11 @@ export function useCallNotification(): CallNotificationHook {
           chatId: data.chatId,
         },
       });
-      setActiveCalls(prevCalls => prevCalls.filter(call => call.chatId !== data.chatId));
+      setActiveCalls((prevCalls) =>
+        prevCalls.filter((call) => call.chatId !== data.chatId)
+      );
       // Thêm dòng này để phát sự kiện
       window.dispatchEvent(groupCallEndedEvent);
-    });
-
-    // Thêm vào useEffect
-    socket.on("active_calls_info", (calls) => {
-      if (Array.isArray(calls)) {
-        setActiveCalls(calls);
-      }
     });
 
     // Request notification permission
@@ -197,7 +183,7 @@ export function useCallNotification(): CallNotificationHook {
     if (incomingCall && socketRef.current?.connected) {
       // Join the call
       socketRef.current.emit("join_call", {
-        channelId: incomingCall.channelId,
+        channelCallId: incomingCall.channelCallId,
         userInfo: {
           id: user?._id,
           name: user?.fullName || "Unknown",
@@ -212,13 +198,7 @@ export function useCallNotification(): CallNotificationHook {
       // Trigger call manager to start the call interface
       // We'll emit a custom event that the call manager can listen to
       const acceptCallEvent = new CustomEvent("acceptIncomingCall", {
-        detail: {
-          channelId: incomingCall.channelId,
-          callType: incomingCall.callType,
-          callerInfo: incomingCall.callerInfo,
-          chatType: incomingCall.chatType,
-          chatInfo: incomingCall.chatInfo,
-        },
+        detail: { ...incomingCall },
       });
       window.dispatchEvent(acceptCallEvent);
     }
@@ -245,14 +225,14 @@ export function useCallNotification(): CallNotificationHook {
   // Send call notification to participants
   const sendCallNotification = useCallback(
     async (
-      channelId: string,
-      callType: string,
+      channelCallId: string,
+      callType: CallType,
       recipients: string[],
       chatInfo: ChatItem
     ) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit("send_call_notification", {
-          channelId,
+          channelCallId,
           callType,
           callerInfo: {
             id: user?._id,
@@ -261,12 +241,7 @@ export function useCallNotification(): CallNotificationHook {
           },
           participants: recipients,
           chatType: chatInfo?.type || "private",
-          chatInfo: {
-            _id: chatInfo?._id,
-            name: chatInfo?.name,
-            avatar: chatInfo?.avatar,
-            members: chatInfo?.members,
-          },
+          chatInfo,
         });
       }
     },
@@ -275,14 +250,19 @@ export function useCallNotification(): CallNotificationHook {
 
   // End call for all participants
   const endCallForAll = useCallback(
-    (channelId: string, participants: string[], isGroupCall?: boolean, chatId?: string) => {
+    (
+      channelId: string,
+      participants: string[],
+      isGroupCall?: boolean,
+      chatId?: string
+    ) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit("end_call", {
           channelId,
           participants,
           isGroupCall: isGroupCall || false,
           endedBy: user?._id,
-          chatId: chatId || null
+          chatId: chatId || null,
         });
       }
     },
@@ -300,6 +280,6 @@ export function useCallNotification(): CallNotificationHook {
     sendCallNotification,
     endCallForAll,
     getSocket,
-    activeCalls
+    activeCalls,
   };
 }

@@ -1,8 +1,8 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Phone, PhoneOff, Video } from "lucide-react";
-import Avatar from "./Avatar";
-import { useCallNotification } from "../hooks/useCallNotification";
+import { useCallNotification } from "../../hooks/useCallNotification";
+
 
 const CallNotification: React.FC = () => {
   const { incomingCall, isReceivingCall, acceptCall, rejectCall } =
@@ -44,7 +44,7 @@ const CallNotification: React.FC = () => {
             transition={{ duration: 3, repeat: Infinity }}
           >
             {/* Show group avatar if it's a group call, otherwise show caller avatar */}
-            <Avatar
+            <img
               src={
                 incomingCall.chatType === "group"
                   ? incomingCall.chatInfo?.avatar || "/default-group-avatar.png"
@@ -55,8 +55,7 @@ const CallNotification: React.FC = () => {
                   ? incomingCall.chatInfo?.name || "Group"
                   : incomingCall.callerInfo.name
               }
-              size="lg"
-              className="mx-auto mb-3"
+              className="w-20 h-20 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-md mx-auto"
             />
           </motion.div>
 
@@ -89,12 +88,11 @@ const CallNotification: React.FC = () => {
                       .slice(0, 4)
                       .map((member: any, index: number) => (
                         <div key={member._id || index} className="relative">
-                          <Avatar
+                          <img
                             src={member.avatar || member.userId?.avatar_url}
-                            name={
+                            alt={
                               member.name || member.userId?.fullName || "User"
                             }
-                            size="sm"
                             className="border border-white dark:border-gray-700 w-6 h-6"
                           />
                         </div>
