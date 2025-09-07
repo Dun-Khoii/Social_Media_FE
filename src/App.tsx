@@ -2,10 +2,7 @@ import {
   BrowserRouter as Router,
   Routes,
   Route,
-  useParams,
-  useNavigate,
   useLocation,
-  Navigate,
 } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
@@ -18,20 +15,24 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
-import { useAuth } from "./contexts/AuthContext";
-import PostPopup from "./components/PostPopup";
-import MessagingPopup from "./components/MessagingPopup";
-import CommentPopup from "./components/CommentPopup";
-import SettingsPopup from "./components/SettingsPopup";
-import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
-import OtherUserProfilePage from "./components/OtherUserProfilePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 
+
+import AdsOverview from "./components/Ads/AdsOverview";
+import AdsCampaigns from "./components/Ads/AdsCampaigns";
+import CreateAd from "./components/Ads/CreateAd";
+import PaymentSuccessPage from "./page/PaymentSuccessPage";
+import PaymentCancelPage from "./page/PaymentCancelPage";
 import ChatWidget from "./components/ChatWidget";
+import ProfilePage from "./page/ProfilePage";
+import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
+import CreateStoryPage from "./page/CreateStoryPage";
+import CallNotification from "./components/Call/CallNotification";
+import PublicRoute from "./components/PublicRoute";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
@@ -51,11 +52,6 @@ function LayoutWithGlobalComponents({ children }) {
     </>
   );
 }
-import ProfilePage from "./page/ProfilePage";
-import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
-import CreateStoryPage from "./page/CreateStoryPage";
-import CallNotification from "./components/Call/CallNotification";
-import PublicRoute from "./components/PublicRoute";
 
 function AppContent() {
   return (
@@ -125,7 +121,11 @@ function AppContent() {
             <Route
               path="/ads"
               element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
-            />
+            >
+              <Route index element={<AdsOverview />} />
+              <Route path="campaigns" element={<AdsCampaigns />} />
+              <Route path="create" element={<CreateAd />} />
+            </Route>
             <Route
               path="/view-my-stories"
               element={<ProtectedRoute>{<ViewMyStoriesPage />}</ProtectedRoute>}
@@ -135,6 +135,8 @@ function AppContent() {
               element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
             />
             <Route path="/create-story" element={<CreateStoryPage />} />
+            <Route path="/ads/payment/success" element={<PaymentSuccessPage />}/>
+            <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
       </Router>
