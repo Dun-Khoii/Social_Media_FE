@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Heart,
   MessageCircle,
   Share2,
   MoreHorizontal,
@@ -9,6 +8,10 @@ import {
   Trash2,
   Flag,
   Megaphone,
+  BarChart3,
+  Globe,
+  Lock,
+  Users,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
@@ -25,6 +28,13 @@ import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAuth } from "../contexts/AuthContext";
+
+import likeIcon from "../icons/like.png";
+import loveIcon from "../icons/love.png";
+import hahaIcon from "../icons/haha.png";
+import wowIcon from "../icons/wow.png";
+import sadIcon from "../icons/sad.png";
+import angryIcon from "../icons/angry.png";
 
 interface PostProps {
   post: PostType;
@@ -54,7 +64,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         const res = await getUserReactionsForPosts(post._id);
         const reactionResponse = await getPostReactions(post._id);
         const resCountComments = await countCommentsOfPost(post._id);
-        console.log("reaction ", reactionResponse.data);
         setReaction(res.data.type || "");
         setReactionData(reactionResponse.data || { reactions: [], counts: [] });
         setCountComments(resCountComments.data || 0);
@@ -97,22 +106,18 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   // Handle dropdown actions
   const handleCreateCampaign = () => {
     setShowDropdown(false);
-    console.log("Create campaign for post:", post._id);
   };
 
   const handleEdit = () => {
     setShowDropdown(false);
-    console.log("Edit post:", post._id);
   };
 
   const handleDelete = () => {
     setShowDropdown(false);
-    console.log("Delete post:", post._id);
   };
 
   const handleReport = () => {
     setShowDropdown(false);
-    console.log("Report post:", post._id);
   };
 
   // Convert post media to MediaObj format for gallery
@@ -147,19 +152,68 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   const getReactionIcon = (reactionType: string) => {
     switch (reactionType) {
       case "like":
-        return "👍";
+        return (
+          <img
+            src={likeIcon}
+            alt="Like"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       case "love":
-        return "❤️";
+        return (
+          <img
+            src={loveIcon}
+            alt="Love"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       case "haha":
-        return "😂";
+        return (
+          <img
+            src={hahaIcon}
+            alt="Haha"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       case "wow":
-        return "😮";
+        return (
+          <img
+            src={wowIcon}
+            alt="Wow"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       case "sad":
-        return "😢";
+        return (
+          <img
+            src={sadIcon}
+            alt="Sad"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       case "angry":
-        return "😡";
+        return (
+          <img
+            src={angryIcon}
+            alt="Angry"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
       default:
-        return "👍";
+        return (
+          <img
+            src={likeIcon}
+            alt="Like"
+            className="w-6 h-6 object-contain"
+            loading="lazy"
+          />
+        );
     }
   };
   const ref = useRef<HTMLDivElement | null>(null);
@@ -227,6 +281,26 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       animate={{ opacity: 1, y: 0 }}
       className="bg-gray-100 dark:bg-gray-800 rounded-3xl p-4 sm:p-6 shadow-[8px_8px_16px_rgba(0,0,0,0.2),0px_0px_12px_rgba(190,185,185,0.6)] dark:shadow-[0px_8px_16px_rgba(0,0,0,0.4),-6px_-6px_12px_rgb(122,117,117/0.6)] transition-all duration-100"
     >
+      {post.isAd && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex items-center justify-between mb-4 p-3 bg-gradient-to-r from-[#FF5A57] to-[#FCCBF0] rounded-2xl -mx-4 sm:-mx-6 -mt-4 sm:-mt-6 sm:mb-6"
+        >
+          <div className="flex items-center space-x-2">
+            <motion.div
+              animate={{ rotate: [0, 10, -10, 0] }}
+              transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
+            >
+              <BarChart3 className="w-4 h-4 text-yellow-300" />
+            </motion.div>
+            <span className="text-white text-sm font-bold">📢 Ad</span>
+          </div>
+          <div className="text-white text-xs bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm">
+            Ad
+          </div>
+        </motion.div>
+      )}
       {/* Post Header */}
       <div className="flex items-start justify-between mb-4">
         <Link
@@ -246,8 +320,15 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                 {post.author.fullName}
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-              {formatDate(post.createdAt)}
+            <p className="flex items-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 space-x-1">
+              <span>{formatDate(post.createdAt)}</span>
+              {post.type === "Public" ? (
+                <Globe className="w-4 h-4 text-gray-400" />
+              ) : post.type === "Friends" ? (
+                <Users className="w-4 h-4 text-gray-400" />
+              ) : (
+                <Lock className="w-4 h-4 text-gray-400" />
+              )}
             </p>
           </div>
         </Link>
@@ -310,6 +391,64 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         </p>
       </div>
 
+      {/* Shared Post Preview */}
+      {post.shared_post_id && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-4 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden bg-gray-50 dark:bg-gray-900/50"
+        >
+          <div className="p-3 sm:p-4">
+            {/* Header shared post */}
+            <Link
+              to={`/profile/${post.shared_post_id.user_id?._id}`}
+              className="flex items-center space-x-3 mb-2"
+            >
+              <Avatar
+                src={post.shared_post_id.user_id?.avatar_url}
+                name={post.shared_post_id.user_id?.fullName}
+                size="sm"
+              />
+              <div>
+                <h4 className="text-sm font-semibold text-gray-800 dark:text-white">
+                  {post.shared_post_id.user_id?.fullName}
+                </h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  {formatDate(post.shared_post_id?.createdAt)}
+                </p>
+              </div>
+            </Link>
+
+            {/* Content shared post */}
+            <p className="text-gray-800 dark:text-gray-200 text-sm whitespace-pre-wrap mb-2">
+              {post.shared_post_id?.content}
+            </p>
+
+            {/* Media shared post */}
+            {post.shared_post_id.media &&
+              post.shared_post_id.media.length > 0 && (
+                <div className="rounded-xl overflow-hidden">
+                  {post.shared_post_id.media[0].type === "image" ? (
+                    <img
+                      src={post.shared_post_id.media[0].url}
+                      alt=""
+                      className="w-full h-auto object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <video
+                      src={post.shared_post_id.media[0].url}
+                      className="w-full h-auto object-cover"
+                      controls
+                      playsInline
+                    />
+                  )}
+                </div>
+              )}
+          </div>
+        </motion.div>
+      )}
+
       {/* Media Content */}
       {post.media && post.media.length > 0 && (
         <div className="mb-4">
@@ -344,6 +483,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                     src={media.url}
                     alt=""
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                 ) : media.type === "video" ? (
                   <div className="relative w-full h-full">
@@ -434,6 +574,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.9 }}
             className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
+            onClick={() => {}}
           >
             <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="font-medium hidden sm:inline">Share</span>
@@ -444,6 +585,35 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           <span className="text-xs sm:text-sm">{post.viewCount || 0}</span>
         </div>
       </div>
+      {post.isAd && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="mt-4 p-3 sm:p-4 bg-purple-100/80 dark:bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-200/50 dark:border-purple-700/50"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">
+            <div>
+              <h4 className="font-semibold text-purple-900 dark:text-purple-100 text-sm">
+                Want to promote your content?
+              </h4>
+              <p className="text-purple-700 dark:text-purple-300 text-xs">
+                Create an ad and reach more people!
+              </p>
+            </div>
+            <motion.button
+              whileHover={{
+                scale: 1.05,
+                boxShadow: "0 10px 25px rgba(147, 51, 234, 0.4)",
+              }}
+              whileTap={{ scale: 0.95 }}
+              className="bg-gradient-to-r from-[#E02F75] to-[#FCCBF0] text-white px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 w-full sm:w-auto shadow-lg"
+            >
+              <Link to="/ads/create">Create Ad</Link>
+            </motion.button>
+          </div>
+        </motion.div>
+      )}
     </motion.div>
   );
 };

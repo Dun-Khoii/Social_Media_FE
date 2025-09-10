@@ -1,26 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import DrawerSidebar from "../components/DrawerSidebar";
 import MainFeed from "../components/MainFeed";
 import RightSidebar from "../components/RightSidebar";
-import PostPopup from "../components/PostPopup";
-import { useApp } from "../contexts/AppContext";
-import CommentPopup from "../components/CommentPopup";
-import ImageZoomPopup from "../components/ImageZoomPopup";
 
 const HomePage = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const {
-    showPostPopup,
-    setShowPostPopup,
-    showCommentPopup,
-    selectedPost,
-    setShowCommentPopup,
-    showImageZoom,
-    setShowImageZoom,
-    selectedImage,
-  } = useApp();
 
   const handleMenuClick = () => {
     setIsDrawerOpen(true);
@@ -74,27 +60,7 @@ const HomePage = () => {
             <MainFeed />
           </div>
         </div>
-
-        {/* Post Popup */}
-        <PostPopup
-          isOpen={showPostPopup}
-          onClose={() => setShowPostPopup(false)}
-        />
       </div>
-      {showCommentPopup && (
-        <CommentPopup
-          isOpen={showCommentPopup}
-          onClose={() => setShowCommentPopup(false)}
-          post={selectedPost}
-        />
-      )}
-      {showImageZoom && (
-        <ImageZoomPopup
-          isOpen={showImageZoom}
-          onClose={() => setShowImageZoom(false)}
-          imageUrl={selectedImage}
-        />
-      )}
     </>
   );
 };

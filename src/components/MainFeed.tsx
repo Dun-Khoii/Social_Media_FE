@@ -5,7 +5,6 @@ import Stories from "./Stories";
 import { useApp } from "../contexts/AppContext";
 import { Post as PostType } from "../api/types";
 import { getAllPosts } from "../api";
-import CommentPopup from "./CommentPopup";
 import ResharedPost from "./ResharedPost";
 import { MediaZoomModal } from "./Ads/MediaZoomModal";
 
@@ -13,8 +12,6 @@ const MainFeed: React.FC = () => {
   const {
     setSelectedPost,
     setShowCommentPopup,
-    selectedPost,
-    showCommentPopup,
     loading,
     setLoading,
     showMediaGallery,
@@ -35,7 +32,7 @@ const MainFeed: React.FC = () => {
     const fetchPosts = async () => {
       try {
         const res = await getAllPosts();
-        setPosts(res.data);
+        setPosts(res.data.posts);
       } catch (err) {
         console.error("Lỗi lấy bài viết:", err);
       } finally {

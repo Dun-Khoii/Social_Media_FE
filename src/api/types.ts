@@ -72,6 +72,9 @@ export interface Post {
   isReshared?: boolean;
   is_deleted: boolean;
   viewCount: number;
+  isAd: boolean;
+  type: "Public" | "Friends" | "Private";
+  shared_post_id: any | null;
 }
 
 // Comment types

@@ -10,9 +10,8 @@ import GroupPage from "./page/GroupPage";
 import EntertainmentPage from "./page/EntertainmentPage";
 import AdsPage from "./page/AdsPage";
 import PhotosPage from "./components/PhotosPage";
-import ProtectedRoute from "./components/PrivateRoute";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { AppProvider } from "./contexts/AppContext";
+import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
 import GroupManagementPage from "./page/GroupManagementPage";
@@ -20,7 +19,6 @@ import FlutterEmbed from "./page/GamePage";
 import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
-
 
 import AdsOverview from "./components/Ads/AdsOverview";
 import AdsCampaigns from "./components/Ads/AdsCampaigns";
@@ -33,13 +31,25 @@ import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
 import CreateStoryPage from "./page/CreateStoryPage";
 import CallNotification from "./components/Call/CallNotification";
 import PublicRoute from "./components/PublicRoute";
+import CommentPopup from "./components/CommentPopup";
+import ImageZoomPopup from "./components/ImageZoomPopup";
+import PostPopup from "./components/PostPopup";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
 
   // Nếu đang ở trang login thì không render global components
   const hideGlobal = location.pathname === "/login";
-
+  const {
+    showPostPopup,
+    setShowPostPopup,
+    showCommentPopup,
+    selectedPost,
+    setShowCommentPopup,
+    showImageZoom,
+    setShowImageZoom,
+    selectedImage,
+  } = useApp();
   return (
     <>
       {children}
@@ -47,6 +57,24 @@ function LayoutWithGlobalComponents({ children }) {
         <>
           <ChatWidget />
           <CallNotification />
+          <PostPopup
+            isOpen={showPostPopup}
+            onClose={() => setShowPostPopup(false)}
+          />
+          {showCommentPopup && (
+            <CommentPopup
+              isOpen={showCommentPopup}
+              onClose={() => setShowCommentPopup(false)}
+              post={selectedPost}
+            />
+          )}
+          {showImageZoom && (
+            <ImageZoomPopup
+              isOpen={showImageZoom}
+              onClose={() => setShowImageZoom(false)}
+              imageUrl={selectedImage}
+            />
+          )}
         </>
       )}
     </>
@@ -70,57 +98,57 @@ function AppContent() {
             />
             <Route
               path="/home"
-              element={<ProtectedRoute>{<HomePage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
             />
             <Route
               path="/profile/:userId"
               element={
-                <ProtectedRoute>
+                <PrivateRoute>
                   <ProfilePage />
-                </ProtectedRoute>
+                </PrivateRoute>
               }
             />
             <Route
               path="/profile"
               element={
-                <ProtectedRoute>
+                <PrivateRoute>
                   <ProfilePage />
-                </ProtectedRoute>
+                </PrivateRoute>
               }
             />
             <Route
               path="/profile/photos"
-              element={<ProtectedRoute>{<PhotosPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<PhotosPage />}</PrivateRoute>}
             />
             <Route
               path="/group/:groupId"
-              element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}
             />
             <Route
               path="/group"
               element={
-                <ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>
+                <PrivateRoute>{<GroupManagementPage />}</PrivateRoute>
               }
             />
             <Route
               path="/groups/create"
               element={
-                <ProtectedRoute>{<GroupManagementPage />}</ProtectedRoute>
+                <PrivateRoute>{<GroupManagementPage />}</PrivateRoute>
               }
             />
             <Route
               path="/entertainment"
-              element={<ProtectedRoute>{<EntertainmentPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<EntertainmentPage />}</PrivateRoute>}
             />
             <Route
               path="/changepassword"
               element={
-                <ProtectedRoute>{<ChangePasswordPage />}</ProtectedRoute>
+                <PrivateRoute>{<ChangePasswordPage />}</PrivateRoute>
               }
             />
             <Route
               path="/ads"
-              element={<ProtectedRoute>{<AdsPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<AdsPage />}</PrivateRoute>}
             >
               <Route index element={<AdsOverview />} />
               <Route path="campaigns" element={<AdsCampaigns />} />
@@ -128,14 +156,17 @@ function AppContent() {
             </Route>
             <Route
               path="/view-my-stories"
-              element={<ProtectedRoute>{<ViewMyStoriesPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<ViewMyStoriesPage />}</PrivateRoute>}
             />
             <Route
               path="/search"
-              element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
+              element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>}
             />
             <Route path="/create-story" element={<CreateStoryPage />} />
-            <Route path="/ads/payment/success" element={<PaymentSuccessPage />}/>
+            <Route
+              path="/ads/payment/success"
+              element={<PaymentSuccessPage />}
+            />
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
           </Routes>
         </LayoutWithGlobalComponents>

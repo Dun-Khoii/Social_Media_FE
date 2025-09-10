@@ -1,41 +1,35 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  Image,
   Type,
-  Tag,
   Save,
   Upload,
   X,
-  Plus,
   Eye,
-  Camera,
-  Palette,
   Smile,
   Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import Header from "../components/Header";
-import PekodaLogo from "../components/PekodaLogo";
-import { useTheme } from "../contexts/ThemeContext";
-import Avatar from "../components/Avatar";
+import { useAuth } from "../contexts/AuthContext";
+import { createStory } from "../api/story";
+import { set } from "date-fns";
 
 const CreateStoryPage: React.FC = () => {
-  const { isDark } = useTheme();
   const navigate = useNavigate();
   const [storyText, setStoryText] = useState("");
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<string | null>(null); // NOTE: video upload
-  const [tags, setTags] = useState<string[]>([]);
-  const [newTag, setNewTag] = useState("");
+  const [selectedImage, setSelectedImage] = useState<string | null>(null); // preview
+  const [selectedVideo, setSelectedVideo] = useState<string | null>(null); // preview
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [backgroundColor, setBackgroundColor] = useState("#6366f1");
   const [textColor, setTextColor] = useState("#ffffff");
   const [isLoading, setIsLoading] = useState(false);
   const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
-  const [privacy, setPrivacy] = useState("friends"); // "private", "friends", "public"
+  const [privacy, setPrivacy] = useState<"private" | "friends" | "public">(
+    "public"
+  );
   const [showStoryViewer, setShowStoryViewer] = useState(false);
-
+  const { user } = useAuth();
   const backgroundColors = [
     "#6366f1",
     "#8b5cf6",
@@ -63,56 +57,27 @@ const CreateStoryPage: React.FC = () => {
     { value: "public", label: "Công khai" },
   ];
 
-  // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
-  const suggestedTags = [
-    "lifestyle",
-    "travel",
-    "food",
-    "work",
-    "friends",
-    "family",
-    "inspiration",
-    "motivation",
-    "design",
-    "photography",
-    "art",
-    "music",
-  ];
   const handleMediaUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
+      setMediaFile(file);
 
-        // Check if file is image or video
-        if (file.type.startsWith("image/")) {
-          setSelectedImage(result);
-          setSelectedVideo(null); // Clear video if image is selected
-        } else if (file.type.startsWith("video/")) {
-          setSelectedVideo(result);
-          setSelectedImage(null); // Clear image if video is selected
-        }
-      };
-      reader.readAsDataURL(file);
+      const previewUrl = URL.createObjectURL(file); // tạo URL tạm
+      if (file.type.startsWith("image/")) {
+        setSelectedImage(previewUrl);
+        setSelectedVideo(null);
+      } else if (file.type.startsWith("video/")) {
+        setSelectedVideo(previewUrl);
+        setSelectedImage(null);
+      }
     }
   };
-  const handleAddTag = () => {
-    if (newTag.trim() && !tags.includes(newTag.trim()) && tags.length < 10) {
-      setTags([...tags, newTag.trim()]);
-      setNewTag("");
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    setTags(tags.filter((tag) => tag !== tagToRemove));
-  };
-
-  const handleAddSuggestedTag = (tag: string) => {
-    if (!tags.includes(tag) && tags.length < 10) {
-      setTags([...tags, tag]);
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (selectedImage) URL.revokeObjectURL(selectedImage);
+      if (selectedVideo) URL.revokeObjectURL(selectedVideo);
+    };
+  }, [selectedImage, selectedVideo]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,25 +90,22 @@ const CreateStoryPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      // NOTE: Dữ liệu cứng, cần merge BE tại đây
-      // Gửi dữ liệu lên server:
-      // {
-      //   storyText,
-      //   selectedImage,
-      //   selectedVideo, // NOTE: video upload
-      //   tags,
-      //   backgroundColor,
-      //   textColor,
-      //   privacy
-      // }
-      // await api.createStory({ storyText, selectedImage, selectedVideo, tags, backgroundColor, textColor, privacy });
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // Show success message
+      await createStory({
+        storyText,
+        backgroundColor,
+        textColor,
+        privacy,
+        imageUrl: mediaFile?.type.startsWith("image/") ? mediaFile : null,
+        videoUrl: mediaFile?.type.startsWith("video/") ? mediaFile : null,
+      });
+      setStoryText("");
+      setBackgroundColor("#6366f1");
+      setTextColor("#ffffff");
+      setPrivacy("public");
+      setMediaFile(null);
+      setSelectedImage(null);
+      setSelectedVideo(null);
       alert("Story created successfully!");
-
-      // Navigate back to home
-      navigate("/home");
     } catch (error) {
       alert("Failed to create story. Please try again.");
     } finally {
@@ -151,12 +113,6 @@ const CreateStoryPage: React.FC = () => {
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleAddTag();
-    }
-  };
   // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
   const mystories = [
     {
@@ -195,9 +151,6 @@ const CreateStoryPage: React.FC = () => {
     },
   ];
 
-  // NOTE: demo user, cần lấy từ BE khi tích hợp
-  const user = { name: "Your Name", avatar: "/default-avatar.png" };
-
   return (
     <div
       className={`min-h-screen  bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 flex`}
@@ -216,11 +169,11 @@ const CreateStoryPage: React.FC = () => {
           {/* Avatar cá nhân */}
           <img
             onClick={() => navigate("/profile")}
-            src="./asset/image.png"
+            src={user?.avatar_url || "./asset/image.png"}
             alt="User Avatar"
             className="w-10 h-10 rounded-full object-cover cursor-pointer"
           />
-          <p>DAT DEV</p>
+          <p>{user?.fullName || "Unknown User"}</p>
         </div>
 
         {/* Scrollable Content Area */}
@@ -458,54 +411,6 @@ const CreateStoryPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Video Upload */}
-                {/* <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Add Video (Optional)
-                  </label>
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6 text-center hover:border-purple-500 dark:hover:border-purple-400 transition-colors">
-                    {selectedVideo ? (
-                      <div className="relative">
-                        <video
-                          src={selectedVideo}
-                          controls
-                          className="w-full h-48 object-cover rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setSelectedVideo(null)}
-                          className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div>
-                        <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                        <p className="text-gray-600 dark:text-gray-400 mb-2">
-                          Click to upload or drag and drop
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          MP4, WebM, MOV up to 50MB
-                        </p>
-                        <input
-                          type="file"
-                          accept="video/*"
-                          onChange={handleVideoUpload}
-                          className="hidden"
-                          id="video-upload"
-                        />
-                        <label
-                          htmlFor="video-upload"
-                          className="mt-4 inline-block bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
-                        >
-                          Choose Video
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                </div> */}
-
                 {/* Background Color */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -550,78 +455,13 @@ const CreateStoryPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Tags */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Tags (Optional)
-                  </label>
-
-                  {/* Current Tags */}
-                  {tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="inline-flex items-center space-x-1 bg-purple-100 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 px-3 py-1 rounded-full text-sm"
-                        >
-                          <span>#{tag}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveTag(tag)}
-                            className="text-purple-500 hover:text-purple-700 dark:hover:text-purple-300"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Add Tag Input */}
-                  <div className="flex space-x-2 mb-3">
-                    <input
-                      type="text"
-                      value={newTag}
-                      onChange={(e) => setNewTag(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder="Add a tag"
-                      className="flex-1 p-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-200"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddTag}
-                      className="p-3 bg-purple-500 hover:bg-purple-600 rounded-xl transition-all duration-200"
-                    >
-                      <Plus className="w-5 h-5 text-white" />
-                    </button>
-                  </div>
-
-                  {/* Suggested Tags */}
-                  {tags.length < 10 && (
-                    <div className="text-sm text-gray-500 dark:text-gray-400">
-                      <span>Suggestions: </span>
-                      {suggestedTags
-                        .filter((tag) => !tags.includes(tag))
-                        .slice(0, 5)
-                        .map((tag) => (
-                          <button
-                            key={tag}
-                            onClick={() => handleAddSuggestedTag(tag)}
-                            className="text-purple-500 hover:underline"
-                          >
-                            #{tag}
-                          </button>
-                        ))}
-                    </div>
-                  )}
-                </div>
-
                 {/* Submit Button */}
                 <div>
                   <button
                     type="submit"
                     className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2"
                     disabled={isLoading}
+                    onClick={handleSubmit}
                   >
                     {isLoading ? (
                       <>
@@ -678,33 +518,34 @@ const CreateStoryPage: React.FC = () => {
                   className="w-full h-96 rounded-2xl overflow-hidden relative"
                   style={{ backgroundColor: backgroundColor }}
                 >
-                  {selectedImage ? (
+                  {selectedImage && (
                     <img
                       src={selectedImage}
                       alt="Story background"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
-                  ) : selectedVideo ? (
+                  )}
+                  {selectedVideo && (
                     <video
                       src={selectedVideo}
-                      className="w-full h-full object-cover"
-                      autoPlay
+                      className="w-full h-full object-contain"
                       muted
-                      loop
-                      controls={false}
+                      controls
                     />
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-black/20 to-black/40"></div>
                   )}
 
                   {/* Story Content Overlay */}
                   <div className="absolute inset-0 flex flex-col justify-between p-6">
                     {/* Header */}
                     <div className="flex items-center space-x-3">
-                        <Avatar name="Your Name" src="/path/to/avatar.jpg" size="sm" />
+                      <img
+                        src={user?.avatar_url || "./asset/image.png"}
+                        alt="User Avatar"
+                        className="w-10 h-10 rounded-full object-cover border-2 border-white dark:border-gray-800"
+                      />
                       <div>
                         <h3 className="text-white font-semibold text-sm">
-                          Your Name
+                          {user?.fullName || "Your Name"}
                         </h3>
                         <p className="text-white/80 text-xs">Just now</p>
                       </div>
@@ -734,25 +575,6 @@ const CreateStoryPage: React.FC = () => {
                         >
                           {storyText}
                         </p>
-                      </div>
-                    )}
-
-                    {/* Tags */}
-                    {tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 justify-center">
-                        {tags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                        {tags.length > 3 && (
-                          <span className="bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs">
-                            +{tags.length - 3} more
-                          </span>
-                        )}
                       </div>
                     )}
                   </div>
@@ -818,7 +640,6 @@ const CreateStoryPage: React.FC = () => {
                 <div className="space-y-1 text-xs text-gray-600 dark:text-gray-400">
                   <p>• Text: {storyText.length} characters</p>
                   <p>• Image: {selectedImage ? "Added" : "None"}</p>
-                  <p>• Tags: {tags.length} tags</p>
                   <p>• Background: {backgroundColor}</p>
                 </div>
               </div>

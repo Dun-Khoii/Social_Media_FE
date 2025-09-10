@@ -34,22 +34,22 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
 
   const privacyOptions = [
     {
-      id: "public",
-      label: "Công khai",
+      id: "Public",
+      label: "Public",
       icon: Globe,
-      description: "Mọi người đều có thể thấy bài viết này",
+      description: "Everyone can see this post",
     },
     {
-      id: "friends",
-      label: "Bạn bè",
+      id: "Friends",
+      label: "Friends",
       icon: Users,
-      description: "Chỉ bạn bè có thể thấy",
+      description: "Only friends can see this post",
     },
     {
-      id: "private",
-      label: "Riêng tư",
+      id: "Private",
+      label: "Private",
       icon: Lock,
-      description: "Chỉ bạn có thể thấy bài viết này",
+      description: "Only you can see this post",
     },
   ];
 

@@ -6,7 +6,7 @@ import TabFriends from "../TabsInProfile/TabFriends";
 import TabPhotos from "../TabsInProfile/TabPhotos";
 import TabInvites from "../TabsInProfile/TabInvites";
 import TabGroups from "../TabsInProfile/TabGroups";
-
+// import { Post as PostType } from "../../api/types";
 interface TabContentProps {
   activeTab: string;
   tabLoading: { [key: string]: boolean };
@@ -116,7 +116,6 @@ const TabContent: React.FC<TabContentProps> = ({
           {userPosts.length > 0 ? (
             userPosts.map((post: PostType) => (
               <Post
-                key={post._id}
                 post={post}
                 onCommentClick={() => {
                   handleCommentClick(post);
