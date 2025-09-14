@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, {  useState } from "react";
 import { Dialog } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -6,43 +6,93 @@ import {
   Globe,
   Users,
   Lock,
-  Image,
-  Smile,
+  Send,
 } from "lucide-react";
-import Avatar from "./Avatar";
+import { useAuth } from "../contexts/AuthContext";
+import { sharePost } from "../api";
+import { toast } from "react-toastify";
 
 type SharePopupProps = {
   isOpen: boolean;
   onClose: () => void;
+  shared_post_id: string;
 };
 
-const SharePopup: React.FC<SharePopupProps> = ({ isOpen, onClose }) => {
-  const [shareText, setShareText] = useState("");
-  const [audience, setAudience] = useState("Public");
+const SharePopup: React.FC<SharePopupProps> = ({
+  isOpen,
+  onClose,
+  shared_post_id,
+}) => {
+  const [content, setContent] = useState("");
+  const [selectedPrivacy, setSelectedPrivacy] = useState("Public");
+  const { user } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const privacyOptions = [
+    {
+      id: "Public",
+      label: "Public",
+      icon: Globe,
+      description: "Everyone can see this post",
+    },
+    {
+      id: "Friends",
+      label: "Friends",
+      icon: Users,
+      description: "Only friends can see this post",
+    },
+    {
+      id: "Private",
+      label: "Private",
+      icon: Lock,
+      description: "Only you can see this post",
+    },
+  ];
+
+  const handleSubmit = async () => {
+    if (content.trim() && !isSubmitting) {
+      setIsSubmitting(true);
+      try {
+        await sharePost({
+          content: content.trim(),
+          type: selectedPrivacy,
+          original_post_id: shared_post_id,
+        });
+
+        // Reset form and close popup
+        setContent("");
+        setSelectedPrivacy("Public");
+        onClose();
+        toast.success("Share post successfully!");
+      } catch (error) {
+        console.error("Error sharing post:", error);
+        toast.error(error?.response?.data?.message || "Failed to share post.");
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+  };
 
   return (
     <AnimatePresence>
       {isOpen && (
         <Dialog
+          open={isOpen}
           as={motion.div}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          open={isOpen}
+          className="fixed inset-0 z-40 overflow-y-auto"
           onClose={onClose}
-          className="relative z-50"
         >
-          {/* Overlay */}
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <Dialog.Overlay className="fixed inset-0 transition-opacity bg-purple-900 bg-opacity-50" />
 
-          {/* Popup container */}
-          <div className="fixed inset-0 flex items-center justify-center p-4">
-            <Dialog.Panel
-              as={motion.div}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            <motion.div
+              initial={{ scale: 0.8, y: 50 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.8, y: 50 }}
+              className="inline-block w-full max-w-2xl pb-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-gray-800 shadow-xl rounded-3xl relative"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500">
@@ -56,85 +106,74 @@ const SharePopup: React.FC<SharePopupProps> = ({ isOpen, onClose }) => {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-
-              {/* User Info */}
-              <div className="flex items-center space-x-3 px-6 py-4">
-                <Avatar size="xl" />
-                <div>
-                  <h4 className="font-medium text-gray-900 dark:text-white">
-                    Quốc Đạt
-                  </h4>
-                  <div className="flex space-x-2 mt-1">
-                    <button
-                      className={`flex items-center px-3 py-1 rounded-lg text-xs font-medium border transition ${
-                        audience === "Public"
-                          ? "bg-gray-200 border-gray-400 text-gray-900"
-                          : "bg-gray-100 border-gray-300 text-gray-600"
-                      }`}
-                      onClick={() => setAudience("Public")}
-                    >
-                      <Globe className="w-4 h-4 mr-1" />
-                      Công khai
-                    </button>
-                    <button
-                      className={`flex items-center px-3 py-1 rounded-lg text-xs font-medium border transition ${
-                        audience === "Friends"
-                          ? "bg-gray-200 border-gray-400 text-gray-900"
-                          : "bg-gray-100 border-gray-300 text-gray-600"
-                      }`}
-                      onClick={() => setAudience("Friends")}
-                    >
-                      <Users className="w-4 h-4 mr-1" />
-                      Bạn bè
-                    </button>
-                    <button
-                      className={`flex items-center px-3 py-1 rounded-lg text-xs font-medium border transition ${
-                        audience === "Only me"
-                          ? "bg-gray-200 border-gray-400 text-gray-900"
-                          : "bg-gray-100 border-gray-300 text-gray-600"
-                      }`}
-                      onClick={() => setAudience("Only me")}
-                    >
-                      <Lock className="w-4 h-4 mr-1" />
-                      Chỉ mình tôi
-                    </button>
+              <div className="px-6">
+                {/* User Info */}
+                <div className="flex items-center space-x-3 py-4">
+                  <img
+                    src={user?.avatar_url}
+                    alt="Avatar"
+                    className="w-12 h-12 rounded-full"
+                  />
+                  <div>
+                    <h4 className="font-medium text-gray-900 dark:text-white">
+                      {user?.fullName}
+                    </h4>
+                    <div className="flex items-center space-x-1 mt-1">
+                      {privacyOptions.map((option) => (
+                        <button
+                          key={option.id}
+                          onClick={() => setSelectedPrivacy(option.id)}
+                          className={`flex items-center space-x-1 px-3 py-1 rounded-full text-xs transition-colors ${
+                            selectedPrivacy === option.id
+                              ? "bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300"
+                              : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                          }`}
+                        >
+                          <option.icon className="w-3 h-3" />
+                          <span>{option.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Content */}
-              <div className="px-6 flex-1">
-                <textarea
-                  value={shareText}
-                  onChange={(e) => setShareText(e.target.value)}
-                  placeholder="What's on your mind?"
-                  className="w-full min-h-[120px] p-3 bg-transparent border-none focus:ring-0 text-gray-900 dark:text-white text-base resize-none"
-                />
-              </div>
-
-              {/* Action row */}
-              <div className="px-6 py-3 border-t border-gray-200 dark:border-gray-700">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-                    Add to your post
-                  </span>
-                  <div className="flex items-center space-x-3">
-                    <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition">
-                      <Image className="w-5 h-5 text-green-500" />
-                    </button>
-                    <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition">
-                      <Smile className="w-5 h-5 text-yellow-500" />
-                    </button>
-                  </div>
+                {/* Content */}
+                <div className="mb-4">
+                  <textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="What's on your mind?"
+                    className="w-full p-4 border border-gray-200 dark:border-gray-600 rounded-2xl resize-none focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
+                    rows={4}
+                    disabled={isSubmitting}
+                  />
                 </div>
+                {/* Footer */}
+                <motion.button
+                  onClick={handleSubmit}
+                  disabled={!content.trim() || isSubmitting}
+                  whileHover={!isSubmitting ? { scale: 1.05 } : {}}
+                  whileTap={!isSubmitting ? { scale: 0.95 } : {}}
+                  className={`flex items-center space-x-2 px-6 py-3 rounded-xl font-medium transition-all duration-300 ${
+                    content.trim() && !isSubmitting
+                      ? "bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:shadow-lg"
+                      : "bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed"
+                  }`}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      <span>Waiting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </motion.button>
               </div>
-              {/* Footer */}
-              <div className="px-6 py-4">
-                <button className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200">
-                  Share
-                </button>
-              </div>
-            </Dialog.Panel>
+            </motion.div>
           </div>
         </Dialog>
       )}

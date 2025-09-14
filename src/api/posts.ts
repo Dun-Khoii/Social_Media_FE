@@ -17,8 +17,9 @@ export interface PostReactionData {
 }
 
 export interface SharePostData {
-  post_id: string;
+  original_post_id: string;
   content?: string;
+  type?: string;
 }
 
 // Post CRUD operations

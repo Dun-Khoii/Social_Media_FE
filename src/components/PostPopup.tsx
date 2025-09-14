@@ -61,7 +61,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
           privacy: selectedPrivacy,
           media: attachments.length > 0 ? attachments : undefined,
         });
-        
+
         // Reset form and close popup
         setContent("");
         setAttachments([]);
@@ -174,7 +174,15 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
               {/* Attachments Preview */}
               {attachments.length > 0 && (
                 <div className="mb-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div
+                    className="flex gap-2 overflow-x-auto p-2 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-transparent"
+                    onWheel={(e) => {
+                      if (e.currentTarget) {
+                        e.preventDefault(); // chặn cuộn dọc
+                        e.currentTarget.scrollLeft += e.deltaY; // cuộn dọc → ngang
+                      }
+                    }}
+                  >
                     {attachments.map((file, index) => (
                       <motion.div
                         initial={{ opacity: 0, scale: 0.8 }}
@@ -182,7 +190,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                         transition={{ delay: index * 0.1 }}
                         whileHover={{ scale: 1.02 }}
                         key={index}
-                        className="relative"
+                        className="relative flex-shrink-0 w-32"
                       >
                         <div className="aspect-square bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
                           {file.type.startsWith("image/") ? (
