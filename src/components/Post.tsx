@@ -35,6 +35,7 @@ import hahaIcon from "../icons/haha.png";
 import wowIcon from "../icons/wow.png";
 import sadIcon from "../icons/sad.png";
 import angryIcon from "../icons/angry.png";
+import SharePopup from "./SharePopup";
 
 interface PostProps {
   post: PostType;
@@ -43,6 +44,7 @@ interface PostProps {
 
 const Post = ({ post, onCommentClick }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
+  const [showSharePopup, setShowSharePopup] = useState(false);
   const [reactionData, setReactionData] = useState<{
     reactions: any[];
     counts: { _id: string; count: number }[];
@@ -281,6 +283,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   }, []);
 
   return (
+<>
     <motion.div
       ref={ref}
       initial={{ opacity: 0, y: 20 }}
@@ -626,15 +629,13 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           <ReactionButton reaction={reaction} onChange={handleReactionChange} />
 
           <motion.button
-            onClick={onCommentClick}
-            whileHover={{ scale: 1.1, x: 2 }}
+            whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200"
           >
-            <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="font-medium hidden sm:inline">Comment</span>
+            <MoreHorizontal className="w-5 h-5" />
           </motion.button>
-
+        </div>
           <motion.button
             whileHover={{ scale: 1.1, rotate: 5 }}
             whileTap={{ scale: 0.9 }}
@@ -680,6 +681,11 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         </motion.div>
       )}
     </motion.div>
+      <SharePopup
+        isOpen={showSharePopup}
+        onClose={() => setShowSharePopup(false)}
+      />
+    </>
   );
 };
 
