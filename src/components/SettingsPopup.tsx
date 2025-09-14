@@ -20,6 +20,7 @@ import {
   AlertCircle,
   CheckCircle,
   Palette,
+  HelpCircle,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "./Avatar";
@@ -244,16 +245,17 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   };
 
   const renderAccountTab = () => (
-    <div className="space-y-4">
-      <div className="text-center">
-        <div className="relative inline-block">
+    <div className="flex flex-col items-center gap-6">
+      {/* Avatar Card */}
+      <div className="w-full max-w-xs bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:border-gray-600 p-6 flex flex-col items-center">
+        <div className="relative group">
           <Avatar
             name={accountData.fullName}
             src={accountData.avatar_url}
-            size="lg"
+            size="xl"
           />
-          <label className="absolute bottom-0 right-0 p-1.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full hover:shadow-lg transition-all duration-200 hover:scale-105 cursor-pointer">
-            <Camera className="w-3 h-3" />
+          <label className="absolute bottom-0 right-0 p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg cursor-pointer transition-all duration-200 group-hover:scale-110">
+            <Camera className="w-5 h-5" />
             <input
               type="file"
               accept="image/*"
@@ -263,14 +265,21 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </label>
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-          Click to change avatar
+          Click avatar to change
         </p>
+        <div className="mt-2 text-center">
+          <span className="text-lg font-semibold text-gray-900 dark:text-white">
+            {accountData.fullName}
+          </span>
+          <div className="text-xs text-gray-400">{accountData.username}</div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {/* Info Card */}
+      <div className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Username
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <User className="w-4 h-4" /> Username
           </label>
           <input
             type="text"
@@ -278,12 +287,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
             onChange={(e) =>
               setAccountData((prev) => ({ ...prev, username: e.target.value }))
             }
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Full Name
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-900 dark:text-gray-300 mb-1">
+            <Users className="w-4 h-4" /> Full Name
           </label>
           <input
             type="text"
@@ -295,53 +304,53 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               }
             }}
             maxLength={30}
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Email
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <Mail className="w-4 h-4" /> Email
           </label>
           <input
             type="email"
             value={accountData.email}
             disabled
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed"
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-400 cursor-not-allowed"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Phone Number
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <Phone className="w-4 h-4" /> Phone Number
           </label>
           <input
             type="tel"
             value={accountData.phone}
-            onChange={(e) => {
-              const val = e.target.value.replace(/\D/g, "").slice(0, 12);
-              setAccountData((prev) => ({ ...prev, phone: val }));
-            }}
+            onChange={handlePhoneChange}
             maxLength={12}
             pattern="[0-9]{10,12}"
             inputMode="numeric"
-            className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-            placeholder="Nhập số điện thoại"
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            placeholder="Enter phone number"
+          />
+          {phoneError && (
+            <div className="text-xs text-red-500 mt-1">{phoneError}</div>
+          )}
+        </div>
+        <div className="md:col-span-2">
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <User className="w-4 h-4" /> Bio
+          </label>
+          <textarea
+            value={accountData.bio}
+            onChange={(e) =>
+              setAccountData((prev) => ({ ...prev, bio: e.target.value }))
+            }
+            maxLength={100}
+            rows={3}
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
+            placeholder="Tell us about yourself..."
           />
         </div>
-      </div>
-      <div>
-        <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Bio
-        </label>
-        <textarea
-          value={accountData.bio}
-          onChange={(e) =>
-            setAccountData((prev) => ({ ...prev, bio: e.target.value }))
-          }
-          maxLength={100}
-          rows={3}
-          className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
-          placeholder="Tell us about yourself..."
-        />
       </div>
     </div>
   );
@@ -499,138 +508,207 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     }
   }, [activeTab]);
 
+  const [showProfileInfo, setShowProfileInfo] = useState(false);
+  const [showPrivacyTabInfo, setShowPrivacyTabInfo] = useState(false);
+
+  const handleProfilePrivacyChange = (value: string) => {
+    setProfilePrivacy(value);
+    setEmailPrivacy(value);
+    setPostPrivacy(value);
+    setPhotoPrivacy(value);
+    setVideoPrivacy(value);
+    setFriendsPrivacy(value);
+    setGroupsPrivacy(value);
+  };
+
   const renderPrivacyTab = () => {
     return (
       <div className="space-y-4">
-        <div className="gap-4">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3">
+        <div className="flex items-center gap-2 mb-3">
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
             Privacy Settings
           </h3>
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Profile
-              </label>
-              <select
-                value={profilePrivacy}
-                onChange={(e) => setProfilePrivacy(e.target.value)}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+          <button
+            type="button"
+            onClick={() => setShowPrivacyTabInfo(true)}
+            className="flex items-center gap-1 text-blue-500 underline hover:text-blue-700"
+            aria-label="Giải thích về chức năng tab Privacy"
+          >
+            <HelpCircle className="w-5 h-5" />
+            <span>Learn about</span>
+          </button>
+        </div>
+        {showPrivacyTabInfo && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 max-w-sm w-full relative">
+              <button
+                className="absolute top-2 right-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                onClick={() => setShowPrivacyTabInfo(false)}
+                aria-label="Đóng popup"
               >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
+                <X className="w-5 h-5" />
+              </button>
+              <h4 className="flex items-center gap-2 text-lg font-bold mb-2 text-purple-700 dark:text-pink-400">
+                <HelpCircle className="w-5 h-5" />
+                Learn more about Privacy
+              </h4>
+              <p className="text-sm text-gray-700 dark:text-gray-200">
+                The Privacy allows you to set the privacy level for your
+                personal information and account activity. You can control who
+                can see your profile, posts, photos, videos, friends, and
+                groups. Changing these settings helps protect your personal
+                information and increase account security.
+              </p>
             </div>
           </div>
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Email
-              </label>
-              <select
-                value={emailPrivacy}
-                onChange={(e) => {
-                  setEmailPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+        )}
+        {/* Profile field - nổi bật */}
+        <div className="mb-6">
+          <label className="block text-xl font-bold text-white mb-2">
+            <span className="text-red-500">*</span>
+          </label>
+          <div className="p-4 rounded-xl bg-gradient-to-r from-purple-900 to-pink-500 shadow-lg border-2 border-purple-600 flex items-center space-x-4">
+            <h1 className="text-white font-bold text-lg">Profile</h1>
+            <select
+              value={profilePrivacy}
+              onChange={(e) => handleProfilePrivacyChange(e.target.value)}
+              className="max-w-xs w-full p-2 text-base font-semibold border border-white rounded-lg focus:outline-none focus:ring-2 focus:ring-white bg-white text-purple-700"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+            <span className="text-white font-medium text-sm flex items-center gap-2">
+              Apply all settings
+              <button
+                type="button"
+                onClick={() => setShowProfileInfo(true)}
+                className="flex items-center gap-1 text-white underline hover:text-blue-700 ml-1"
+                aria-label="Giải thích về privacy profile"
               >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
+                <AlertCircle className="w-5 h-5" />
+                <span>More</span>
+              </button>
+            </span>
           </div>
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Post
-              </label>
-              <select
-                value={postPrivacy}
-                onChange={(e) => {
-                  setPostPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
-          </div>
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Photo
-              </label>
-              <select
-                value={photoPrivacy}
-                onChange={(e) => {
-                  setPhotoPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
-          </div>
+          {/* Popup giải thích */}
+          {showProfileInfo && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 max-w-sm w-full relative">
+                <button
+                  className="absolute top-2 right-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                  onClick={() => setShowProfileInfo(false)}
+                  aria-label="Đóng popup"
+                >
+                  <X className="w-5 h-5" />
+                </button>
 
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Video
-              </label>
-              <select
-                value={videoPrivacy}
-                onChange={(e) => {
-                  setVideoPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
+                <h4 className="flex items-center gap-2 text-lg font-bold mb-2 text-purple-700 dark:text-pink-400">
+                  <AlertCircle className="w-4 h-4" />
+                  Profile Privacy Explained
+                </h4>
+                <p className="text-sm text-gray-700 dark:text-gray-200">
+                  This option determines who can see your profile information.
+                  If you select "Private" and "Friends only", fields such as
+                  Email, Post, Photo, Video, Friends, Groups will also be
+                  restricted to this level. Please consider when changing to
+                  ensure appropriate privacy!
+                </p>
+              </div>
             </div>
+          )}
+        </div>
+        {/* Các trường còn lại - gọn gàng, 2 cột */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Email */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Mail className="w-4 h-4" /> Email
+            </label>
+            <select
+              value={emailPrivacy}
+              onChange={(e) => setEmailPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
           </div>
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Friends
-              </label>
-              <select
-                value={friendsPrivacy}
-                onChange={(e) => {
-                  setFriendsPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
+          {/* Post */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Save className="w-4 h-4" /> Post
+            </label>
+            <select
+              value={postPrivacy}
+              onChange={(e) => setPostPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
           </div>
-
-          <div className="space-y-3 mt-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Groups
-              </label>
-              <select
-                value={groupsPrivacy}
-                onChange={(e) => {
-                  setGroupsPrivacy(e.target.value);
-                }}
-                className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value="public">Public</option>
-                <option value="friends">Friends only</option>
-                <option value="private">Private</option>
-              </select>
-            </div>
+          {/* Photo */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Camera className="w-4 h-4" /> Photo
+            </label>
+            <select
+              value={photoPrivacy}
+              onChange={(e) => setPhotoPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          {/* Video */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Eye className="w-4 h-4" /> Video
+            </label>
+            <select
+              value={videoPrivacy}
+              onChange={(e) => setVideoPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          {/* Friends */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Users className="w-4 h-4" /> Friends
+            </label>
+            <select
+              value={friendsPrivacy}
+              onChange={(e) => setFriendsPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          {/* Groups */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold dark:text-white mb-1">
+              <Globe className="w-4 h-4" /> Groups
+            </label>
+            <select
+              value={groupsPrivacy}
+              onChange={(e) => setGroupsPrivacy(e.target.value)}
+              className="max-w-xs w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
           </div>
         </div>
       </div>
@@ -643,7 +721,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           Interface
         </h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="flex items-center justify-between bg-gradient-to-r from-white to-black dark:bg-gradient-to-r from-gray-800 to-gray-900 border border-gray-400 dark:border-gray-600 p-3 rounded-lg">
             <div className="flex items-center space-x-3">
               {isDark ? (
                 <Moon className="w-4 h-4 text-purple-500" />
@@ -651,7 +729,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 <Sun className="w-4 h-4 text-yellow-500" />
               )}
               <div>
-                <h4 className="font-medium text-gray-900 dark:text-white text-sm">
+                <h4 className="font-medium text-gray-900 dark:text-black text-sm">
                   {isDark ? "Dark Mode" : "Light Mode"}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -662,12 +740,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
             <button
               onClick={async () => {
                 toggleTheme();
-                // Save theme preference to user settings
-                await updateSetting(
-                  "ui.theme",
-                  isDark ? "light" : "dark",
-                  "private"
-                );
               }}
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                 isDark
@@ -681,23 +753,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 }`}
               />
             </button>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-          Language & Region
-        </h3>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Language
-            </label>
-            <select className="w-full p-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
-              <option value="vi">Vietnamese</option>
-              <option value="en">English</option>
-            </select>
           </div>
         </div>
       </div>
@@ -746,9 +801,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       // Sau khi lưu thành công, reload lại trang
       setTimeout(() => {
         window.location.reload();
-      }, 1000); // Đợi 1 giây để hiển thị thông báo trước khi reload
+      }, 1000);
     } catch (error) {
-      showMessage("error", "Có lỗi xảy ra khi lưu!");
+      showMessage("error", "Failed to save changes. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -846,7 +901,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 <button
                   onClick={handleSave}
                   disabled={loading}
-                  className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

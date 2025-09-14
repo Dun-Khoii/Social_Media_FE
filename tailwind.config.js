@@ -86,6 +86,15 @@ export default {
         'glow': '0 0 20px rgba(147, 51, 234, 0.4)',
         'glow-lg': '0 0 40px rgba(147, 51, 234, 0.6)',
       },
+      // keyframes: {
+      //   spinGradient: {
+      //     "0%": { transform: "rotate(0deg)" },
+      //     "100%": { transform: "rotate(360deg)" },
+      //   },
+      // },
+      // animation: {
+      //   spinGradient: "spinGradient 4s linear infinite",
+      // },
     },
   },
   plugins: [

@@ -115,7 +115,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
           <div className='flex-1 max-w-xl mx-4 sm:mx-8'>
             <form onSubmit={handleSearch} className='relative'>
               <motion.div className='relative' whileFocus={{ scale: 1.02 }}>
-                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400' />
+                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-700 drop-shadow-md' />
                 <input
                   type='text'
                   value={searchQuery}

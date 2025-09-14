@@ -1,11 +1,5 @@
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  useParams,
-  useNavigate,
-  Navigate,
-} from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import GroupPage from "./page/GroupPage";
@@ -17,7 +11,6 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
-import { useAuth } from "./contexts/AuthContext";
 import PostPopup from "./components/PostPopup";
 import MessagingPopup from "./components/MessagingPopup";
 import CommentPopup from "./components/CommentPopup";
@@ -34,6 +27,7 @@ import ProfilePage from "./page/ProfilePage";
 import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
 import CreateStoryPage from "./page/CreateStoryPage";
 
+import LoadingScreen from "../src/components/Load/LoadingScreen";
 
 function AppContent() {
   return (
@@ -134,10 +128,21 @@ function AppContent() {
 }
 
 function App() {
+  const [loading, setLoading] = useState(true);
+  const [fade, setFade] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFade(true);
+      setTimeout(() => setLoading(false), 1000); 
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <AppProvider>
       <ThemeProvider>
-        <AppContent />
+        {loading ? <LoadingScreen isFading={fade} /> : <AppContent />}
       </ThemeProvider>
     </AppProvider>
   );
