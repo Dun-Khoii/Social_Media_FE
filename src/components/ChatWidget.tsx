@@ -92,7 +92,7 @@ const ChatWidget: React.FC = () => {
         isPrivateCall={callManager.currentCall?.chatInfo.type === "private"}
         participants={
           callManager.currentCall
-            ? callManager.getCallParticipants(callManager.currentCall.chatInfo)
+            ? callManager.extractParticipants(callManager.currentCall.chatInfo)
             : []
         }
         remoteUsers={callManager.remoteUsers}

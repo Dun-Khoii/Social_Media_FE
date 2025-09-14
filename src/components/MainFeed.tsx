@@ -5,8 +5,6 @@ import Stories from "./Stories";
 import { useApp } from "../contexts/AppContext";
 import { Post as PostType } from "../api/types";
 import { getAllPosts } from "../api";
-import ResharedPost from "./ResharedPost";
-import { MediaZoomModal } from "./Ads/MediaZoomModal";
 
 const MainFeed: React.FC = () => {
   const {
@@ -14,11 +12,6 @@ const MainFeed: React.FC = () => {
     setShowCommentPopup,
     loading,
     setLoading,
-    showMediaGallery,
-    setShowMediaGallery,
-    mediaGallery,
-    currentMediaIndex,
-    setCurrentMediaIndex,
   } = useApp();
 
   const handleCommentClick = (post: PostType) => {
@@ -30,6 +23,7 @@ const MainFeed: React.FC = () => {
 
   useEffect(() => {
     const fetchPosts = async () => {
+      setLoading(true);
       try {
         const res = await getAllPosts();
         setPosts(res.data.posts);
@@ -42,23 +36,6 @@ const MainFeed: React.FC = () => {
 
     fetchPosts();
   }, []);
-
-  // Media gallery navigation handlers
-  const handleNextMedia = () => {
-    setCurrentMediaIndex((prev) =>
-      prev < mediaGallery.length - 1 ? prev + 1 : 0
-    );
-  };
-
-  const handlePrevMedia = () => {
-    setCurrentMediaIndex((prev) =>
-      prev > 0 ? prev - 1 : mediaGallery.length - 1
-    );
-  };
-
-  const handleCloseMediaGallery = () => {
-    setShowMediaGallery(false);
-  };
 
   if (loading && posts.length === 0) {
     return (
@@ -103,42 +80,16 @@ const MainFeed: React.FC = () => {
               </p>
             </div>
           ) : (
-            posts.map((post: PostType) =>
-              post.isReshared ? (
-                <ResharedPost
-                  key={post._id}
-                  post={post}
-                  onCommentClick={() => handleCommentClick(post)}
-                />
-              ) : (
-                <Post
-                  key={post._id}
-                  post={post}
-                  onCommentClick={() => handleCommentClick(post)}
-                />
-              )
-            )
+            posts.map((post: PostType) => (
+              <Post
+                key={post._id}
+                post={post}
+                onCommentClick={() => handleCommentClick(post)}
+              />
+            ))
           )}
         </div>
       </div>
-
-      {/* Media Gallery Modal */}
-      {showMediaGallery && mediaGallery.length > 0 && (
-        <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50"
-          onClick={handleCloseMediaGallery}
-        >
-          <MediaZoomModal
-            media={mediaGallery[currentMediaIndex]}
-            onClose={handleCloseMediaGallery}
-            showNavigation={mediaGallery.length > 1}
-            currentIndex={currentMediaIndex}
-            totalCount={mediaGallery.length}
-            onNext={handleNextMedia}
-            onPrev={handlePrevMedia}
-          />
-        </div>
-      )}
     </>
   );
 };

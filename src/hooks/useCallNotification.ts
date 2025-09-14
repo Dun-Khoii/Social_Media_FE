@@ -2,18 +2,17 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "../contexts/AuthContext";
 import { ChatItem } from "./ChatHooks/useChatList";
-import { useChatWidget } from "./ChatHooks/useChatWidget";
 import { CallType } from "../config/agora.config";
 
 interface IncomingCall {
-  channelId: string;
+  channelCallId: string;
   callType: "audio" | "video";
   callerInfo: {
     id: string;
     name: string;
     avatar?: string;
   };
-  chatType?: string;
+  chatType?: "private" | "group";
   chatInfo?: {
     _id?: string;
     name?: string;
@@ -25,7 +24,7 @@ interface IncomingCall {
 }
 
 interface CallNotificationHook {
-  incomingCall: any | null;
+  incomingCall: IncomingCall | null;
   isReceivingCall: boolean;
   acceptCall: () => void;
   rejectCall: () => void;
@@ -33,10 +32,10 @@ interface CallNotificationHook {
     channelCallId: string,
     callType: CallType,
     participants: string[],
-    chatInfo?: any
+    chatInfo?: ChatItem
   ) => void;
   endCallForAll: (
-    channelId: string,
+    channelCallId: string,
     participants: string[],
     isGroupCall?: boolean,
     chatId?: string
@@ -44,24 +43,46 @@ interface CallNotificationHook {
   getSocket: () => Socket | null;
   activeCalls: any[];
 }
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+/** Hiển thị thông báo cuộc gọi */
+function showCallNotification(data: IncomingCall) {
+  if (Notification.permission !== "granted") return;
+
+  const isGroupCall = data.chatType === "group";
+  const title = isGroupCall
+    ? `Group call from ${data.chatInfo?.name || "Group"}`
+    : `Call from ${data.callerInfo.name}`;
+
+  const body = isGroupCall
+    ? `${data.callerInfo.name} is calling ${
+        data.callType === "video" ? "video" : "audio"
+      } group`
+    : `Call ${data.callType === "video" ? "video" : "audio"}`;
+
+  const icon = isGroupCall ? data.chatInfo?.avatar : data.callerInfo.avatar;
+
+  new Notification(title, {
+    body,
+    icon,
+    tag: data.channelCallId,
+  });
+}
 
 export function useCallNotification(): CallNotificationHook {
   const socketRef = useRef<Socket | null>(null);
-  const [incomingCall, setIncomingCall] = useState<any | null>(null);
+  const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [isReceivingCall, setIsReceivingCall] = useState(false);
   const [activeCalls, setActiveCalls] = useState<any[]>([]);
   const { user } = useAuth();
-  const { chats } = useChatWidget();
 
   useEffect(() => {
     if (!user?._id) return;
 
-    // Reuse the same notification socket connection
     const socket = io(`${API_BASE_URL}/notifications`, {
       transports: ["websocket"],
     });
-
     socketRef.current = socket;
 
     socket.on("connect", () => {
@@ -69,119 +90,71 @@ export function useCallNotification(): CallNotificationHook {
     });
 
     socket.on("connect_error", (err) => {
-      console.error("📞 Call notification socket connection error:", err);
+      console.error("📞 Call notification socket error:", err);
     });
 
-    socket.on("incoming_call", (data: any) => {
+    socket.on("incoming_call", (data: IncomingCall) => {
       setIncomingCall(data);
       setIsReceivingCall(true);
-
-      // Show browser notification if permission granted
-      if (Notification.permission === "granted") {
-        const isGroupCall = data.chatType === "group";
-        const notificationTitle = isGroupCall
-          ? `Call group from ${data.chatInfo?.name || "Nhóm"}`
-          : `Call from ${data.callerInfo.name}`;
-
-        const notificationBody = isGroupCall
-          ? `${data.callerInfo.name} is calling ${
-              data.callType === "video" ? "video" : "audio"
-            } group`
-          : `Call ${data.callType === "video" ? "video" : "audio"}`;
-
-        const notificationIcon = isGroupCall
-          ? data.chatInfo?.avatar
-          : data.callerInfo.avatar;
-
-        new Notification(notificationTitle, {
-          body: notificationBody,
-          icon: notificationIcon,
-          tag: `${data.channelCallId}`, // Prevent duplicate notifications
-        });
-      }
+      showCallNotification(data);
     });
 
-    // Lắng nghe call ended
     socket.on(
       "call_ended",
       (data: {
-        channelId: string;
+        channelCallId: string;
         endedBy: string;
         reason?: string;
         isGroupCall?: boolean;
       }) => {
-        // Clear incoming call if it matches
-        if (incomingCall?.channelId === data.channelId) {
+        if (incomingCall?.channelCallId === data.channelCallId) {
           setIncomingCall(null);
           setIsReceivingCall(false);
         }
-
-        // Notify call manager about call end
-        const callEndedEvent = new CustomEvent("callEnded", {
-          detail: {
-            channelId: data.channelId,
-            endedBy: data.endedBy,
-            reason: data.reason,
-            isGroupCall: data.isGroupCall, // Pass group call flag
-          },
-        });
-        window.dispatchEvent(callEndedEvent);
+        window.dispatchEvent(new CustomEvent("callEnded", { detail: data }));
       }
     );
 
-    // Add listener for call rejected events
     socket.on(
       "call_rejected_by_user",
       (data: {
-        channelId: string;
+        channelCallId: string;
         rejectedBy: string;
         isGroupCall?: boolean;
       }) => {
-        // Dispatch event to notify UI components that a user rejected the call
-        const callRejectedEvent = new CustomEvent("callRejectedByUser", {
-          detail: {
-            channelId: data.channelId,
-            rejectedBy: data.rejectedBy,
-            isGroupCall: data.isGroupCall || false,
-          },
-        });
-        window.dispatchEvent(callRejectedEvent);
+        window.dispatchEvent(
+          new CustomEvent("callRejectedByUser", { detail: data })
+        );
       }
     );
-    // Bên trong useEffect kết nối socket
+
     socket.on("active_group_call", (data) => {
       setActiveCalls(data);
     });
 
     socket.on("group_call_ended", (data: { chatId: string }) => {
-      console.log("Received group_call_ended from socket:", data);
-
-      const groupCallEndedEvent = new CustomEvent("groupCallEnded", {
-        detail: {
-          chatId: data.chatId,
-        },
-      });
-      setActiveCalls((prevCalls) =>
-        prevCalls.filter((call) => call.chatId !== data.chatId)
+      setActiveCalls((prev) =>
+        prev.filter((call) => call.chatId !== data.chatId)
       );
-      // Thêm dòng này để phát sự kiện
-      window.dispatchEvent(groupCallEndedEvent);
+      window.dispatchEvent(new CustomEvent("groupCallEnded", { detail: data }));
     });
 
-    // Request notification permission
     if (Notification.permission === "default") {
       Notification.requestPermission();
     }
 
     return () => {
+      socket.off("incoming_call");
+      socket.off("call_ended");
+      socket.off("call_rejected_by_user");
+      socket.off("active_group_call");
+      socket.off("group_call_ended");
       socket.disconnect();
     };
-  }, [user?._id, incomingCall?.channelId, chats]);
+  }, [user?._id, incomingCall?.channelCallId]);
 
-  // Accept incoming call
   const acceptCall = useCallback(() => {
     if (incomingCall && socketRef.current?.connected) {
-      // Join the call
       socketRef.current.emit("join_call", {
         channelCallId: incomingCall.channelCallId,
         userInfo: {
@@ -191,44 +164,36 @@ export function useCallNotification(): CallNotificationHook {
         },
       });
 
-      // Clear incoming call state
       setIncomingCall(null);
       setIsReceivingCall(false);
 
-      // Trigger call manager to start the call interface
-      // We'll emit a custom event that the call manager can listen to
-      const acceptCallEvent = new CustomEvent("acceptIncomingCall", {
-        detail: { ...incomingCall },
-      });
-      window.dispatchEvent(acceptCallEvent);
+      window.dispatchEvent(
+        new CustomEvent("acceptIncomingCall", { detail: incomingCall })
+      );
     }
   }, [incomingCall, user]);
 
-  // Reject incoming call
   const rejectCall = useCallback(() => {
     if (incomingCall && socketRef.current?.connected) {
-      // Send rejection event with isGroup flag to help server handle group calls appropriately
       socketRef.current.emit("call_rejected", {
-        channelId: incomingCall.channelId,
+        channelCallId: incomingCall.channelCallId,
         rejectedBy: user?._id,
         callerInfo: incomingCall.callerInfo,
-        isGroupCall: incomingCall.chatType === "group", // Add flag to identify group calls
-        chatInfo: incomingCall.chatInfo, // Send chat info for group context
+        isGroupCall: incomingCall.chatType === "group",
+        chatInfo: incomingCall.chatInfo,
       });
 
-      // Clear incoming call state
       setIncomingCall(null);
       setIsReceivingCall(false);
     }
   }, [incomingCall, user]);
 
-  // Send call notification to participants
   const sendCallNotification = useCallback(
-    async (
+    (
       channelCallId: string,
       callType: CallType,
-      recipients: string[],
-      chatInfo: ChatItem
+      participants: string[],
+      chatInfo?: ChatItem
     ) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit("send_call_notification", {
@@ -239,7 +204,7 @@ export function useCallNotification(): CallNotificationHook {
             name: user?.fullName || "Unknown",
             avatar: user?.avatar_url,
           },
-          participants: recipients,
+          participants,
           chatType: chatInfo?.type || "private",
           chatInfo,
         });
@@ -248,17 +213,16 @@ export function useCallNotification(): CallNotificationHook {
     [user]
   );
 
-  // End call for all participants
   const endCallForAll = useCallback(
     (
-      channelId: string,
+      channelCallId: string,
       participants: string[],
       isGroupCall?: boolean,
       chatId?: string
     ) => {
       if (socketRef.current?.connected) {
         socketRef.current.emit("end_call", {
-          channelId,
+          channelCallId,
           participants,
           isGroupCall: isGroupCall || false,
           endedBy: user?._id,
@@ -268,9 +232,8 @@ export function useCallNotification(): CallNotificationHook {
     },
     [user]
   );
-  const getSocket = useCallback(() => {
-    return socketRef.current;
-  }, []);
+
+  const getSocket = useCallback(() => socketRef.current, []);
 
   return {
     incomingCall,

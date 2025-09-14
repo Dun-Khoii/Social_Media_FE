@@ -27,7 +27,7 @@ export async function createStory(data: StoryType): Promise<StoryType> {
   return response.data;
 }
 
-export async function getStories(): Promise<StoryType[]> {
+export async function getStories() {
   const response = await api.get("/stories");
   return response.data;
 }

@@ -24,9 +24,9 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "../components/Avatar";
+import { useAuth } from "../contexts/AuthContext";
 
 const ViewMyStoriesPage: React.FC = () => {
-  const { isDark } = useTheme();
   const navigate = useNavigate();
   const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
   const [selectedStory, setSelectedStory] = useState<any>(null);
@@ -45,6 +45,7 @@ const ViewMyStoriesPage: React.FC = () => {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [comment, setComment] = useState("");
   const [selectedReaction, setSelectedReaction] = useState<string | null>(null);
+  const { user } = useAuth();
 
   // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
   const privacyOptions = [
@@ -261,14 +262,6 @@ const ViewMyStoriesPage: React.FC = () => {
     console.log("Delete story:", storyId);
   };
 
-  const handleDownloadStory = (storyId: number) => {
-    console.log("Download story:", storyId);
-  };
-
-  const handleShareStory = (storyId: number) => {
-    console.log("Share story:", storyId);
-  };
-
   // Auto progress for stories
   useEffect(() => {
     if (!currentStory || isPaused) return;
@@ -307,23 +300,27 @@ const ViewMyStoriesPage: React.FC = () => {
             className="w-5 h-5 text-gray-600 dark:text-gray-300 cursor-pointer"
           />
         </div>
-        <div className="flex items-center space-x-3 mb-4 flex-shrink-0">
+        <div
+          className="flex items-center space-x-3 mb-4 flex-shrink-0"
+          onClick={() => navigate(`/profile/${user?._id}`)}
+        >
           <img
-            onClick={() => navigate("/profile")}
-            src="./asset/image.png"
-            alt="User Avatar"
+            src={user?.avatar_url}
+            alt={user?.fullName}
             className="w-10 h-10 rounded-full object-cover cursor-pointer"
           />
-          <p>DAT DEV</p>
+          <p className="text-lg font-semibold cursor-pointer hover:underline">
+            {user?.fullName}
+          </p>
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent relative">
           {/* My Stories Section */}
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-purple-600">
-                Stories của tôi
+                My Stories
               </h3>
               <div className="flex items-center gap-2">
                 <button
@@ -332,13 +329,6 @@ const ViewMyStoriesPage: React.FC = () => {
                   title="Tạo story mới"
                 >
                   <Plus className="w-5 h-5 text-white" />
-                </button>
-                <button
-                  onClick={() => setShowPrivacyPopup(true)}
-                  className="p-2 bg-purple-500 hover:bg-purple-600 rounded-full"
-                  title="Cài đặt quyền riêng tư"
-                >
-                  <Settings className="w-5 h-5 text-white" />
                 </button>
               </div>
             </div>
@@ -353,11 +343,6 @@ const ViewMyStoriesPage: React.FC = () => {
                 title="My Stories"
                 onClick={() => handleStoryClick(0)}
               >
-                <img
-                  src="https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=300"
-                  alt="My story preview"
-                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-blue-200 dark:border-blue-800 flex-shrink-0"
-                />
                 <div className="flex items-center px-4 flex-1 min-w-0">
                   <img
                     src="./asset/image.png"
@@ -380,15 +365,15 @@ const ViewMyStoriesPage: React.FC = () => {
           {/* Friends Stories Section */}
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-purple-600">
-              Stories của bạn bè
+              Friends Stories
             </h3>
           </div>
 
-          <div className="flex flex-col gap-4 mt-2 pb-4">
+          <div className="flex flex-col gap-4 mt-2 pb-4 relative">
             {storyUsers.slice(1).map((user, index) => (
               <div
                 key={user.id}
-                className={`relative w-full h-24 bg-gradient-to-r from-purple-100/60 to-pink-100/60 dark:from-purple-900/40 dark:to-pink-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border-2 ${
+                className={`relative h-24 bg-gradient-to-r from-purple-100/60 to-pink-100/60 dark:from-purple-900/40 dark:to-pink-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border-2 mx-1 ${
                   selectedUserIndex === index + 1
                     ? "border-purple-500"
                     : "border-purple-200 dark:border-purple-800"
@@ -396,23 +381,20 @@ const ViewMyStoriesPage: React.FC = () => {
                 title={user.name}
                 onClick={() => handleStoryClick(index + 1)}
               >
-                <img
-                  src={user.stories[0]?.content.url}
-                  alt={`${user.name}'s story`}
-                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-purple-200 dark:border-purple-800 flex-shrink-0"
-                />
                 <div className="flex items-center px-4 flex-1 min-w-0">
-                  <img
-                    src={user.avatar}
-                    alt={user.name}
-                    className="w-12 h-12 rounded-full border-2 border-white dark:border-purple-400 object-cover shadow-md flex-shrink-0"
-                  />
+                  <div className="rounded-full border-2 border-[#a83279]">
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="w-12 h-12 rounded-full border-2 border-white dark:border-purple-400 object-cover shadow-md flex-shrink-0 m-[0.1rem]"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0 ml-4">
                     <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate block">
                       {user.name}
                     </span>
                     <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                      {user.stories.length} story • {user.stories[0]?.timestamp}
+                      {user.stories.length} new stories • {user.stories[0]?.timestamp}
                     </p>
                   </div>
                 </div>
@@ -421,48 +403,6 @@ const ViewMyStoriesPage: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Privacy Popup */}
-      {showPrivacyPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg w-full max-w-xs relative">
-            <button
-              className="absolute top-3 right-3 p-2 bg-gray-200 dark:bg-gray-700 rounded-full hover:bg-gray-300 dark:hover:bg-gray-600"
-              onClick={() => setShowPrivacyPopup(false)}
-            >
-              <X className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-            </button>
-            <h3 className="text-lg font-bold mb-4 flex items-center space-x-2 text-gray-900 dark:text-gray-100">
-              <Settings className="w-5 h-5 text-purple-500" />
-              <span>Chỉnh quyền riêng tư</span>
-            </h3>
-            <div className="space-y-3">
-              {privacyOptions.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex items-center space-x-2 cursor-pointer"
-                >
-                  <input
-                    type="radio"
-                    name="privacy"
-                    value={opt.value}
-                    className="accent-purple-500"
-                  />
-                  <span className="text-gray-700 dark:text-gray-300">
-                    {opt.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-            <button
-              className="mt-6 w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
-              onClick={() => setShowPrivacyPopup(false)}
-            >
-              Xác nhận
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Main Story Viewer */}
       <div className="flex-1 flex">

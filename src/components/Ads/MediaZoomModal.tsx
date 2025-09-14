@@ -1,35 +1,45 @@
 import React, { useEffect } from "react";
 import { ChevronLeft, ChevronRight, FileText, Music, X } from "lucide-react";
+import { useApp } from "../../contexts/AppContext";
 
 type MediaObj = { type: "image" | "video" | "audio" | "document"; url: string };
 
 export function MediaZoomModal({
   media,
-  onClose,
   showNavigation = false,
   currentIndex = 0,
   totalCount = 1,
-  onNext,
-  onPrev,
 }: {
   media: MediaObj;
-  onClose: () => void;
   showNavigation?: boolean;
   currentIndex?: number;
   totalCount?: number;
-  onNext?: () => void;
-  onPrev?: () => void;
 }) {
   const isImage = media.type === "image";
   const isVideo = media.type === "video";
   const isAudio = media.type === "audio";
   const isDocument = media.type === "document";
+  const { setCurrentMediaIndex, mediaGallery, setShowMediaGallery } = useApp();
+
+  const onClose = () => {
+    setShowMediaGallery(false);
+  }
+  const onNext = () => {
+    setCurrentMediaIndex((prev: number) =>
+      prev < mediaGallery.length - 1 ? prev + 1 : 0
+    );
+  };
+  const onPrev = () => {
+    setCurrentMediaIndex((prev: number) =>
+      prev > 0 ? prev - 1 : mediaGallery.length - 1
+    );
+  };
 
   // Keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      
+
       if (showNavigation) {
         if (e.key === "ArrowRight" && onNext) {
           e.preventDefault();
@@ -48,7 +58,10 @@ export function MediaZoomModal({
   const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   return (
-    <div className="relative w-full max-w-[min(92vw,1200px)] max-h-[90vh] mx-4" onClick={stop}>
+    <div
+      className="relative w-full max-w-[min(92vw,1200px)] max-h-[90vh] mx-4"
+      onClick={stop}
+    >
       {/* Header with controls */}
       <div className="absolute -top-12 right-0 flex items-center gap-2 z-20">
         {/* Navigation indicator */}
@@ -57,7 +70,7 @@ export function MediaZoomModal({
             {currentIndex + 1} / {totalCount}
           </div>
         )}
-        
+
         <button
           onClick={onClose}
           className="p-2 rounded-lg text-white bg-black/50 hover:bg-black/70 border border-white/20 transition-colors"
@@ -81,7 +94,7 @@ export function MediaZoomModal({
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
-          
+
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -112,19 +125,21 @@ export function MediaZoomModal({
             onClick={stop}
           />
         ) : isAudio ? (
-          <div className="w-full max-w-md p-8 bg-gray-800 rounded-lg" onClick={stop}>
+          <div
+            className="w-full max-w-md p-8 bg-gray-800 rounded-lg"
+            onClick={stop}
+          >
             <div className="flex flex-col items-center space-y-4">
               <Music className="w-16 h-16 text-white" />
               <h3 className="text-white text-lg font-medium">Audio File</h3>
-              <audio
-                src={media.url}
-                controls
-                className="w-full"
-              />
+              <audio src={media.url} controls className="w-full" />
             </div>
           </div>
         ) : isDocument ? (
-          <div className="w-full max-w-md p-8 bg-gray-800 rounded-lg" onClick={stop}>
+          <div
+            className="w-full max-w-md p-8 bg-gray-800 rounded-lg"
+            onClick={stop}
+          >
             <div className="flex flex-col items-center space-y-4">
               <FileText className="w-16 h-16 text-white" />
               <h3 className="text-white text-lg font-medium">Document</h3>
@@ -140,7 +155,9 @@ export function MediaZoomModal({
           </div>
         ) : (
           <div className="w-full h-64 flex items-center justify-center bg-gray-300 dark:bg-gray-600 rounded-lg">
-            <span className="text-gray-600 dark:text-gray-400">Unsupported media type</span>
+            <span className="text-gray-600 dark:text-gray-400">
+              Unsupported media type
+            </span>
           </div>
         )}
       </div>

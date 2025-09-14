@@ -135,6 +135,12 @@ const Post = ({ post, onCommentClick }: PostProps) => {
       zoomMediaGallery(mediaObjects, clickedIndex);
     }
   };
+  const handleSharedMediaClick = (clickedIndex: number) => {
+    if (post.shared_post_id?.media && post.shared_post_id.media.length > 0) {
+      const mediaObjects = convertToMediaObjects(post.shared_post_id.media);
+      zoomMediaGallery(mediaObjects, clickedIndex);
+    }
+  };
 
   // Calculate total reactions from counts array
   const totalReactions = reactionData.counts.reduce(
@@ -410,7 +416,7 @@ const Post = ({ post, onCommentClick }: PostProps) => {
                 size="sm"
               />
               <div>
-                <h4 className="text-sm font-semibold text-gray-800 dark:text-white">
+                <h4 className="text-sm font-semibold text-gray-800 dark:text-white hover:underline">
                   {post.shared_post_id.user_id?.fullName}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -425,24 +431,83 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             </p>
 
             {/* Media shared post */}
-            {post.shared_post_id.media &&
+            {post.shared_post_id?.media &&
               post.shared_post_id.media.length > 0 && (
-                <div className="rounded-xl overflow-hidden">
-                  {post.shared_post_id.media[0].type === "image" ? (
-                    <img
-                      src={post.shared_post_id.media[0].url}
-                      alt=""
-                      className="w-full h-auto object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <video
-                      src={post.shared_post_id.media[0].url}
-                      className="w-full h-auto object-cover"
-                      controls
-                      playsInline
-                    />
-                  )}
+                <div className="mb-4">
+                  <div
+                    className={`grid gap-2 rounded-2xl overflow-hidden ${
+                      post.shared_post_id.media.length === 1
+                        ? "grid-cols-1"
+                        : post.shared_post_id.media.length === 2
+                        ? "grid-cols-2"
+                        : post.shared_post_id.media.length === 3
+                        ? "grid-cols-3"
+                        : "grid-cols-2"
+                    }`}
+                  >
+                    {post.shared_post_id.media
+                      .slice(0, 4)
+                      .map((media, index) => (
+                        <motion.div
+                          key={media._id}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: index * 0.1 }}
+                          whileHover={{ scale: 1.02 }}
+                          className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer ${
+                            post.media!.length === 3 && index === 0
+                              ? "col-span-1"
+                              : ""
+                          }`}
+                          style={{
+                            aspectRatio:
+                              post.shared_post_id.media!.length === 1
+                                ? "16/10"
+                                : "1",
+                          }}
+                          onClick={() => handleSharedMediaClick(index)}
+                        >
+                          {media.type === "image" ? (
+                            <img
+                              src={media.url}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : media.type === "video" ? (
+                            <div className="relative w-full h-full">
+                              <video
+                                ref={index === 0 ? videoRef : null}
+                                src={media.url}
+                                className="w-full h-full object-cover"
+                                controls
+                                muted
+                                loop
+                                playsInline
+                                preload="metadata"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
+                              <span className="text-gray-600 dark:text-gray-400 text-sm text-center px-2">
+                                {media.filename ||
+                                  `${media.type.toUpperCase()} File`}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Show count for multiple images */}
+                          {post.shared_post_id.media!.length > 4 &&
+                            index === 3 && (
+                              <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                <span className="text-white text-lg font-bold">
+                                  +{post.shared_post_id.media!.length - 4}
+                                </span>
+                              </div>
+                            )}
+                        </motion.div>
+                      ))}
+                  </div>
                 </div>
               )}
           </div>

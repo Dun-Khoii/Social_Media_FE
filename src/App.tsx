@@ -32,8 +32,10 @@ import CreateStoryPage from "./page/CreateStoryPage";
 import CallNotification from "./components/Call/CallNotification";
 import PublicRoute from "./components/PublicRoute";
 import CommentPopup from "./components/CommentPopup";
-import ImageZoomPopup from "./components/ImageZoomPopup";
 import PostPopup from "./components/PostPopup";
+import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
@@ -46,15 +48,17 @@ function LayoutWithGlobalComponents({ children }) {
     showCommentPopup,
     selectedPost,
     setShowCommentPopup,
-    showImageZoom,
-    setShowImageZoom,
-    selectedImage,
+    showMediaGallery,
+    mediaGallery,
+    currentMediaIndex,
+    setShowMediaGallery,
   } = useApp();
   return (
     <>
       {children}
       {!hideGlobal && (
         <>
+          <ToastContainer position="top-right" autoClose={3000} />
           <ChatWidget />
           <CallNotification />
           <PostPopup
@@ -68,12 +72,19 @@ function LayoutWithGlobalComponents({ children }) {
               post={selectedPost}
             />
           )}
-          {showImageZoom && (
-            <ImageZoomPopup
-              isOpen={showImageZoom}
-              onClose={() => setShowImageZoom(false)}
-              imageUrl={selectedImage}
-            />
+          {/* Media Gallery Modal */}
+          {showMediaGallery && mediaGallery.length > 0 && (
+            <div
+              className="fixed inset-0 w-full h-full bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 overflow-y-hidden"
+              onClick={() => setShowMediaGallery(false)}
+            >
+              <MediaZoomModal
+                media={mediaGallery[currentMediaIndex]}
+                showNavigation={mediaGallery.length > 1}
+                currentIndex={currentMediaIndex}
+                totalCount={mediaGallery.length}
+              />
+            </div>
           )}
         </>
       )}
@@ -126,15 +137,11 @@ function AppContent() {
             />
             <Route
               path="/group"
-              element={
-                <PrivateRoute>{<GroupManagementPage />}</PrivateRoute>
-              }
+              element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
             />
             <Route
               path="/groups/create"
-              element={
-                <PrivateRoute>{<GroupManagementPage />}</PrivateRoute>
-              }
+              element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
             />
             <Route
               path="/entertainment"
@@ -142,9 +149,7 @@ function AppContent() {
             />
             <Route
               path="/changepassword"
-              element={
-                <PrivateRoute>{<ChangePasswordPage />}</PrivateRoute>
-              }
+              element={<PrivateRoute>{<ChangePasswordPage />}</PrivateRoute>}
             />
             <Route
               path="/ads"
@@ -155,7 +160,7 @@ function AppContent() {
               <Route path="create" element={<CreateAd />} />
             </Route>
             <Route
-              path="/view-my-stories"
+              path="/stories/:storyId"
               element={<PrivateRoute>{<ViewMyStoriesPage />}</PrivateRoute>}
             />
             <Route

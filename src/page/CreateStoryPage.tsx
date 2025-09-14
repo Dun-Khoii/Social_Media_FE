@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,28 +7,32 @@ import {
   Upload,
   X,
   Eye,
-  Smile,
-  Settings,
+  User2,
+  Globe,
+  Users2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "../contexts/AuthContext";
 import { createStory } from "../api/story";
-import { set } from "date-fns";
 
 const CreateStoryPage: React.FC = () => {
   const navigate = useNavigate();
   const [storyText, setStoryText] = useState("");
-  const [selectedImage, setSelectedImage] = useState<string | null>(null); // preview
-  const [selectedVideo, setSelectedVideo] = useState<string | null>(null); // preview
-  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [media, setMedia] = useState<{
+    file: File | null;
+    preview: string | null;
+    type: "image" | "video" | null;
+  }>({
+    file: null,
+    preview: null,
+    type: null,
+  });
   const [backgroundColor, setBackgroundColor] = useState("#6366f1");
   const [textColor, setTextColor] = useState("#ffffff");
   const [isLoading, setIsLoading] = useState(false);
-  const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
   const [privacy, setPrivacy] = useState<"private" | "friends" | "public">(
     "public"
   );
-  const [showStoryViewer, setShowStoryViewer] = useState(false);
   const { user } = useAuth();
   const backgroundColors = [
     "#6366f1",
@@ -39,45 +43,50 @@ const CreateStoryPage: React.FC = () => {
     "#10b981",
     "#06b6d4",
     "#3b82f6",
-    "#6366f1",
+    "#4b5563",
+    "#1f2937",
+    "#111827",
+    "#000000",
+  ];
+
+  const textColors = [
+    "#ffffff",
+    "#000000",
+    "#374151",
+    "#6b7280",
+    "#f3f4f6",
     "#8b5cf6",
   ];
-  const handleStoryClick = (index: number) => {
-    setSelectedUserIndex(index);
-    setSelectedStoryIndex(0);
-    setShowStoryViewer(true);
-  };
-
-  const textColors = ["#ffffff", "#000000", "#374151", "#6b7280", "#f3f4f6"];
 
   // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
   const privacyOptions = [
-    { value: "private", label: "Chỉ mình tôi" },
-    { value: "friends", label: "Bạn bè" },
-    { value: "public", label: "Công khai" },
+    { value: "private", label: "Only Me" },
+    { value: "friends", label: "Friends Only" },
+    { value: "public", label: "Public" },
   ];
 
-  const handleMediaUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setMediaFile(file);
+  const handleMediaUpload = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
 
-      const previewUrl = URL.createObjectURL(file); // tạo URL tạm
-      if (file.type.startsWith("image/")) {
-        setSelectedImage(previewUrl);
-        setSelectedVideo(null);
-      } else if (file.type.startsWith("video/")) {
-        setSelectedVideo(previewUrl);
-        setSelectedImage(null);
-      }
-    }
-  };
+      const preview = URL.createObjectURL(file);
+      const type = file.type.startsWith("image/")
+        ? "image"
+        : file.type.startsWith("video/")
+        ? "video"
+        : null;
+
+      setMedia({ file, preview, type });
+    },
+    []
+  );
+
   useEffect(() => {
     return () => {
-      if (selectedImage) URL.revokeObjectURL(selectedImage);
-      if (selectedVideo) URL.revokeObjectURL(selectedVideo);
+      if (media.preview) URL.revokeObjectURL(media.preview);
     };
-  }, [selectedImage, selectedVideo]);
+  }, [media.preview]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,16 +104,18 @@ const CreateStoryPage: React.FC = () => {
         backgroundColor,
         textColor,
         privacy,
-        imageUrl: mediaFile?.type.startsWith("image/") ? mediaFile : null,
-        videoUrl: mediaFile?.type.startsWith("video/") ? mediaFile : null,
+        imageUrl: media?.type === "image" ? media.file : null,
+        videoUrl: media?.type === "video" ? media.file : null,
       });
       setStoryText("");
       setBackgroundColor("#6366f1");
       setTextColor("#ffffff");
       setPrivacy("public");
-      setMediaFile(null);
-      setSelectedImage(null);
-      setSelectedVideo(null);
+      setMedia({
+        file: null,
+        preview: null,
+        type: null,
+      });
       alert("Story created successfully!");
     } catch (error) {
       alert("Failed to create story. Please try again.");
@@ -113,50 +124,12 @@ const CreateStoryPage: React.FC = () => {
     }
   };
 
-  // NOTE: Dữ liệu cứng, cần merge BE nếu lấy từ server
-  const mystories = [
-    {
-      id: 1,
-      user: "Anatoly Pro",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-  ];
-  const stories = [
-    {
-      id: 1,
-      user: "Anatoly Pro",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-    {
-      id: 1,
-      user: "Anatoly Pro",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-    {
-      id: 1,
-      user: "Anatoly Pro",
-      image:
-        "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg?auto=compress&cs=tinysrgb&w=300",
-      avatar:
-        "https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop",
-    },
-  ];
-
   return (
     <div
-      className={`min-h-screen  bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 flex`}
+      className={`min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 flex`}
     >
       {/* Sidebar */}
-      <div className="w-80 h-screen bg-white dark:bg-gray-800 text-black dark:text-white flex flex-col p-4 shadow-lg sticky top-0 overflow-hidden">
+      <div className="w-72 h-screen bg-white dark:bg-gray-800 text-black dark:text-white flex flex-col p-4 shadow-lg sticky top-0 overflow-hidden">
         {/* Header: Avatar + điều hướng + cài đặt */}
         <div className="flex items-center gap-2 mb-6 flex-shrink-0">
           {/* Nút quay lại */}
@@ -177,148 +150,89 @@ const CreateStoryPage: React.FC = () => {
         </div>
 
         {/* Scrollable Content Area */}
-        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-          <div>
-            {/* Tiêu đề danh sách stories của tôi */}
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-purple-600">
-                Stories của tôi
-              </h3>
-              {/* Cài đặt */}
-              <button
-                onClick={() => setShowPrivacyPopup(true)}
-                className="p-2 bg-purple-500 hover:bg-purple-600 rounded-full"
-              >
-                <Settings className="w-5 h-5 text-white" />
-              </button>
-            </div>
-
-            {/* Story của tôi - chỉ 1 thẻ duy nhất */}
-            <div className="flex flex-col gap-4 mt-2 mb-8">
-              <div
-                className="relative w-full h-24 bg-gradient-to-r from-blue-100/60 to-indigo-100/60 dark:from-blue-900/40 dark:to-indigo-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border border-blue-200 dark:border-blue-800"
-                title="My Story"
-                onClick={() => {
-                  // Chuyển đến trang xem stories của mình
-                  navigate("/view-my-stories");
-                  // Hoặc mở popup StoryViewer với flag isMyStory = true
-                  // setShowStoryViewer(true);
-                }}
-              >
-                <img
-                  src="https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg?auto=compress&cs=tinysrgb&w=300"
-                  alt="My story preview"
-                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-blue-200 dark:border-blue-800 flex-shrink-0"
-                />
-                <div className="flex items-center px-4 flex-1 min-w-0">
-                  <img
-                    src="./asset/image.png"
-                    alt="My avatar"
-                    className="w-12 h-12 rounded-full border-2 border-white dark:border-blue-400 object-cover shadow-md flex-shrink-0"
-                  />
-                  <div className="flex-1 min-w-0 ml-4">
-                    <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate block">
-                      DAT DEV
-                    </span>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">
-                      3 stories • 2h ago
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Tiêu đề danh sách stories của bạn bè */}
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent space-x-2">
+          {/* Tiêu đề danh sách stories của tôi */}
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-lg font-semibold text-purple-600">
-              Stories của bạn bè
+              My Stories
             </h3>
           </div>
-
-          {/* Danh sách stories của bạn bè */}
-          <div className="flex flex-col gap-4 mt-2 pb-4">
-            {stories.map((story, index) => (
-              <div
-                key={`friend-${story.id}-${index}`}
-                className="relative w-full h-24 bg-gradient-to-r from-purple-100/60 to-pink-100/60 dark:from-purple-900/40 dark:to-pink-900/40 rounded-2xl overflow-hidden flex items-center group cursor-pointer hover:scale-[1.03] hover:shadow-xl transition-all duration-200 border border-purple-200 dark:border-purple-800"
-                title={story.user}
-                onClick={() => {
-                  // Chuyển đến trang xem stories của bạn bè
-                  navigate(`/stories/user/${story.id}`);
-                  // Hoặc mở popup StoryViewer với user ID
-                  // handleStoryClick(story.id);
-                }}
-              >
-                <img
-                  src={story.image}
-                  alt={`${story.user}'s story`}
-                  className="h-full w-28 object-cover rounded-l-2xl border-r-2 border-purple-200 dark:border-purple-800 flex-shrink-0"
-                />
-                <div className="flex items-center px-4 flex-1 min-w-0">
-                  <img
-                    src={story.avatar}
-                    alt={story.user}
-                    className="w-12 h-12 rounded-full border-2 border-white dark:border-purple-400 object-cover shadow-md flex-shrink-0"
-                  />
-                  <div className="flex-1 min-w-0 ml-4">
-                    <span className="text-lg font-semibold text-gray-900 dark:text-gray-100 truncate block">
-                      {story.user}
-                    </span>
-                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                      1 story • 4h ago
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Privacy Popup */}
-      {showPrivacyPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg w-full max-w-xs relative">
-            <button
-              className="absolute top-3 right-3 p-2 bg-gray-200 dark:bg-gray-700 rounded-full hover:bg-gray-300 dark:hover:bg-gray-600"
-              onClick={() => setShowPrivacyPopup(false)}
-            >
-              <X className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-            </button>
-            <h3 className="text-lg font-bold mb-4 flex items-center space-x-2 text-gray-900 dark:text-gray-100">
-              <Settings className="w-5 h-5 text-purple-500" />
-              <span>Chỉnh quyền riêng tư</span>
-            </h3>
-            <div className="space-y-3">
-              {privacyOptions.map((opt) => (
+          <div className="mb-6">
+            <span>Who can see your story?</span>
+            <div className="mt-2">
+              {privacyOptions.map((option) => (
                 <label
-                  key={opt.value}
-                  className="flex items-center space-x-2 cursor-pointer"
+                  key={option.value}
+                  className="flex items-center gap-2 cursor-pointer"
                 >
                   <input
                     type="radio"
                     name="privacy"
-                    value={opt.value}
-                    checked={privacy === opt.value}
-                    onChange={() => setPrivacy(opt.value)}
-                    className="accent-purple-500"
+                    value={option.value}
+                    checked={privacy === option.value}
+                    onChange={(e) =>
+                      setPrivacy(
+                        e.target.value as "private" | "friends" | "public"
+                      )
+                    }
                   />
-                  <span className="text-gray-700 dark:text-gray-300">
-                    {opt.label}
+                  <span className="flex items-center gap-1">
+                    {option.value === "private" && (
+                      <User2 className="w-4 h-4" />
+                    )}
+                    {option.value === "friends" && <Users2 className="w-4 h-4" />}
+                    {option.value === "public" && <Globe className="w-4 h-4" />}
+                    {option.label}
                   </span>
                 </label>
               ))}
             </div>
-            <button
-              className="mt-6 w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
-              onClick={() => setShowPrivacyPopup(false)}
-            >
-              Xác nhận
-            </button>
+          </div>
+          {/* Background Color */}
+          <div className="mb-6">
+            <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Background Color
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {backgroundColors.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setBackgroundColor(color)}
+                  className={`w-8 h-8 rounded-lg transition-all duration-200 hover:scale-110 ${
+                    backgroundColor === color
+                      ? "ring-2 ring-purple-500 ring-offset-2 dark:ring-offset-gray-800"
+                      : ""
+                  }`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Text Color */}
+          <div className="mb-6">
+            <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Text Color
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {textColors.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setTextColor(color)}
+                  className={`w-8 h-8 rounded-lg border-2 border-gray-300 dark:border-gray-600 transition-all duration-200 hover:scale-110 ${
+                    textColor === color
+                      ? "ring-2 ring-purple-500 ring-offset-2 dark:ring-offset-gray-800"
+                      : ""
+                  }`}
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
           </div>
         </div>
-      )}
+      </div>
 
       {/* Main Content */}
       <div className="flex-1 max-w-6xl mx-auto p-4 lg:p-6">
@@ -345,7 +259,7 @@ const CreateStoryPage: React.FC = () => {
                     value={storyText}
                     onChange={(e) => setStoryText(e.target.value)}
                     placeholder="Share your thoughts, experiences, or moments..."
-                    className="w-full p-4 border border-gray-200 dark:border-gray-600 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-200"
+                    className="w-full p-4 border border-gray-200 dark:border-gray-600 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-all duration-200 scrollbar-thin"
                     rows={6}
                     maxLength={500}
                   />
@@ -353,32 +267,45 @@ const CreateStoryPage: React.FC = () => {
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {storyText.length}/500 characters
                     </span>
-                    <button
-                      type="button"
-                      className="text-purple-500 hover:text-purple-600 text-sm font-medium"
-                    >
-                      <Smile className="w-4 h-4 inline mr-1" />
-                      Add emoji
-                    </button>
                   </div>
                 </div>
 
                 {/* Image Upload */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Add Image (Optional)
+                    Story Image Or Video (Optional)
                   </label>
                   <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-6 text-center hover:border-purple-500 dark:hover:border-purple-400 transition-colors">
-                    {selectedImage ? (
+                    {media.type === "image" ? (
                       <div className="relative">
                         <img
-                          src={selectedImage}
+                          src={media.preview}
                           alt="Story preview"
                           className="w-full h-48 object-cover rounded-lg"
                         />
                         <button
                           type="button"
-                          onClick={() => setSelectedImage(null)}
+                          onClick={() =>
+                            setMedia({ file: null, preview: null, type: null })
+                          }
+                          className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : media.type === "video" ? (
+                      <div className="relative">
+                        <video
+                          src={media.preview}
+                          alt="Story preview"
+                          className="w-full h-48 object-cover rounded-lg"
+                          controls
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMedia({ file: null, preview: null, type: null })
+                          }
                           className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
                         >
                           <X className="w-4 h-4" />
@@ -391,7 +318,7 @@ const CreateStoryPage: React.FC = () => {
                           Click to upload or drag and drop
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                          PNG, JPG, GIF up to 10MB
+                          Supported formats: JPG, PNG, MP4. Max size: 10MB
                         </p>
                         <input
                           type="file"
@@ -408,50 +335,6 @@ const CreateStoryPage: React.FC = () => {
                         </label>
                       </div>
                     )}
-                  </div>
-                </div>
-
-                {/* Background Color */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Background Color
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {backgroundColors.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setBackgroundColor(color)}
-                        className={`w-8 h-8 rounded-lg transition-all duration-200 hover:scale-110 ${
-                          backgroundColor === color
-                            ? "ring-2 ring-purple-500 ring-offset-2 dark:ring-offset-gray-800"
-                            : ""
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Text Color */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Text Color
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {textColors.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setTextColor(color)}
-                        className={`w-8 h-8 rounded-lg border-2 border-gray-300 dark:border-gray-600 transition-all duration-200 hover:scale-110 ${
-                          textColor === color
-                            ? "ring-2 ring-purple-500 ring-offset-2 dark:ring-offset-gray-800"
-                            : ""
-                        }`}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
                   </div>
                 </div>
 
@@ -505,7 +388,7 @@ const CreateStoryPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700"
+              className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 h-full"
             >
               <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-6 font-poppins flex items-center space-x-2">
                 <Eye className="w-5 h-5 text-purple-500" />
@@ -513,21 +396,21 @@ const CreateStoryPage: React.FC = () => {
               </h2>
 
               {/* Story Preview Card */}
-              <div className="relative">
+              <div className="relative h-96">
                 <div
-                  className="w-full h-96 rounded-2xl overflow-hidden relative"
+                  className="w-full h-full rounded-2xl overflow-hidden relative"
                   style={{ backgroundColor: backgroundColor }}
                 >
-                  {selectedImage && (
+                  {media.type === "image" && (
                     <img
-                      src={selectedImage}
+                      src={media.preview}
                       alt="Story background"
                       className="w-full h-full object-contain"
                     />
                   )}
-                  {selectedVideo && (
+                  {media.type === "video" && (
                     <video
-                      src={selectedVideo}
+                      src={media.preview}
                       className="w-full h-full object-contain"
                       muted
                       controls
@@ -557,10 +440,7 @@ const CreateStoryPage: React.FC = () => {
                         <p
                           className="text-center font-medium leading-relaxed px-4"
                           style={{
-                            color:
-                              selectedImage || selectedVideo
-                                ? "#ffffff"
-                                : textColor,
+                            color: textColor,
                             fontSize:
                               storyText.length > 100
                                 ? "16px"
@@ -568,7 +448,7 @@ const CreateStoryPage: React.FC = () => {
                                 ? "18px"
                                 : "20px",
                             textShadow:
-                              selectedImage || selectedVideo
+                              media.type === "image" || media.type === "video"
                                 ? "0 2px 4px rgba(0,0,0,0.5)"
                                 : "none",
                           }}
@@ -580,7 +460,7 @@ const CreateStoryPage: React.FC = () => {
                   </div>
 
                   {/* Video Controls Overlay */}
-                  {selectedVideo && (
+                  {media.type === "video" && (
                     <div className="absolute bottom-6 right-6">
                       <div className="bg-black/30 backdrop-blur-sm rounded-full p-2 flex space-x-2">
                         <button
@@ -630,18 +510,6 @@ const CreateStoryPage: React.FC = () => {
 
                 {/* Mobile Frame */}
                 <div className="absolute -inset-2 border-4 border-gray-300 dark:border-gray-600 rounded-3xl pointer-events-none opacity-50"></div>
-              </div>
-
-              {/* Preview Info */}
-              <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
-                <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-2">
-                  Story Details
-                </h4>
-                <div className="space-y-1 text-xs text-gray-600 dark:text-gray-400">
-                  <p>• Text: {storyText.length} characters</p>
-                  <p>• Image: {selectedImage ? "Added" : "None"}</p>
-                  <p>• Background: {backgroundColor}</p>
-                </div>
               </div>
             </motion.div>
           </div>

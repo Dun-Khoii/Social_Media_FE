@@ -5,8 +5,6 @@ import {
   X,
   Image,
   Video,
-  Smile,
-  MapPin,
   Users,
   Globe,
   Lock,
@@ -15,8 +13,9 @@ import {
 } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { createPost } from "../api";
-import Avatar from "./Avatar";
 import { useAuth } from "../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
 interface PostPopupProps {
   isOpen: boolean;
@@ -25,12 +24,12 @@ interface PostPopupProps {
 
 const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
   const [content, setContent] = useState("");
-  const [selectedPrivacy, setSelectedPrivacy] = useState("public");
+  const [selectedPrivacy, setSelectedPrivacy] = useState("Public");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
-
-  const { fetchPosts, setError } = useApp();
+  const navigate = useNavigate();
+  const { setError, setShowPostPopup } = useApp();
 
   const privacyOptions = [
     {
@@ -62,18 +61,16 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
           privacy: selectedPrivacy,
           media: attachments.length > 0 ? attachments : undefined,
         });
-
-        // Refresh posts after successful creation
-        await fetchPosts();
-
+        
         // Reset form and close popup
         setContent("");
         setAttachments([]);
-        setSelectedPrivacy("public");
+        setSelectedPrivacy("Public");
         onClose();
+        toast.success("Post created successfully!");
       } catch (error) {
         console.error("Error creating post:", error);
-        setError("Không thể tạo bài viết. Vui lòng thử lại.");
+        setError("Cannot create post. Please try again.");
       } finally {
         setIsSubmitting(false);
       }
@@ -98,11 +95,11 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 overflow-y-auto"
+          className="fixed inset-0 z-40 overflow-y-auto"
           onClose={onClose}
         >
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <Dialog.Overlay className="fixed inset-0 transition-opacity bg-black bg-opacity-75" />
+            <Dialog.Overlay className="fixed inset-0 transition-opacity bg-purple-900 bg-opacity-50" />
 
             <motion.div
               initial={{ scale: 0.8, y: 50 }}
@@ -111,9 +108,9 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
               className="inline-block w-full max-w-2xl p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-gray-800 shadow-xl rounded-3xl relative"
             >
               {/* Header */}
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                  Tạo bài viết
+                  Create Post
                 </h3>
                 <button
                   onClick={onClose}
@@ -125,9 +122,22 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
 
               {/* User Info */}
               <div className="flex items-center space-x-3 mb-4">
-                <Avatar src={user.avatar_url} size="md" />
+                <img
+                  src={user.avatar_url}
+                  className="w-10 h-10 rounded-full cursor-pointer hover:scale-110 transition-all duration-300"
+                  onClick={() => {
+                    setShowPostPopup(false);
+                    navigate(`/profile/${user._id}`);
+                  }}
+                />
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white">
+                  <h4
+                    className="font-semibold text-gray-900 dark:text-white cursor-pointer hover:underline"
+                    onClick={() => {
+                      setShowPostPopup(false);
+                      navigate(`/profile/${user._id}`);
+                    }}
+                  >
                     {user.fullName}
                   </h4>
                   <div className="flex items-center space-x-1 mt-1">
@@ -154,7 +164,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                 <textarea
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  placeholder="Bạn đang nghĩ gì?"
+                  placeholder="What's on your mind?"
                   className="w-full p-4 border border-gray-200 dark:border-gray-600 rounded-2xl resize-none focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 transition-colors"
                   rows={4}
                   disabled={isSubmitting}
@@ -166,7 +176,14 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                 <div className="mb-4">
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {attachments.map((file, index) => (
-                      <div key={index} className="relative">
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: index * 0.1 }}
+                        whileHover={{ scale: 1.02 }}
+                        key={index}
+                        className="relative"
+                      >
                         <div className="aspect-square bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
                           {file.type.startsWith("image/") ? (
                             <img
@@ -190,7 +207,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                         >
                           ×
                         </button>
-                      </div>
+                      </motion.div>
                     ))}
                   </div>
                 </div>
@@ -221,18 +238,6 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                       disabled={isSubmitting}
                     />
                   </label>
-                  <button
-                    className="p-2 text-gray-500 hover:text-yellow-500 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                    disabled={isSubmitting}
-                  >
-                    <Smile className="w-5 h-5" />
-                  </button>
-                  <button
-                    className="p-2 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                    disabled={isSubmitting}
-                  >
-                    <MapPin className="w-5 h-5" />
-                  </button>
                 </div>
 
                 <motion.button
@@ -249,12 +254,12 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
                   {isSubmitting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      <span>Đang đăng...</span>
+                      <span>Waiting...</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Đăng bài</span>
+                      <span>Post</span>
                     </>
                   )}
                 </motion.button>
