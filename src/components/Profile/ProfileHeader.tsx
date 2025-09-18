@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Edit3,
   MapPin,
@@ -9,12 +9,15 @@ import {
   UserMinus,
   UserPlus,
   Send,
-  MoreHorizontal,
+  Check,
+  UserCheck,
 } from "lucide-react";
 import {
   sendFriendRequest,
   cancelFriendRequest,
-  getFriendsList,
+  withdrawFriendRequest,
+  respondFriendRequest,
+  getFriendshipStatus,
 } from "../../api/friends";
 import Avatar from "../Avatar";
 import { updateAvatar, User } from "../../api";
@@ -44,7 +47,46 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   isOwnProfile,
 }) => {
   const [showEditPopup, setShowEditPopup] = useState(false);
+  const { showSettingsPopup, setShowSettingsPopup } = useApp();
   const isFollowing = false;
+  const [friendStatus, setFriendStatus] = useState<string>("none");
+  const [friendshipId, setFriendshipId] = useState<string | null>(null);
+  const [showRespondDropdown, setShowRespondDropdown] = useState(false);
+  const respondDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user || isOwnProfile) return;
+
+    const fetchStatus = async () => {
+      try {
+        const res = await getFriendshipStatus(user._id);
+        setFriendStatus(res.data.status);
+        setFriendshipId(res.data.friendshipId || null);
+      } catch (err) {
+        console.error("Error fetching friendship status:", err);
+      }
+    };
+
+    fetchStatus();
+  }, [user, isOwnProfile]);
+
+  // Đóng dropdown khi click ra ngoài
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        respondDropdownRef.current &&
+        !respondDropdownRef.current.contains(event.target as Node)
+      ) {
+        setShowRespondDropdown(false);
+      }
+    }
+    if (showRespondDropdown) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showRespondDropdown]);
 
   const handleOpenEditPopup = () => {
     setShowEditPopup(true);
@@ -101,6 +143,51 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       }
     };
     fileInput.click();
+  };
+
+  // Gửi lời mời kết bạn
+  const handleSendFriendRequest = async () => {
+    if (!user) return;
+    try {
+      await sendFriendRequest({ user_id: user._id });
+      setFriendStatus("pending_sent");
+    } catch (error) {
+      console.error("Error sending friend request:", error);
+    }
+  };
+
+  // Hủy kết bạn
+  const handleCancelFriendRequest = async () => {
+    if (!user) return;
+    try {
+      await cancelFriendRequest({ user_id: user._id });
+      setFriendStatus("none");
+    } catch (error) {
+      console.error("Error canceling friend request:", error);
+    }
+  };
+
+  // Rút lại lời mời đã gửi
+  const handleWithdrawFriendRequest = async () => {
+    try {
+      if (!user) return;
+      await withdrawFriendRequest(user._id);
+      setFriendStatus("none");
+    } catch (err) {
+      console.error("Error withdrawing friend request:", err);
+    }
+  };
+
+  const handleRespondFriendRequest = async (action: "accept" | "decline") => {
+    if (!user) return;
+    try {
+      await respondFriendRequest(user._id, { action });
+      const res = await getFriendshipStatus(user._id);
+      setFriendStatus(res.data.status);
+      setFriendshipId(res.data.friendshipId || null);
+    } catch (error) {
+      console.error("Error responding to friend request:", error);
+    }
   };
   return (
     <>
@@ -221,7 +308,6 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             </div>
             {/* Right: chỉ chứa các nút */}
           </div>
-          {/* Nút button absolute sát góc phải dưới */}
           <div className="absolute bottom-4 right-4 flex flex-col items-end gap-3">
             {isOwnProfile && (
               <>
@@ -232,34 +318,93 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                   <Edit3 className="w-4 h-4" />
                   <span>Edit Profile</span>
                 </button>
-                <button className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center space-x-2 text-base">
+                <button
+                  onClick={() => setShowSettingsPopup(true)}
+                  className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center space-x-2 text-base"
+                >
                   <Settings className="w-4 h-4" />
                   <span>Settings</span>
                 </button>
               </>
             )}
+
             {!isOwnProfile && (
               <>
-                <button
-                  onClick={() => {}}
-                  className={`min-w-[150px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
-                    isFollowing
-                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                  }`}
-                >
-                  {isFollowing ? (
-                    <>
-                      <UserMinus className="w-4 h-4" />
-                      <span>Bạn bè</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-4 h-4" />
-                      <span>Add Friend</span>
-                    </>
-                  )}
-                </button>
+                {friendStatus === "none" && (
+                  <button
+                    onClick={handleSendFriendRequest}
+                    className="min-w-[150px] justify-center bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Add Friend</span>
+                  </button>
+                )}
+
+                {friendStatus === "pending_sent" && (
+                  <button
+                    onClick={handleWithdrawFriendRequest}
+                    className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                  >
+                    <UserMinus className="w-4 h-4" />
+                    <span>Cancel Request</span>
+                  </button>
+                )}
+
+                {friendStatus === "pending_received" && (
+                  <div className="relative" ref={respondDropdownRef}>
+                    <button
+                      onClick={() => setShowRespondDropdown((prev) => !prev)}
+                      className="min-w-[130px] justify-center bg-purple-800 text-white px-6 py-2.5 rounded-xl border border-black font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                    >
+                      <UserCheck className="w-5 h-5" />
+                      <span>Respond</span>
+                    </button>
+                    {showRespondDropdown && (
+                      <div
+                        className={`absolute right-0 bottom-full mb-2 w-40 bg-purple-200 dark:bg-gray-800 rounded-xl shadow-lg border border-gray-400 dark:border-gray-400 z-10 transition-all duration-300 ease-out
+        ${
+          showRespondDropdown
+            ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
+            : "opacity-0 scale-95 translate-y-2 pointer-events-none"
+        }
+      `}
+                      >
+                        <button
+                          onClick={() => {
+                            handleRespondFriendRequest("accept");
+                            setShowRespondDropdown(false);
+                          }}
+                          className="w-full flex items-center px-4 py-3 text-green-600 hover:bg-green-50 dark:hover:bg-green-900 rounded-t-xl transition-colors space-x-2"
+                        >
+                          <Check className="w-4 h-4" />
+                          <span>Confirm</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            handleRespondFriendRequest("decline");
+                            setShowRespondDropdown(false);
+                          }}
+                          className="w-full flex items-center px-4 py-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded-b-xl transition-colors space-x-2"
+                        >
+                          <UserMinus className="w-4 h-4" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {friendStatus === "friends" && (
+                  <button
+                    onClick={handleCancelFriendRequest}
+                    className="min-w-[155px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                  >
+                    <UserMinus className="w-4 h-4" />
+                    <span className="font-bold dark:text-gray-100">
+                      UnFriends
+                    </span>
+                  </button>
+                )}
                 <button
                   onClick={() => {}}
                   className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${

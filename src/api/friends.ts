@@ -1,4 +1,5 @@
 import api from "./axios";
+import axios from "axios";
 
 export interface SendFriendRequestData {
   user_id: string;
@@ -24,8 +25,10 @@ export async function sendFriendRequest(data: SendFriendRequestData) {
 export async function cancelFriendRequest(data: SendFriendRequestData) {
   return api.post(`/unfriend`, data);
 }
-export async function withdrawFriendRequest(data: SendFriendRequestData) {
-  return api.delete("/friend-request/withdraw", { data });
+export async function withdrawFriendRequest(friendId: string) {
+  return api.delete("/friend-request/withdraw", {
+    data: { friendId },
+  });
 }
 export async function respondFriendRequest(
   friendshipId: string,
@@ -70,4 +73,7 @@ export async function searchFriends(query: string) {
     console.error("Error searching friends:", error);
     throw error;
   }
+};
+export async function getFriendshipStatus(profileUserId: string) {
+  return api.get(`/friendship/status/${profileUserId}`);
 }

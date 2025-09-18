@@ -101,7 +101,7 @@ export const useProfileData = (
         if (!userId) {
           throw new Error("User ID is required to fetch profile");
         }
-        const response = await getUserById(userId); // response.data phải có các trường flag
+        const response = await getUserById(userId);
         userData = response.data.profile;
         flags = {
           canViewPosts: response.data.canViewPosts,

@@ -4,6 +4,7 @@ import {
   Route,
   useLocation,
 } from "react-router-dom";
+import { useEffect, useState } from "react";
 import AuthPage from "./page/AuthPage";
 import HomePage from "./page/HomePage";
 import GroupPage from "./page/GroupPage";
@@ -14,6 +15,9 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
+import MessagingPopup from "./components/MessagingPopup";
+import SettingsPopup from "./components/SettingsPopup";
+import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
 import SearchResultsPage from "./page/SearchResultsPage";
@@ -92,6 +96,7 @@ function LayoutWithGlobalComponents({ children }) {
     </>
   );
 }
+import LoadingScreen from "../src/components/Load/LoadingScreen";
 
 function AppContent() {
   return (
@@ -182,10 +187,21 @@ function AppContent() {
 }
 
 function App() {
+  const [loading, setLoading] = useState(true);
+  const [fade, setFade] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFade(true);
+      setTimeout(() => setLoading(false), 1000); 
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <AppProvider>
       <ThemeProvider>
-        <AppContent />
+        {loading ? <LoadingScreen isFading={fade} /> : <AppContent />}
       </ThemeProvider>
     </AppProvider>
   );
