@@ -73,28 +73,28 @@ const Header = ({ onMenuClick }: HeaderProps) => {
     <motion.header
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className='w-full backdrop-blur-xl bg-gradient-to-r from-white/90 via-[#FCCBF0]/20 to-white/90 dark:from-gray-900/90 dark:via-[#1B2062]/30 dark:to-gray-900/90 border border-[#E02F75]/20 dark:border-[#6700A3]/30 transition-all duration-500 rounded-2xl shadow-[0px_8px_16px_rgba(0,0,0,0.2),-6px_-6px_12px_rgba(255,255,255,0.4)]'
+      className="w-full backdrop-blur-xl bg-gradient-to-r from-white/90 via-[#FCCBF0]/20 to-white/90 dark:from-gray-900/90 dark:via-[#1B2062]/30 dark:to-gray-900/90 border border-[#E02F75]/20 dark:border-[#6700A3]/30 transition-all duration-500 rounded-2xl shadow-[0px_6px_12px_rgba(0,0,0,0.2),-4px_-4px_8px_rgba(255,255,255,0.4)]"
       style={{
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
       }}
     >
-      <div className='px-3 sm:px-4 py-1.5 sm:py-2'>
-        <div className='flex items-center justify-between'>
+      <div className="px-3 sm:px-4 py-1.5 sm:py-2">
+        <div className="flex items-center justify-between">
           {/* Left: Menu + Logo */}
-          <div className='flex items-center space-x-2 sm:space-x-3'>
+          <div className="flex items-center space-x-2 sm:space-x-3">
             {/* Mobile Menu Button */}
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={onMenuClick}
-              className='lg:hidden p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm'
+              className="lg:hidden p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
             >
-              <Menu className='w-4 h-4' />
+              <Menu className="w-4 h-4" />
             </motion.button>
 
             <motion.div
-              className='cursor-pointer flex items-center space-x-2'
+              className="cursor-pointer flex items-center space-x-2"
               onClick={() => navigate("/home")}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -103,25 +103,25 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 whileHover={{ rotate: 5 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <PekodaLogo size='sm' showText={false} />
+                <PekodaLogo size="sm" showText={false} />
               </motion.div>
-              <span className='text-base sm:text-lg font-bold text-gray-900 dark:text-white font-poppins'>
+              <span className="text-base sm:text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Pekoda
               </span>
             </motion.div>
           </div>
 
           {/* Center: Search Bar */}
-          <div className='flex-1 max-w-xl mx-4 sm:mx-8'>
-            <form onSubmit={handleSearch} className='relative'>
-              <motion.div className='relative' whileFocus={{ scale: 1.02 }}>
-                <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-700 drop-shadow-md' />
+          <div className="flex-1 max-w-xl mx-4 sm:mx-8">
+            <form onSubmit={handleSearch} className="relative">
+              <motion.div className="relative" whileFocus={{ scale: 1.02 }}>
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-purple-700 drop-shadow-md" />
                 <input
-                  type='text'
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder='Search...'
-                  className='w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-primary dark:text-primary-dark placeholder-muted dark:placeholder-muted-dark transition-all duration-300 text-sm font-inter'
+                  placeholder="Search..."
+                  className="w-full pl-10 pr-4 py-1.5 sm:py-2 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm border border-white/30 dark:border-gray-600/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 text-primary dark:text-primary-dark placeholder-muted dark:placeholder-muted-dark transition-all duration-300 text-sm font-inter"
                   style={{
                     backdropFilter: "blur(10px)",
                     WebkitBackdropFilter: "blur(10px)",
@@ -132,41 +132,41 @@ const Header = ({ onMenuClick }: HeaderProps) => {
           </div>
 
           {/* Right: Theme Toggle, Notifications and User Menu */}
-          <div className='flex items-center space-x-1 sm:space-x-2'>
+          <div className="flex items-center space-x-1 sm:space-x-2">
             {/* Theme Toggle */}
             <motion.button
               whileHover={{ scale: 1.1, rotate: 180 }}
               whileTap={{ scale: 0.9 }}
               onClick={toggleTheme}
-              className='p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm'
+              className="p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
             >
-              <AnimatePresence mode='wait'>
+              <AnimatePresence mode="wait">
                 {isDark ? (
                   <motion.div
-                    key='sun'
+                    key="sun"
                     initial={{ rotate: -90, opacity: 0 }}
                     animate={{ rotate: 0, opacity: 1 }}
                     exit={{ rotate: 90, opacity: 0 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Sun className='w-4 h-4' />
+                    <Sun className="w-4 h-4" />
                   </motion.div>
                 ) : (
                   <motion.div
-                    key='moon'
+                    key="moon"
                     initial={{ rotate: 90, opacity: 0 }}
                     animate={{ rotate: 0, opacity: 1 }}
                     exit={{ rotate: -90, opacity: 0 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <Moon className='w-4 h-4' />
+                    <Moon className="w-4 h-4" />
                   </motion.div>
                 )}
               </AnimatePresence>
             </motion.button>
 
             {/* Notifications */}
-            <div className='relative'>
+            <div className="relative">
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
@@ -176,13 +176,13 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 }`}
                 title={isConnected ? "Notifications" : "Đang kết nối..."}
               >
-                <Bell className='w-4 h-4' />
+                <Bell className="w-4 h-4" />
                 {/* Hiển thị số lượng unread nếu > 0 */}
                 {unreadCount > 0 && (
                   <motion.span
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className='absolute -top-1 -right-1 min-w-5 h-5 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center px-1 shadow-lg'
+                    className="absolute -top-1 -right-1 min-w-5 h-5 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center px-1 shadow-lg"
                   >
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </motion.span>
@@ -196,18 +196,18 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    className='absolute right-0 mt-2 w-72 sm:w-80 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden'
+                    className="absolute right-0 mt-2 w-72 sm:w-80 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
                     style={{
                       backdropFilter: "blur(20px)",
                       WebkitBackdropFilter: "blur(20px)",
                     }}
                   >
-                    <div className='p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10'>
-                      <div className='flex items-center justify-between'>
-                        <h3 className='text-lg font-bold text-gray-900 dark:text-white font-poppins'>
+                    <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                           Notifications
                           {isConnected && (
-                            <span className='ml-2 text-xs text-green-500'>
+                            <span className="ml-2 text-xs text-green-500">
                               ●
                             </span>
                           )}
@@ -217,17 +217,17 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             onClick={markAllAsRead}
-                            className='text-xs text-purple-500 hover:text-purple-600 font-medium'
+                            className="text-xs text-purple-500 hover:text-purple-600 font-medium"
                           >
                             Mark all as read
                           </motion.button>
                         )}
                       </div>
                     </div>
-                    <div className='max-h-96 overflow-y-auto'>
+                    <div className="max-h-96 overflow-y-auto">
                       {newNotifications.length === 0 ? (
-                        <div className='p-8 text-center'>
-                          <p className='text-gray-500 dark:text-gray-400'>
+                        <div className="p-8 text-center">
+                          <p className="text-gray-500 dark:text-gray-400">
                             No new notifications
                           </p>
                         </div>
@@ -247,19 +247,19 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                               markNotificationAsRead(notification._id)
                             }
                           >
-                            <div className='flex items-start space-x-3'>
+                            <div className="flex items-start space-x-3">
                               <Avatar
                                 src={notification.from_user?.avatar_url}
                                 name={
                                   notification.from_user?.fullName || "System"
                                 }
-                                size='sm'
+                                size="sm"
                               />
-                              <div className='flex-1'>
-                                <p className='text-sm text-gray-900 dark:text-white'>
+                              <div className="flex-1">
+                                <p className="text-sm text-gray-900 dark:text-white">
                                   {notification.content}
                                 </p>
-                                <p className='text-xs text-gray-500 dark:text-gray-400 mt-1'>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                   {new Date(
                                     notification.createdAt
                                   ).toLocaleString("vi-VN")}
@@ -269,7 +269,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                 <motion.div
                                   initial={{ scale: 0 }}
                                   animate={{ scale: 1 }}
-                                  className='w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full'
+                                  className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
                                 />
                               )}
                             </div>
@@ -296,19 +296,19 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             </div>
 
             {/* User Menu */}
-            <HeadlessMenu as='div' className='relative'>
+            <HeadlessMenu as="div" className="relative">
               <HeadlessMenu.Button
                 as={motion.button}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className='flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm'
+                className="flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
               >
-                <Avatar src={user?.avatar_url} alt={user?.fullName} size='sm' />
+                <Avatar src={user?.avatar_url} alt={user?.fullName} size="sm" />
                 <motion.div
                   animate={{ rotate: showNotifications ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <ChevronDown className='w-3 h-3 text-gray-600 dark:text-gray-400' />
+                  <ChevronDown className="w-3 h-3 text-gray-600 dark:text-gray-400" />
                 </motion.div>
               </HeadlessMenu.Button>
 
@@ -318,28 +318,28 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  className='absolute right-0 mt-2 w-56 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden'
+                  className="absolute right-0 mt-2 w-56 bg-white/90 dark:bg-gray-800/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 dark:border-gray-700/50 z-50 overflow-hidden"
                   style={{
                     backdropFilter: "blur(20px)",
                     WebkitBackdropFilter: "blur(20px)",
                   }}
                 >
-                  <div className='p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10'>
-                    <div className='flex items-center space-x-3'>
+                  <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
+                    <div className="flex items-center space-x-3">
                       <Avatar
                         src={user?.avatar_url}
                         alt={user?.fullName}
-                        size='md'
+                        size="md"
                       />
                       <div>
-                        <h4 className='font-semibold text-gray-900 dark:text-white max-w-[130px] truncate'>
+                        <h4 className="font-semibold text-gray-900 dark:text-white max-w-[130px] truncate">
                           {user?.fullName}
                         </h4>
                       </div>
                     </div>
                   </div>
 
-                  <div className='py-2'>
+                  <div className="py-2">
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button
@@ -349,8 +349,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
-                          <User className='w-5 h-5 text-gray-500' />
-                          <span className='text-gray-900 dark:text-white'>
+                          <User className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">
                             My profile
                           </span>
                         </motion.button>
@@ -366,8 +366,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
-                          <BarChart3 className='w-5 h-5 text-gray-500' />
-                          <span className='text-gray-900 dark:text-white'>
+                          <BarChart3 className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">
                             Ad Management
                           </span>
                         </motion.button>
@@ -383,8 +383,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
-                          <Settings className='w-5 h-5 text-gray-500' />
-                          <span className='text-gray-900 dark:text-white'>
+                          <Settings className="w-5 h-5 text-gray-500" />
+                          <span className="text-gray-900 dark:text-white">
                             Setting
                           </span>
                         </motion.button>
@@ -392,7 +392,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     </HeadlessMenu.Item>
                   </div>
 
-                  <div className='border-t border-white/20 dark:border-gray-700/50 py-2'>
+                  <div className="border-t border-white/20 dark:border-gray-700/50 py-2">
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button
@@ -402,8 +402,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
-                          <LogOut className='w-5 h-5 text-red-500' />
-                          <span className='text-red-600 dark:text-red-400'>
+                          <LogOut className="w-5 h-5 text-red-500" />
+                          <span className="text-red-600 dark:text-red-400">
                             Log out
                           </span>
                         </motion.button>
@@ -420,7 +420,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
       {/* Click outside to close notifications */}
       {showNotifications && (
         <div
-          className='fixed inset-0 z-30'
+          className="fixed inset-0 z-30"
           onClick={() => setShowNotifications(false)}
         />
       )}

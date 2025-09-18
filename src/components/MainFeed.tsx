@@ -55,7 +55,7 @@ const MainFeed: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 min-h-screen">
       {/* Stories Section */}
-      <div className="bg-gray-100 dark:bg-gray-800 rounded-3xl p-4 sm:p-6 shadow transition-all duration-300">
+      <div className="bg-gray-100 dark:bg-gray-800 rounded-3xl px-2 py-0 sm:px-6 sm:py-4 shadow transition-all duration-300">
         <Stories />
       </div>
 

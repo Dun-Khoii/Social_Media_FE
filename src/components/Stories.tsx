@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useStory } from "../hooks/useStory";
 import { getStories } from "../api/story";
+import { useAuth } from "../contexts/AuthContext";
 
 interface Story {
   _id: string;
@@ -23,6 +24,7 @@ interface Story {
 
 const Stories: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [stories, setStories] = React.useState<any[]>([]);
   useEffect(() => {
     // Fetch stories from API
@@ -39,25 +41,44 @@ const Stories: React.FC = () => {
   }, []);
 
   return (
-    <div className="mb-4 sm:mb-[-17px]">
-      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-poppins">
-        Stories
-      </h3>
-      <div className="flex space-x-2 sm:space-x-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+    <div>
+      <div className="flex space-x-2 sm:space-x-3 overflow-x-auto py-2 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
         <div
-          className="relative w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 dark:bg-gray-700 rounded-2xl overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-purple-500 dark:hover:border-purple-400 transition-all duration-200 group-hover:scale-105 cursor-pointer"
+          className="relative w-20 h-32 sm:w-28 sm:h-40 bg-gray-100 dark:bg-gray-700 
+             rounded-2xl overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 
+             hover:border-purple-500 dark:hover:border-purple-400 
+             transition-transform duration-200 cursor-pointer"
           onClick={() => navigate("/create-story")}
           title="Create Story"
         >
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mb-1 shadow-lg">
-              <Plus className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
+          {/* Background Avatar (blurred/opacity) */}
+          <img
+            src={user?.avatar_url}
+            alt="Your avatar"
+            className="absolute inset-0 w-full h-full object-cover opacity-30"
+            loading="lazy"
+          />
+
+          {/* Overlay content */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-2">
+            {/* Plus Icon */}
+            <div
+              className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-r from-purple-500 to-pink-500 
+                    rounded-full flex items-center justify-center mb-2 shadow-md"
+            >
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <span className="text-xs text-gray-600 dark:text-gray-400 font-medium text-center px-1">
-              More
+
+            {/* Label */}
+            <span
+              className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 
+                     font-medium text-center leading-tight"
+            >
+              Create Story
             </span>
           </div>
         </div>
+
         {stories.length > 0 &&
           stories.map((story) => (
             <div
@@ -65,7 +86,7 @@ const Stories: React.FC = () => {
               className="flex-shrink-0 cursor-pointer group"
               onClick={() => navigate(`/stories/${story.stories[0]._id}`)}
             >
-              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden group-hover:scale-105 transition-transform duration-200">
+              <div className="relative w-20 h-32 sm:w-28 sm:h-40 rounded-2xl overflow-hidden group-hover:scale-105 transition-transform duration-200">
                 {story.stories[0].backgroundColor &&
                   !story.stories[0].imageUrl &&
                   !story.stories[0].videoUrl && (
@@ -111,10 +132,10 @@ const Stories: React.FC = () => {
                   <img
                     src={story.user.avatar_url}
                     alt={story.user.fullName}
-                    className="w-4 h-4 sm:w-6 sm:h-6 rounded-full border-2 border-white object-cover"
+                    className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-white object-cover"
                   />
                 </div>
-                <div className="absolute bottom-1 left-1 right-1">
+                <div className="absolute bottom-2 left-2 right-2">
                   <span className="text-white font-medium text-xs truncate block">
                     {story.user.fullName}
                   </span>
