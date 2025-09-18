@@ -31,3 +31,13 @@ export async function getStories() {
   const response = await api.get("/stories");
   return response.data;
 }
+
+export async function deleteStory(storyId: string) {
+  const response = await api.delete(`/stories/${storyId}`);
+  return response.data;
+}
+
+export async function getStoryById(storyId: string) {
+  const response = await api.get(`/stories/${storyId}`);
+  return response.data;
+}

@@ -1,3 +1,4 @@
+import axios from "axios";
 import api from "./axios";
 
 export interface CreatePostData {
@@ -35,8 +36,56 @@ export async function createPost(data: CreatePostData) {
   });
 }
 
-export async function getAllPosts() {
-  return api.get("/post/recommend");
+export async function getClientIP() {
+  const res = await axios.get("https://api.ipify.org?format=json");
+  return res.data.ip; // ví dụ "123.45.67.89"
+}
+
+export async function getAllPosts(page: number, limit: number) {
+  return new Promise((resolve, reject) => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+
+          try {
+            const res = await api.get("/post/recommend", {
+              params: { lat, lng, page, limit },
+            });
+            resolve(res);
+          } catch (err) {
+            reject(err);
+          }
+        },
+        async () => {
+          try {
+            const ip = await getClientIP();
+            const res = await api.get("/post/recommend", {
+              headers: { "X-Client-IP": ip },
+              params: { page, limit },
+            });
+            resolve(res);
+          } catch (err) {
+            reject(err);
+          }
+        }
+      );
+    } else {
+      (async () => {
+        try {
+          const ip = await getClientIP();
+          const res = await api.get("/post/recommend", {
+            headers: { "X-Client-IP": ip },
+            params: { page, limit },
+          });
+          resolve(res);
+        } catch (err) {
+          reject(err);
+        }
+      })();
+    }
+  });
 }
 
 export async function getUserPosts() {

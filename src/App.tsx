@@ -36,6 +36,7 @@ import PostPopup from "./components/PostPopup";
 import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import StoryLayout from "./components/Story/StoryLayout";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
@@ -161,7 +162,7 @@ function AppContent() {
             </Route>
             <Route
               path="/stories/:storyId"
-              element={<PrivateRoute>{<ViewMyStoriesPage />}</PrivateRoute>}
+              element={<PrivateRoute>{<StoryLayout />}</PrivateRoute>}
             />
             <Route
               path="/search"

@@ -39,16 +39,16 @@ export function useInfinityScroll<T>({
         // Reset everything
         setData(newPosts);
         setPage(2);
-        setLoadedIds(new Set(newPosts.map((post: any) => post.id)));
+        setLoadedIds(new Set(newPosts.map((post: any) => post._id)));
       } else {
         // Filter out duplicates based on ID
-        const uniqueNewPosts = newPosts.filter((post: any) => !loadedIds.has(post.id));
+        const uniqueNewPosts = newPosts.filter((post: any) => !loadedIds.has(post._id));
         
         if (uniqueNewPosts.length > 0) {
           setData(prev => [...prev, ...uniqueNewPosts]);
           setLoadedIds(prev => {
             const newSet = new Set(prev);
-            uniqueNewPosts.forEach((post: any) => newSet.add(post.id));
+            uniqueNewPosts.forEach((post: any) => newSet.add(post._id));
             return newSet;
           });
         }
