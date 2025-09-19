@@ -41,3 +41,19 @@ export async function getStoryById(storyId: string) {
   const response = await api.get(`/stories/${storyId}`);
   return response.data;
 }
+
+export async function reactToStory(storyId: string, type: string) {
+  console.log("Reacting to story:", storyId, type);
+  const response = await api.post(`/stories/${storyId}/reactions`, { type });
+  return response.data;
+}
+
+export async function viewStory(storyId: string) {
+  const response = await api.post(`/stories/${storyId}/views`);
+  return response.data;
+}
+
+export async function getStoryViews(storyId: string) {
+  const response = await api.get(`/stories/${storyId}/views`);
+  return response.data;
+}

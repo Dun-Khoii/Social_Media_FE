@@ -1,65 +1,73 @@
-import { useEffect, useState } from "react";
-import { getStories } from "../api/story";
+import { useEffect, useState, useCallback } from "react";
+import {
+  getStories,
+  getStoryViews,
+  reactToStory,
+  viewStory,
+} from "../api/story";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
 
 export const useStory = () => {
-  const [stories, setStories] = useState<any[]>([]);
   const { user } = useAuth();
   const { storyId } = useParams();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchStories = async () => {
-      try {
-        const response = await getStories();
-        let fetchedStories = response.data || [];
-
-        if (storyId) {
-          const foundIndex = fetchedStories.findIndex((u) =>
-            u.stories.some((st: any) => st._id === storyId)
-          );
-          if (foundIndex > -1) {
-            const foundUser = fetchedStories[foundIndex];
-            // Đưa user có storyId lên đầu
-            fetchedStories = [
-              foundUser,
-              ...fetchedStories.filter((_, i) => i !== foundIndex),
-            ];
-          }
-        }
-
-        setStories(fetchedStories);
-      } catch (error) {
-        console.error("Error fetching stories:", error);
-      }
-    };
-
-    fetchStories();
-  }, []);
-
-  useEffect(() => {
-    if (!storyId || stories.length === 0) return;
-    const foundUser = stories.find((u) =>
-      u.stories.some((st) => st._id === storyId)
-    );
-    if (foundUser) {
-      setSelectedUserId(foundUser.user._id);
-      setSelectedStoryId(storyId);
-    }
-  }, [storyId, stories]);
+  const [stories, setStories] = useState<any[]>([]);
+  const [myStories, setMyStories] = useState<any[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
-
   const [progress, setProgress] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isManualPaused, setIsManualPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [showReactions, setShowReactions] = useState(false);
-  const [showAnalytics, setShowAnalytics] = useState(false);
   const [comment, setComment] = useState("");
-  const [selectedReaction, setSelectedReaction] = useState<string | null>(null);
+  const [selectedReaction, setSelectedReaction] = useState<any>(null);
+  const [viewers, setViewers] = useState<any[]>([]);
+  const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
+
+  // Fetch all stories
+  useEffect(() => {
+    const fetchStories = async () => {
+      try {
+        const res = await getStories();
+        const fetchedStories = res.data || [];
+
+        // Tách myStories
+        const myStoryUsers = fetchedStories.filter(
+          (u: any) => u.user._id === user?._id
+        );
+        const otherUsers = fetchedStories.filter(
+          (u: any) => u.user._id !== user?._id
+        );
+
+        setMyStories(myStoryUsers);
+        setStories([...myStoryUsers, ...otherUsers]);
+
+        // Nếu storyId có sẵn, chọn story đó
+        if (storyId) {
+          const foundUser = fetchedStories.find((u: any) =>
+            u.stories.some((st: any) => st._id === storyId)
+          );
+          if (foundUser) {
+            setSelectedUserId(foundUser.user._id);
+            setSelectedStoryId(storyId);
+          }
+        } else if (fetchedStories.length > 0) {
+          // Default chọn story đầu tiên
+          const firstUser = fetchedStories[0];
+          setSelectedUserId(firstUser.user._id);
+          setSelectedStoryId(firstUser.stories[0]._id);
+          navigate(`/stories/${firstUser.stories[0]._id}`);
+        }
+      } catch (err) {
+        console.error("Error fetching stories:", err);
+      }
+    };
+
+    fetchStories();
+  }, [storyId, user?._id, navigate]);
 
   const currentUser = stories.find((s) => s.user._id === selectedUserId);
   const currentStory = currentUser?.stories.find(
@@ -68,7 +76,47 @@ export const useStory = () => {
   const totalStories = currentUser?.stories.length || 0;
   const isViewingOwnStory = currentUser?.user._id === user?._id;
 
-  const [viewers, setViewers] = useState<any[]>([]);
+  // Lấy viewers cho story của mình
+  useEffect(() => {
+    if (!isViewingOwnStory || !currentStory?._id) return;
+    getStoryViews(currentStory._id)
+      .then((res) => setViewers(res.data))
+      .catch((err) => console.error(err));
+  }, [currentStory?._id, isViewingOwnStory]);
+
+  // Tự động mark viewed
+  useEffect(() => {
+    if (!selectedStoryId || viewedIds.has(selectedStoryId)) return;
+    const markViewed = async () => {
+      try {
+        await viewStory(selectedStoryId);
+        setViewedIds((prev) => new Set(prev).add(selectedStoryId));
+      } catch (err) {
+        console.error("Error viewing story:", err);
+      }
+    };
+    markViewed();
+  }, [selectedStoryId, viewedIds]);
+
+  // Auto progress
+  useEffect(() => {
+    if (!currentStory || isPaused) return;
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          handleNextStory();
+          return 0;
+        }
+        return prev + (100 * 100) / (currentStory.duration || 10000);
+      });
+    }, 100);
+    return () => clearInterval(interval);
+  }, [currentStory, isPaused]);
+
+  // Pause khi hover/ manual pause
+  useEffect(() => {
+    setIsPaused(!currentStory || !isHovered || isManualPaused);
+  }, [currentStory, isHovered, isManualPaused]);
 
   const handleStoryClick = (userId: string, storyId: string) => {
     setSelectedUserId(userId);
@@ -80,114 +128,68 @@ export const useStory = () => {
 
   const handleNextStory = () => {
     if (!currentUser || !currentStory) return;
+
     const storyIndex = currentUser.stories.findIndex(
       (st) => st._id === selectedStoryId
     );
 
     if (storyIndex < currentUser.stories.length - 1) {
-      const nextId = currentUser.stories[storyIndex + 1]._id;
-      setSelectedStoryId(nextId);
-      setProgress(0);
-      navigate(`/stories/${nextId}`);
+      handleStoryClick(
+        currentUser.user._id,
+        currentUser.stories[storyIndex + 1]._id
+      );
     } else {
       const userIndex = stories.findIndex((u) => u.user._id === selectedUserId);
       if (userIndex < stories.length - 1) {
         const nextUser = stories[userIndex + 1];
-        const nextId = nextUser.stories[0]._id;
-        setSelectedUserId(nextUser.user._id);
-        setSelectedStoryId(nextId);
-        setProgress(0);
-        navigate(`/stories/${nextId}`);
+        handleStoryClick(nextUser.user._id, nextUser.stories[0]._id);
       }
     }
   };
 
   const handlePrevStory = () => {
     if (!currentUser || !currentStory) return;
+
     const storyIndex = currentUser.stories.findIndex(
       (st) => st._id === selectedStoryId
     );
 
     if (storyIndex > 0) {
-      const prevId = currentUser.stories[storyIndex - 1]._id;
-      setSelectedStoryId(prevId);
-      setProgress(0);
-      navigate(`/stories/${prevId}`);
+      handleStoryClick(
+        currentUser.user._id,
+        currentUser.stories[storyIndex - 1]._id
+      );
     } else {
       const userIndex = stories.findIndex((u) => u.user._id === selectedUserId);
       if (userIndex > 0) {
         const prevUser = stories[userIndex - 1];
-        const prevId = prevUser.stories[prevUser.stories.length - 1]._id;
-        setSelectedUserId(prevUser.user._id);
-        setSelectedStoryId(prevId);
-        setProgress(0);
-        navigate(`/stories/${prevId}`);
+        handleStoryClick(
+          prevUser.user._id,
+          prevUser.stories[prevUser.stories.length - 1]._id
+        );
       }
     }
   };
 
-  useEffect(() => {
-    if (stories.length > 0 && !storyId && !selectedStoryId) {
-      const firstUser = stories[0];
-      const firstStoryId = firstUser.stories[0]._id;
-      setSelectedUserId(firstUser.user._id);
-      setSelectedStoryId(firstStoryId);
-      navigate(`/stories/${firstStoryId}`);
-    }
-  }, [stories]);
-
-  const handleReaction = (emoji: string) => {
-    setSelectedReaction(emoji);
+  const handleReaction = (reaction: any) => {
+    if (!currentStory) return;
+    reactToStory(currentStory._id, reaction.type)
+      .then(() => setSelectedReaction(reaction.icon))
+      .catch((err) => console.error(err));
     setTimeout(() => setSelectedReaction(null), 1000);
   };
 
   const handleSendComment = () => {
-    if (comment.trim()) {
-      setComment("");
-    }
+    if (comment.trim()) setComment("");
   };
 
-  const handleDeleteStory = (storyId: number) => {
+  const handleDeleteStory = (storyId: string) => {
     console.log("Delete story:", storyId);
   };
 
-  // Auto progress for stories
-  useEffect(() => {
-    if (!currentStory || isPaused) return;
-
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          handleNextStory();
-          return 0;
-        }
-        return prev + (100 * 100) / (currentStory.duration || 10000); // duration = ms
-      });
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [currentStory, isPaused]);
-
-  // Initialize with first story
-  useEffect(() => {
-    if (stories.length > 0 && !selectedUserId && !selectedStoryId) {
-      const firstUser = stories[0];
-      setSelectedUserId(firstUser.user._id);
-      setSelectedStoryId(firstUser.stories[0]._id);
-    }
-  }, [stories]);
-
-  useEffect(() => {
-    // chỉ chạy khi đang hover và không bấm nút pause
-    if (!currentStory || !isHovered || isManualPaused) {
-      setIsPaused(true);
-      return;
-    }
-    setIsPaused(false);
-  }, [currentStory, isHovered, isManualPaused]);
-
   return {
     stories,
+    myStories,
     currentUser,
     currentStory,
     isViewingOwnStory,
@@ -199,8 +201,6 @@ export const useStory = () => {
     isHovered,
     isManualPaused,
     isMuted,
-    showReactions,
-    showAnalytics,
     comment,
     selectedReaction,
     viewers,
@@ -211,8 +211,6 @@ export const useStory = () => {
     setIsHovered,
     setIsManualPaused,
     setIsMuted,
-    setShowReactions,
-    setShowAnalytics,
     setComment,
     handleStoryClick,
     handleNextStory,

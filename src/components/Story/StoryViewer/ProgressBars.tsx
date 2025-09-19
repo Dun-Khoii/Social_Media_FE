@@ -9,11 +9,6 @@ const ProgressBars = ({
   selectedStoryId,
   progress,
 }: ProgressBarsProps) => {
-  console.log("Rendering ProgressBars");
-  console.log("Stories:", stories);
-  console.log("Selected Story ID:", selectedStoryId);
-  console.log("Progress:", progress);
-
   return (
     <div className="absolute top-4 left-4 right-4 z-20">
       <div className="flex space-x-1">

@@ -51,7 +51,7 @@ const StoryContent = ({
         {selectedReaction && (
           <motion.div
             initial={{ scale: 0, y: 0 }}
-            animate={{ scale: [0, 1.5, 1], y: -100 }}
+            animate={{ scale: [0, 1, 2], y: -100 }}
             exit={{ scale: 0, opacity: 0 }}
             className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-6xl pointer-events-none z-30"
           >

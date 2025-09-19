@@ -13,7 +13,6 @@ import Sidebar from "./Sidebar/Sidebar";
 import RightSidebar from "./RightSidebar/RightSidebar";
 
 const StoryLayout = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { ...props } = useStory();
   const reactions = [
@@ -96,9 +95,9 @@ const StoryLayout = () => {
       <Sidebar
         user={user}
         stories={props.stories}
+        myStories={props.myStories}
         selectedUserId={props.selectedUserId}
         handleStoryClick={props.handleStoryClick}
-        navigate={navigate}
       />
 
       <div
@@ -136,7 +135,6 @@ const StoryLayout = () => {
                 selectedUserId={props.selectedUserId}
                 selectedReaction={props.selectedReaction}
                 isMuted={props.isMuted}
-                showReactions={props.showReactions}
                 reactions={reactions}
                 handleReaction={props.handleReaction}
                 comment={props.comment}
@@ -173,11 +171,7 @@ const StoryLayout = () => {
           <RightSidebar
             currentStory={props.currentStory}
             isViewingOwnStory={props.isViewingOwnStory}
-            showAnalytics={props.showAnalytics}
-            setShowAnalytics={props.setShowAnalytics}
             viewers={props.viewers}
-            reactions={reactions}
-            handleReaction={props.handleReaction}
           />
         )}
       </div>

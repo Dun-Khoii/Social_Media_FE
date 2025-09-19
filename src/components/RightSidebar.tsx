@@ -72,7 +72,7 @@ const RightSidebar = () => {
             scale: 1.1,
           }}
           transition={{ duration: 0.6 }}
-          className="w-12 h-12 bg-gradient-to-br from-black to-[#FF5A57]/20 rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg"
+          className="w-12 h-12 bg-gradient-to-br from-[#E02F75] to-[#6700A3] rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg"
         >
           <Download className="w-6 h-6 text-white" />
         </motion.div>
@@ -82,9 +82,16 @@ const RightSidebar = () => {
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
           Experience the full Pekoda on mobile devices
         </p>
-        <button className="group group-hover:before:duration-500 group-hover:after:duration-500 after:duration-500 hover:border-rose-300 hover:before:[box-shadow:_20px_20px_20px_30px_#a21caf] duration-500 before:duration-500 hover:duration-500 underline underline-offset-2 hover:after:-right-8 hover:before:right-12 hover:before:-bottom-8 hover:before:blur hover:underline hover:underline-offset-4 origin-left hover:decoration-2 hover:text-rose-300 relative bg-neutral-800 h-12 w-52 border text-left p-3 text-gray-50 text-base font-bold rounded-lg overflow-hidden before:absolute before:w-12 before:h-12 before:content[''] before:right-1 before:top-1 before:z-10 before:bg-violet-500 before:rounded-full before:blur-lg after:absolute after:z-10 after:w-20 after:h-20 after:content[''] after:bg-rose-300 after:right-8 after:top-3 after:rounded-full after:blur-lg">
-          Download App
-        </button>
+        <motion.button
+          whileHover={{
+            scale: 1.05,
+            boxShadow: "0 10px 25px rgba(224, 47, 117, 0.4)",
+          }}
+          whileTap={{ scale: 0.95 }}
+          className="w-full bg-gradient-to-r from-[#E02F75] to-[#6700A3] text-white py-2.5 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-[#E02F75]/25"
+        >
+          Download
+        </motion.button>
       </motion.div>
     </motion.div>
   );

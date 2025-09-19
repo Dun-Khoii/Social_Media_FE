@@ -18,7 +18,6 @@ const StoryViewer = ({
   selectedUserId,
   selectedReaction,
   isMuted,
-  showReactions,
   reactions,
   handleReaction,
   comment,
@@ -27,7 +26,7 @@ const StoryViewer = ({
 }: any) => {
   return (
     <div className="w-full max-w-md mx-auto my-4 relative">
-      <div className="bg-black rounded-2xl overflow-hidden h-[calc(100vh-2rem)] max-w-sm mx-auto relative">
+      <div className="rounded-2xl overflow-hidden h-[calc(100vh-6rem)] max-w-sm mx-auto relative">
         <ProgressBars
           stories={currentUser?.stories || []}
           selectedStoryId={selectedStoryId}
@@ -51,17 +50,16 @@ const StoryViewer = ({
           selectedReaction={selectedReaction}
           isMuted={isMuted}
         />
-        <StoryFooter
-          currentStory={currentStory}
-          isViewingOwnStory={isViewingOwnStory}
-          showReactions={showReactions}
-          reactions={reactions}
-          handleReaction={handleReaction}
-          comment={comment}
-          setComment={setComment}
-          handleSendComment={handleSendComment}
-        />
       </div>
+      <StoryFooter
+        currentStory={currentStory}
+        isViewingOwnStory={isViewingOwnStory}
+        reactions={reactions}
+        handleReaction={handleReaction}
+        comment={comment}
+        setComment={setComment}
+        handleSendComment={handleSendComment}
+      />
     </div>
   );
 };
