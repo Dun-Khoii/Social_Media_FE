@@ -31,7 +31,6 @@ import PaymentSuccessPage from "./page/PaymentSuccessPage";
 import PaymentCancelPage from "./page/PaymentCancelPage";
 import ChatWidget from "./components/ChatWidget";
 import ProfilePage from "./page/ProfilePage";
-import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
 import CreateStoryPage from "./page/CreateStoryPage";
 import CallNotification from "./components/Call/CallNotification";
 import PublicRoute from "./components/PublicRoute";
@@ -140,7 +139,17 @@ function AppContent() {
             <Route
               path="/group/:groupId"
               element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}
-            />
+            >
+             
+              <Route
+                path="admin"
+                element={
+                  <AdminProtectedRoute>
+                    <GroupAdminView />
+                  </AdminProtectedRoute>
+                }
+              />
+          </Route>
             <Route
               path="/group"
               element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
@@ -174,6 +183,10 @@ function AppContent() {
               element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>}
             />
             <Route path="/create-story" element={<CreateStoryPage />} />
+            <Route
+              path="/ads/payment/success"
+              element={<PaymentSuccessPage />}
+            />
             <Route
               path="/ads/payment/success"
               element={<PaymentSuccessPage />}
