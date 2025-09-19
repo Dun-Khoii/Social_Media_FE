@@ -3,22 +3,22 @@ import api from "./axios";
 export interface CreateAdData {
   post_id: string;
   campaign_name: string;
-  target_location: string;
-  target_age: string;
-  target_gender: "male" | "female" | "other";
+  target_location: string[];
+  target_age: { min: number; max: number };
+  target_gender: ("male" | "female" | "other")[];
   target_views: number;
 }
 
 export interface UpdateAdData {
   campaign_name?: string;
-  target_location?: string;
-  target_age?: string;
-  target_gender?: "male" | "female" | "other";
+  target_location?: string[];
+  target_age?: { min: number; max: number };
+  target_gender?: ("male" | "female" | "other")[];
   target_views?: number;
 }
 
 export interface UpdateAdStatusData {
-  status: "active" | "paused" | "completed" | "pending_review";
+  status: "active" | "paused" | "completed";
 }
 
 export interface Ad {
@@ -26,9 +26,9 @@ export interface Ad {
   user_id: string;
   post_id: string;
   campaign_name: string;
-  target_location: string;
-  target_age: string;
-  target_gender: "male" | "female" | "other";
+  target_location: string[];
+  target_age: { min: number; max: number };
+  target_gender: ("male" | "female" | "other")[];
   target_views: number;
   current_views: number;
   started_at?: string;
@@ -62,6 +62,13 @@ export interface Ad {
     url: string;
     media_type: "image" | "video";
   }>;
+  payment?:{
+    _id: string;
+    method:string;
+    amount:number;
+    currency:string;
+    status:string;
+  }
 }
 
 export interface PostAvailableForAds {
@@ -106,6 +113,15 @@ export async function getAllAds(params?: {
   const url = `/ads${queryString ? `?${queryString}` : ""}`;
 
   return api.get(url);
+}
+
+//  Get all ads for current user
+export async function getAllAdsForCurrentUser() {
+  return api.get("/ads/me");
+}
+
+export async function getAdAnalyticsForCurrentUser() {
+  return api.get("/ads/analytics");
 }
 
 // Get specific ad by ID

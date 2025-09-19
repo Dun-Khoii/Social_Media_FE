@@ -28,6 +28,8 @@ import ChatWidget from "./components/ChatWidget";
 import ProfilePage from "./page/ProfilePage";
 import ViewMyStoriesPage from "./page/ViewMyStoriesPage";
 import CreateStoryPage from "./page/CreateStoryPage";
+import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
+import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
@@ -86,8 +88,21 @@ function AppContent() {
             />
             <Route
               path="/group/:groupId"
-              element={<ProtectedRoute>{<GroupPage />}</ProtectedRoute>}
-            />
+              element={
+                <ProtectedRoute>
+                  <GroupPage />
+                </ProtectedRoute>
+              }
+            >
+              <Route
+                path="admin"
+                element={
+                  <AdminProtectedRoute>
+                    <GroupAdminView />
+                  </AdminProtectedRoute>
+                }
+              />
+            </Route>
             <Route
               path="/group"
               element={
@@ -126,7 +141,10 @@ function AppContent() {
               path="/search"
               element={<ProtectedRoute>{<SearchResultsPage />}</ProtectedRoute>}
             />
-            <Route path="/ads/payment/success" element={<PaymentSuccessPage />}/>
+            <Route
+              path="/ads/payment/success"
+              element={<PaymentSuccessPage />}
+            />
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
