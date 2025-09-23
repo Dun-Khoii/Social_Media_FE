@@ -4,13 +4,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   Send,
-  Smile,
   Reply,
   Image as ImageIcon,
   Edit3,
   Trash2,
   Check,
   XCircle,
+  Loader2,
 } from "lucide-react";
 import {
   CreateCommentData,
@@ -23,10 +23,12 @@ import {
   updateComment,
   deleteComment,
 } from "../api";
-import Avatar from "./Avatar";
 import Post from "./Post";
 import { useAuth } from "../contexts/AuthContext";
 import { ReactionButton } from "./Reactions";
+import { formatDateToAgo } from "../utils/ConvertDate";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 interface Comment {
   _id: number;
@@ -70,24 +72,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
   const [expandedRoots, setExpandedRoots] = useState<Set<number>>(new Set());
   const [expandedLevel1, setExpandedLevel1] = useState<Set<number>>(new Set());
   const { user } = useAuth();
-
-  const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-
-    const diffInMinutes = Math.floor(diffMs / (1000 * 60));
-    const diffInHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffInDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    const diffInWeeks = Math.floor(diffInDays / 7);
-
-    if (diffInMinutes < 1) return "Just now";
-    if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
-    if (diffInHours < 24) return `${diffInHours} hours ago`;
-    if (diffInDays < 7) return `${diffInDays} days ago`;
-
-    return `${diffInWeeks} weeks ago`;
-  };
+  const [commentLoading, setCommentLoading] = useState(false);
 
   const handleReactionChange = async (
     commentId: number,
@@ -177,20 +162,24 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
 
   const handleDeleteComment = async (commentId: number) => {
     try {
-      await deleteComment(commentId.toString());
+      const res = await deleteComment(commentId.toString());
 
-      const removeCommentFromList = (commentsList: Comment[]): Comment[] => {
-        return commentsList
-          .filter((comment) => comment._id !== commentId)
-          .map((comment) => ({
-            ...comment,
-            replies: comment.replies
-              ? removeCommentFromList(comment.replies)
-              : undefined,
-          }));
-      };
+      if (res?.status === 200) {
+        const removeCommentFromList = (commentsList: Comment[]): Comment[] => {
+          return commentsList
+            .filter((comment) => comment._id !== commentId)
+            .map((comment) => ({
+              ...comment,
+              replies: comment.replies
+                ? removeCommentFromList(comment.replies)
+                : undefined,
+            }));
+        };
 
-      setComments((prev) => removeCommentFromList(prev));
+        toast.success("Comment deleted successfully!");
+
+        setComments((prev) => removeCommentFromList(prev));
+      }
     } catch (error) {
       console.error("Error deleting comment:", error);
     }
@@ -356,6 +345,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
     if ((!newCommentText.trim() && !selectedImage) || !post || !user) return;
 
     try {
+      setCommentLoading(true);
       const data: CreateCommentData = {
         post_id: post._id,
         content: newCommentText.trim(),
@@ -374,7 +364,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
           fullName: user.fullName,
           avatar_url: user.avatar_url || "",
         },
-        content: newCommentText.trim(),
+        content: server.content,
         createdAt: server.createdAt || new Date().toISOString(),
         media: server.media || undefined,
         replies: [],
@@ -386,7 +376,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
       };
 
       setComments((prev) => {
-        if (!replyTo) return [newNode, ...prev];
+        if (!replyTo) return [...prev, newNode];
 
         const level =
           server.level ??
@@ -426,6 +416,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
       setReplyTo(null);
       setSelectedImage(null);
       setImagePreview(null);
+      setCommentLoading(false);
     } catch (err) {
       console.error("Error creating comment:", err);
     }
@@ -530,7 +521,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                 )}
               </div>
               <div className="text-xs text-gray-500 mt-1 flex items-center space-x-3">
-                <span>{formatDate(comment.createdAt)}</span>
+                <span>{formatDateToAgo(comment.createdAt)}</span>
                 <ReactionButton
                   reaction={comment.userReaction || null}
                   onChange={(newReaction) =>
@@ -554,12 +545,18 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                       <span>Edit</span>
                     </button>
                     <button
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Are you sure you want to delete this comment?"
-                          )
-                        ) {
+                      onClick={async () => {
+                        const result = await Swal.fire({
+                          title: "Are you sure you want to delete this comment?",
+                          text: "This action cannot be undone!",
+                          icon: "warning",
+                          showCancelButton: true,
+                          confirmButtonColor: "#d33",
+                          cancelButtonColor: "#3085d6",
+                          confirmButtonText: "Delete",
+                          cancelButtonText: "Cancel",
+                        });
+                        if (result.isConfirmed) {
                           handleDeleteComment(comment._id);
                         }
                       }}
@@ -677,13 +674,13 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
           className="relative z-50"
         >
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
-          <div className="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto scrollbar-hide">
+          <div className="fixed inset-0 flex items-center justify-center p-4 overflow-hidden scrollbar-hide">
             <Dialog.Panel
               as={motion.div}
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-scroll my-8 scrollbar-hide"
+              className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] overflow-hiden my-8 overflow-y-auto scrollbar-hide"
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500 sticky top-0 z-10">
                 <Dialog.Title className="text-xl font-bold text-white font-poppins">
@@ -699,7 +696,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
 
               <Post key={post._id} post={post} onCommentClick={() => {}} />
 
-              <div className="flex-1 min-h-0 overflow-y-auto p-6 scrollbar-hide">
+              <div className="flex-1 min-h-0 overflow-y-auto p-6">
                 <div className="space-y-6">
                   <CommentList comments={comments} />
                 </div>
@@ -724,10 +721,10 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                   </div>
                 )}
                 <div className="flex space-x-3">
-                  <Avatar
+                  <img
                     src={user?.avatar_url}
-                    name={user?.fullName || "Anonymous"}
-                    size="md"
+                    title={user?.fullName || "Anonymous"}
+                    className="w-10 h-10 rounded-full object-cover"
                   />
                   <div className="flex-1">
                     {imagePreview && (
@@ -774,16 +771,19 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                       >
                         <ImageIcon className="w-5 h-5" />
                       </label>
-                      <button className="p-3 text-gray-400 hover:text-yellow-500 transition-colors">
-                        <Smile className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={handleCreateComment}
-                        disabled={!newCommentText.trim() && !selectedImage}
-                        className="p-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Send className="w-5 h-5" />
-                      </button>
+                      {commentLoading ? (
+                        <div className="p-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl flex items-center justify-center">
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                        </div>
+                      ) : (
+                        <button
+                          onClick={handleCreateComment}
+                          disabled={!newCommentText.trim() && !selectedImage}
+                          className="p-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Send className="w-5 h-5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

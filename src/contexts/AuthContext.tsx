@@ -7,23 +7,24 @@ import {
   ReactNode,
 } from "react";
 import { TokenService } from "../api/tokenManager";
-import { 
-  api, 
-  getMe, 
-  loginApi, 
-  logoutApi, 
+import {
+  api,
+  getMe,
+  loginApi,
+  logoutApi,
   User,
   updateProfile,
   updateAvatar,
   updateCoverPhoto,
   deleteAccount,
+  verifyTwoFALogin,
 } from "../api";
-import { 
-  UpdateProfileData, 
-  UpdateAvatarData, 
+import {
+  UpdateProfileData,
+  UpdateAvatarData,
   UpdateCoverPhotoData,
   UserSetting,
-  UpdateUserSettingData 
+  UpdateUserSettingData,
 } from "../api/types";
 import { AxiosError } from "axios";
 
@@ -37,9 +38,17 @@ interface AuthContextType {
   updateAvatar: (data: UpdateAvatarData) => Promise<any>;
   updateCoverPhoto: (data: UpdateCoverPhotoData) => Promise<any>;
   getUserSettings: (userId: string) => Promise<UserSetting[]>;
-  updateUserSetting: (userId: string, data: UpdateUserSettingData) => Promise<any>;
+  updateUserSetting: (
+    userId: string,
+    data: UpdateUserSettingData
+  ) => Promise<any>;
   updateNotificationSettings: (userId: string, settings: any) => Promise<any>;
   deleteAccount: (password: string) => Promise<void>;
+  show2FAModal: boolean;
+  setShow2FAModal: (show: boolean) => void;
+  input2FACode: string;
+  setInput2FACode: (code: string) => void;
+  handleVerifyOtpLogin: (userId: string, code: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -47,6 +56,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [input2FACode, setInput2FACode] = useState<string>("");
+  const [show2FAModal, setShow2FAModal] = useState<boolean>(false);
 
   const init = useCallback(async () => {
     try {
@@ -97,6 +108,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string) => {
     try {
       const res = await loginApi({ email, password });
+
+      if (res.status !== 200) {
+        throw new Error("Login failed");
+      }
+      if (res.data.require2FA) {
+        setShow2FAModal(true);
+        setInput2FACode("");
+        return;
+      }
       TokenService.setAccessToken(res.data.accessToken);
 
       const userRes = await getMe();
@@ -120,7 +140,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Hàm cập nhật user data trong context
   const updateUser = (userData: Partial<User>) => {
-    setUser(prev => prev ? { ...prev, ...userData } : null);
+    setUser((prev) => (prev ? { ...prev, ...userData } : null));
   };
 
   // Hàm cập nhật profile
@@ -136,7 +156,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const handleUpdateAvatar = async (data: UpdateAvatarData) => {
     try {
       const response = await updateAvatar(data);
-      
+
       if (response.status === 200 || response.status === 201) {
         // Sử dụng avatar_url từ response như API mới trả về
         if (response.data.avatar_url) {
@@ -166,18 +186,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
   };
 
+  const handleVerifyOtpLogin = async (userId: string, code: string) => {
+    try {
+      const response = await verifyTwoFALogin(userId, code);
+      if (response.status === 200) {
+        TokenService.setAccessToken(response.data.accessToken);
+        const userRes = await getMe();
+        setUser(userRes.data);
+        setShow2FAModal(false);
+        setInput2FACode("");
+      }
+    } catch (error) {
+      console.error("2FA verification failed", error);
+      throw error;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ 
-      user, 
-      login, 
-      logout, 
-      loading,
-      updateUser,
-      updateProfile: handleUpdateProfile,
-      updateAvatar: handleUpdateAvatar,
-      updateCoverPhoto: handleUpdateCoverPhoto,
-      deleteAccount: handleDeleteAccount
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        logout,
+        loading,
+        updateUser,
+        updateProfile: handleUpdateProfile,
+        updateAvatar: handleUpdateAvatar,
+        updateCoverPhoto: handleUpdateCoverPhoto,
+        deleteAccount: handleDeleteAccount,
+        show2FAModal,
+        setShow2FAModal,
+        input2FACode,
+        setInput2FACode,
+        handleVerifyOtpLogin,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -301,6 +301,7 @@ export const useProfileData = (
     friends,
     friendRequests,
     userPosts,
+    setUserPosts,
     userPhotos,
     userVideos,
     userGroups,

@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight, Eye } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useStory } from "../../hooks/useStory";
 import likeIcon from "../../icons/like.png";
@@ -12,83 +11,84 @@ import StoryViewer from "./StoryViewer/StoryViewer";
 import Sidebar from "./Sidebar/Sidebar";
 import RightSidebar from "./RightSidebar/RightSidebar";
 
+const reactions = [
+  {
+    label: "Like",
+    type: "like",
+    icon: (
+      <img
+        src={likeIcon}
+        alt="Like"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+  {
+    label: "Love",
+    type: "love",
+    icon: (
+      <img
+        src={loveIcon}
+        alt="Love"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+  {
+    label: "Haha",
+    type: "haha",
+    icon: (
+      <img
+        src={hahaIcon}
+        alt="Haha"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+  {
+    label: "Wow",
+    type: "wow",
+    icon: (
+      <img
+        src={wowIcon}
+        alt="Wow"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+  {
+    label: "Sad",
+    type: "sad",
+    icon: (
+      <img
+        src={sadIcon}
+        alt="Sad"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+  {
+    label: "Angry",
+    type: "angry",
+    icon: (
+      <img
+        src={angryIcon}
+        alt="Angry"
+        className="w-6 h-6 object-contain"
+        loading="lazy"
+      />
+    ),
+  },
+];
+
 const StoryLayout = () => {
   const { user } = useAuth();
   const { ...props } = useStory();
-  const reactions = [
-    {
-      label: "Like",
-      type: "like",
-      icon: (
-        <img
-          src={likeIcon}
-          alt="Like"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-    {
-      label: "Love",
-      type: "love",
-      icon: (
-        <img
-          src={loveIcon}
-          alt="Love"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-    {
-      label: "Haha",
-      type: "haha",
-      icon: (
-        <img
-          src={hahaIcon}
-          alt="Haha"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-    {
-      label: "Wow",
-      type: "wow",
-      icon: (
-        <img
-          src={wowIcon}
-          alt="Wow"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-    {
-      label: "Sad",
-      type: "sad",
-      icon: (
-        <img
-          src={sadIcon}
-          alt="Sad"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-    {
-      label: "Angry",
-      type: "angry",
-      icon: (
-        <img
-          src={angryIcon}
-          alt="Angry"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      ),
-    },
-  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-white to-[#E02F75]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38] flex">

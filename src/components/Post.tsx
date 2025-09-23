@@ -13,12 +13,14 @@ import {
   Lock,
   Users,
 } from "lucide-react";
+import ReportPopup from "./Report";
 import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
 import Avatar from "./Avatar";
 import { ReactionButton } from "./Reactions";
 import {
   countCommentsOfPost,
+  deletePost,
   getPostReactions,
   getUserReactionsForPosts,
   increasePostViewCount,
@@ -28,6 +30,9 @@ import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAuth } from "../contexts/AuthContext";
+import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
+import SharePopup from "./SharePopup";
 
 import likeIcon from "../icons/like.png";
 import loveIcon from "../icons/love.png";
@@ -35,16 +40,86 @@ import hahaIcon from "../icons/haha.png";
 import wowIcon from "../icons/wow.png";
 import sadIcon from "../icons/sad.png";
 import angryIcon from "../icons/angry.png";
-import SharePopup from "./SharePopup";
 
 interface PostProps {
   post: PostType;
   onCommentClick?: () => void;
+  onPostDeleted?: (postId: string) => void;
 }
 
-const Post = ({ post, onCommentClick }: PostProps) => {
+// Function to get reaction icon
+const getReactionIcon = (reactionType: string) => {
+  switch (reactionType) {
+    case "like":
+      return (
+        <img
+          src={likeIcon}
+          alt="Like"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "love":
+      return (
+        <img
+          src={loveIcon}
+          alt="Love"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "haha":
+      return (
+        <img
+          src={hahaIcon}
+          alt="Haha"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "wow":
+      return (
+        <img
+          src={wowIcon}
+          alt="Wow"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "sad":
+      return (
+        <img
+          src={sadIcon}
+          alt="Sad"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "angry":
+      return (
+        <img
+          src={angryIcon}
+          alt="Angry"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    default:
+      return (
+        <img
+          src={likeIcon}
+          alt="Like"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+  }
+};
+
+const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
   const [showSharePopup, setShowSharePopup] = useState(false);
+  const [showReportPopup, setShowReportPopup] = useState(false);
   const [reactionData, setReactionData] = useState<{
     reactions: any[];
     counts: { _id: string; count: number }[];
@@ -114,12 +189,29 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     setShowDropdown(false);
   };
 
-  const handleDelete = () => {
-    setShowDropdown(false);
+  const handleDelete = async () => {
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "You won't be able to revert this!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+    });
+
+    if (result.isConfirmed) {
+      const res = await deletePost(post._id);
+      if (res.status === 200) {
+        toast.success("Post deleted successfully!");
+        onPostDeleted?.(post._id);
+      }
+      setShowDropdown(false);
+    }
   };
 
   const handleReport = () => {
     setShowDropdown(false);
+    setShowReportPopup(true);
   };
 
   // Convert post media to MediaObj format for gallery
@@ -156,74 +248,6 @@ const Post = ({ post, onCommentClick }: PostProps) => {
   // For backward compatibility, use totalReactions as likesCount
   const likesCount = totalReactions;
 
-  // Function to get reaction icon
-  const getReactionIcon = (reactionType: string) => {
-    switch (reactionType) {
-      case "like":
-        return (
-          <img
-            src={likeIcon}
-            alt="Like"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      case "love":
-        return (
-          <img
-            src={loveIcon}
-            alt="Love"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      case "haha":
-        return (
-          <img
-            src={hahaIcon}
-            alt="Haha"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      case "wow":
-        return (
-          <img
-            src={wowIcon}
-            alt="Wow"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      case "sad":
-        return (
-          <img
-            src={sadIcon}
-            alt="Sad"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      case "angry":
-        return (
-          <img
-            src={angryIcon}
-            alt="Angry"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-      default:
-        return (
-          <img
-            src={likeIcon}
-            alt="Like"
-            className="w-6 h-6 object-contain"
-            loading="lazy"
-          />
-        );
-    }
-  };
   const ref = useRef<HTMLDivElement | null>(null);
   const [viewed, setViewed] = useState(false);
 
@@ -644,7 +668,9 @@ const Post = ({ post, onCommentClick }: PostProps) => {
               whileHover={{ scale: 1.1, rotate: 5 }}
               whileTap={{ scale: 0.9 }}
               className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
-              onClick={() => {setShowSharePopup(true)}}
+              onClick={() => {
+                setShowSharePopup(true);
+              }}
             >
               <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Share</span>
@@ -689,6 +715,16 @@ const Post = ({ post, onCommentClick }: PostProps) => {
         isOpen={showSharePopup}
         onClose={() => setShowSharePopup(false)}
         shared_post_id={post._id}
+      />
+      <ReportPopup
+        isOpen={showReportPopup}
+        onClose={() => setShowReportPopup(false)}
+        postId={post._id}
+        postAuthor={{
+          _id: post.author._id,
+          username: post.author.username,
+          fullName: post.author.fullName,
+        }}
       />
     </>
   );

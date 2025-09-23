@@ -28,6 +28,7 @@ interface TabContentProps {
     canViewFriends: boolean;
     canViewGroups: boolean;
   };
+  setUserPosts: React.Dispatch<React.SetStateAction<PostType[]>>;
 }
 
 const TabContent: React.FC<TabContentProps> = ({
@@ -42,8 +43,12 @@ const TabContent: React.FC<TabContentProps> = ({
   handleCommentClick,
   respondToFriendRequest,
   privacyFlags,
+  setUserPosts,
 }) => {
   const isTabLoading = tabLoading[activeTab] || false;
+  const handleDelete = (postId: string) => {
+    setUserPosts((prev) => prev.filter((post) => post._id !== postId));
+  };
 
   // if (activeTab === "posts" && !privacyFlags?.canViewPosts) {
   //   return <div>You do not have permission to view this person's post.</div>;
@@ -120,6 +125,7 @@ const TabContent: React.FC<TabContentProps> = ({
                 onCommentClick={() => {
                   handleCommentClick(post);
                 }}
+                onPostDeleted={handleDelete}
               />
             ))
           ) : (

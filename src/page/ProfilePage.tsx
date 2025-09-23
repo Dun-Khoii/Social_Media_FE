@@ -38,6 +38,7 @@ const ProfilePage = () => {
     userVideos,
     followers,
     following,
+    setUserPosts,
     suggestions,
     joinedGroups,
     groups,
@@ -141,19 +142,19 @@ const ProfilePage = () => {
 
   return (
     <>
-      <div className='min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300'>
+      <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-[#010030] dark:via-gray-900 dark:to-[#050C38]via-gray-900 transition-all duration-300">
         {/* Header */}
-        <div className='fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4'>
-          <div className='lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]'>
+        <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
+          <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">
             <Header />
           </div>
         </div>
 
         {/* Main Content with proper top spacing */}
-        <div className='max-w-6xl mx-auto flex flex-col lg:flex-row gap-7 px-4 lg:px-12 pt-20 sm:pt-20 md:pt-24 pb-4 lg:pb-12'>
+        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-7 px-4 lg:px-12 pt-20 sm:pt-20 md:pt-24 pb-4 lg:pb-12">
           {/* Main Content */}
-          <div className='flex-1 order-1'>
-            <div className='space-y-6'>
+          <div className="flex-1 order-1">
+            <div className="space-y-6">
               {/* Profile Header */}
               <ProfileHeader
                 user={user}
@@ -162,7 +163,7 @@ const ProfilePage = () => {
               />
 
               {/* Tabs */}
-              <div className='bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700'>
+              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
                 {/* Mobile: Horizontal Scroll Tabs */}
                 <ProfileTabs
                   activeTab={activeTab}
@@ -178,7 +179,7 @@ const ProfilePage = () => {
                 />
 
                 {/* Tab Content */}
-                <div className='p-4 sm:p-6'>
+                <div className="p-4 sm:p-6">
                   <TabContent
                     activeTab={activeTab}
                     tabLoading={tabLoading}
@@ -190,13 +191,16 @@ const ProfilePage = () => {
                     groups={groups}
                     handleCommentClick={handleCommentClick}
                     respondToFriendRequest={respondToFriendRequest}
-                    privacyFlags={privacyFlags || {
-                      canViewPosts: false,
-                      canViewPhotos: false,
-                      canViewVideos: false,
-                      canViewFriends: false,
-                      canViewGroups: false,
-                    }}
+                    privacyFlags={
+                      privacyFlags || {
+                        canViewPosts: false,
+                        canViewPhotos: false,
+                        canViewVideos: false,
+                        canViewFriends: false,
+                        canViewGroups: false,
+                      }
+                    }
+                    setUserPosts={setUserPosts}
                   />
                 </div>
               </div>

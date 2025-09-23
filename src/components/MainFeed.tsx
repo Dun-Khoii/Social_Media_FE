@@ -22,6 +22,7 @@ const MainFeed: React.FC = () => {
     error,
     loadMore,
     refresh,
+    setData,
   } = useInfinityScroll<PostType>({
     fetchFunction: async (page, limit) => {
       const res = await getAllPosts(page, limit); // bạn cần sửa getAllPosts nhận page + limit
@@ -51,7 +52,12 @@ const MainFeed: React.FC = () => {
     },
     [loading, hasMore, loadMore]
   );
-
+  const handleDelete = (postId: string) => {
+    setData((prev) => prev.filter((post) => post._id !== postId));
+  };
+  const handlePostCreated = (newPost: PostType) => {
+    setData((prev) => [newPost, ...prev]);
+  };
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 min-h-screen">
       {/* Stories Section */}
@@ -98,6 +104,7 @@ const MainFeed: React.FC = () => {
                 <Post
                   post={post}
                   onCommentClick={() => handleCommentClick(post)}
+                  onPostDeleted={handleDelete}
                 />
               </div>
             );
@@ -107,6 +114,7 @@ const MainFeed: React.FC = () => {
                 key={post._id}
                 post={post}
                 onCommentClick={() => handleCommentClick(post)}
+                onPostDeleted={handleDelete}
               />
             );
           }

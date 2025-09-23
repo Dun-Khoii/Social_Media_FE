@@ -15,9 +15,6 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
-import MessagingPopup from "./components/MessagingPopup";
-import SettingsPopup from "./components/SettingsPopup";
-import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
 import SearchResultsPage from "./page/SearchResultsPage";
@@ -45,7 +42,8 @@ function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
 
   // Nếu đang ở trang login thì không render global components
-  const hideGlobal = location.pathname === "/login";
+  const hideGlobal =
+    location.pathname === "/login" || location.pathname.startsWith("/admin");
   const {
     showPostPopup,
     setShowPostPopup,
@@ -57,6 +55,7 @@ function LayoutWithGlobalComponents({ children }) {
     currentMediaIndex,
     setShowMediaGallery,
   } = useApp();
+  const { show2FAModal } = useAuth();
   return (
     <>
       {children}
@@ -90,12 +89,17 @@ function LayoutWithGlobalComponents({ children }) {
               />
             </div>
           )}
+          {show2FAModal && <TwoFactorEnable />}
         </>
       )}
     </>
   );
 }
 import LoadingScreen from "../src/components/Load/LoadingScreen";
+import { useAuth } from "./contexts/AuthContext";
+import TwoFactorEnable from "./components/2FA/2FAEnable";
+import Dashboard from "./SUPER_ADMIN/Home.admin";
+import AdminRouter from "./SUPER_ADMIN/AdminRouter";
 
 function AppContent() {
   return (
@@ -140,7 +144,6 @@ function AppContent() {
               path="/group/:groupId"
               element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}
             >
-             
               <Route
                 path="admin"
                 element={
@@ -149,7 +152,7 @@ function AppContent() {
                   </AdminProtectedRoute>
                 }
               />
-          </Route>
+            </Route>
             <Route
               path="/group"
               element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
@@ -194,6 +197,9 @@ function AppContent() {
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
+        <Routes>
+          <Route path="/admin/*" element={<AdminRouter />} />
+        </Routes>
       </Router>
     </div>
   );
@@ -206,7 +212,7 @@ function App() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setFade(true);
-      setTimeout(() => setLoading(false), 1000); 
+      setTimeout(() => setLoading(false), 1000);
     }, 1000);
     return () => clearTimeout(timer);
   }, []);

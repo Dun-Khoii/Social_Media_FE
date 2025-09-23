@@ -22,7 +22,10 @@ interface PostPopupProps {
   onClose: () => void;
 }
 
-const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
+const PostPopup: React.FC<PostPopupProps> = ({
+  isOpen,
+  onClose,
+}) => {
   const [content, setContent] = useState("");
   const [selectedPrivacy, setSelectedPrivacy] = useState("Public");
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -56,7 +59,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
     if (content.trim() && !isSubmitting) {
       setIsSubmitting(true);
       try {
-        await createPost({
+        const res = await createPost({
           content: content.trim(),
           privacy: selectedPrivacy,
           media: attachments.length > 0 ? attachments : undefined,

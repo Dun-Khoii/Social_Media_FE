@@ -27,6 +27,7 @@ import Avatar from "./Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import { useUserSettings } from "../hooks/useUserSettings";
 import { getSettingPrivacy, updateMultiPrivacySettings } from "../api";
+import TwoFADisable from "./2FA/2FADisable";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -35,7 +36,9 @@ interface SettingsPopupProps {
 
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const { isDark, toggleTheme } = useTheme();
-  const { user, updateProfile, updateAvatar } = useAuth();
+  const { user, updateProfile, updateAvatar, show2FAModal, setShow2FAModal } =
+    useAuth();
+  const [show2FADisableModal, setShow2FADisableModal] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, "");
@@ -88,7 +91,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
-    twoFactorEnabled: false,
+    twoFactorEnabled: user?.twoFAEnabled || false,
   });
 
   // Load user settings when component mounts
@@ -452,41 +455,67 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         </div>
       </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-          Two-Factor Authentication
+      {/* 2FA Section */}
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+          Xác Thực Hai Yếu Tố (2FA)
         </h3>
-        <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-          <div>
-            <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-              Enable 2FA
-            </h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Add an extra layer of security to your account
-            </p>
+
+        {user?.twoFAEnabled ? (
+          // 2FA đã bật - hiển thị nút tắt
+          <div className="flex items-center justify-between p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                <Shield className="w-5 h-5 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 dark:text-white text-sm">
+                  2FA đã được bật
+                </h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Tài khoản của bạn được bảo vệ bởi xác thực hai yếu tố
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShow2FADisableModal(true);
+              }}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all duration-200 hover:shadow-lg text-sm"
+            >
+              Tắt 2FA
+            </button>
           </div>
-          <button
-            onClick={() =>
-              setSecurityData((prev) => ({
-                ...prev,
-                twoFactorEnabled: !prev.twoFactorEnabled,
-              }))
-            }
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-              securityData.twoFactorEnabled
-                ? "bg-gradient-to-r from-purple-500 to-pink-500"
-                : "bg-gray-300 dark:bg-gray-600"
-            }`}
-          >
-            <span
-              className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-                securityData.twoFactorEnabled
-                  ? "translate-x-5"
-                  : "translate-x-1"
-              }`}
-            />
-          </button>
-        </div>
+        ) : (
+          // 2FA chưa bật - hiển thị nút bật
+          <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-gray-100 dark:bg-gray-600 rounded-lg">
+                <Shield className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 dark:text-white text-sm">
+                  Bật 2FA
+                </h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Thêm lớp bảo mật cho tài khoản của bạn
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setShow2FAModal(true);
+              }}
+              className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 text-sm"
+            >
+              Setup 2FA
+            </button>
+          </div>
+        )}
       </div>
       <button
         onClick={() => {
@@ -810,112 +839,127 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <Dialog
-          as={motion.div}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          open={isOpen}
-          onClose={onClose}
-          className="relative z-50"
-        >
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+    <>
+      <AnimatePresence>
+        {isOpen && (
+          <Dialog
+            as={motion.div}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            open={isOpen}
+            onClose={onClose}
+            className="relative z-50"
+          >
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
 
-          <div className="fixed inset-0 flex items-center justify-center p-2 sm:p-4">
-            <Dialog.Panel
-              as={motion.div}
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-4xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[95vh] overflow-hidden"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-[#6700A3] to-[#E02F75]">
-                <Dialog.Title className="text-base font-bold text-white font-poppins">
-                  Settings
-                </Dialog.Title>
-                <button
-                  onClick={onClose}
-                  className="p-1.5 text-white/80 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+            <div className="fixed inset-0 flex items-center justify-center p-2 sm:p-4">
+              <Dialog.Panel
+                as={motion.div}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className={`w-full max-w-4xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[95vh] overflow-hidden ${
+                  show2FAModal || show2FADisableModal
+                    ? "pointer-events-none"
+                    : "pointer-events-auto"
+                }`}
+              >
+                {/* Header */}
+                <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-[#6700A3] to-[#E02F75]">
+                  <Dialog.Title className="text-base font-bold text-white font-poppins">
+                    Settings
+                  </Dialog.Title>
+                  <button
+                    onClick={onClose}
+                    className="p-1.5 text-white/80 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
 
-              {message && (
-                <div
-                  className={`p-3 rounded-lg ${
-                    message.type === "success"
-                      ? "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200"
-                      : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200"
-                  }`}
-                >
-                  <div className="flex items-center">
-                    {message.type === "success" ? (
-                      <CheckCircle className="w-5 h-5 mr-2" />
-                    ) : (
-                      <AlertCircle className="w-5 h-5 mr-2" />
-                    )}
-                    <span>{message.text}</span>
+                {message && (
+                  <div
+                    className={`p-3 rounded-lg ${
+                      message.type === "success"
+                        ? "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200"
+                        : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200"
+                    }`}
+                  >
+                    <div className="flex items-center">
+                      {message.type === "success" ? (
+                        <CheckCircle className="w-5 h-5 mr-2" />
+                      ) : (
+                        <AlertCircle className="w-5 h-5 mr-2" />
+                      )}
+                      <span>{message.text}</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col lg:flex-row h-[calc(85vh-100px)]">
+                  {/* Sidebar */}
+                  <div className="w-full lg:w-56 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-gray-700 p-2">
+                    <nav className="flex lg:flex-col space-x-1 lg:space-x-0 lg:space-y-1 overflow-x-auto lg:overflow-x-visible">
+                      {tabs.map((tab, index) => (
+                        <button
+                          key={tab.name}
+                          onClick={() => setActiveTab(index)}
+                          className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-all duration-200 whitespace-nowrap text-sm ${
+                            activeTab === index
+                              ? "bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white shadow-lg"
+                              : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                          }`}
+                        >
+                          <tab.icon className="w-4 h-4" />
+                          <span className="font-medium">{tab.name}</span>
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 overflow-y-auto">
+                    <div className="p-4">{renderTabContent()}</div>
                   </div>
                 </div>
-              )}
 
-              <div className="flex flex-col lg:flex-row h-[calc(85vh-100px)]">
-                {/* Sidebar */}
-                <div className="w-full lg:w-56 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-gray-700 p-2">
-                  <nav className="flex lg:flex-col space-x-1 lg:space-x-0 lg:space-y-1 overflow-x-auto lg:overflow-x-visible">
-                    {tabs.map((tab, index) => (
-                      <button
-                        key={tab.name}
-                        onClick={() => setActiveTab(index)}
-                        className={`flex items-center space-x-2 px-3 py-2 rounded-lg transition-all duration-200 whitespace-nowrap text-sm ${
-                          activeTab === index
-                            ? "bg-gradient-to-r from-[#6700A3] to-[#E02F75] text-white shadow-lg"
-                            : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                        }`}
-                      >
-                        <tab.icon className="w-4 h-4" />
-                        <span className="font-medium">{tab.name}</span>
-                      </button>
-                    ))}
-                  </nav>
+                {/* Footer */}
+                <div className="flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3 p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
+                  <button
+                    onClick={onClose}
+                    className="bg-gray-300 w-full rounded-lg sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSave}
+                    disabled={loading}
+                    className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    <span>{loading ? "Saving..." : "Save Changes"}</span>
+                  </button>
                 </div>
-
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto">
-                  <div className="p-4">{renderTabContent()}</div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3 p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
-                <button
-                  onClick={onClose}
-                  className="bg-gray-300 w-full rounded-lg sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  ) : (
-                    <Save className="w-4 h-4" />
-                  )}
-                  <span>{loading ? "Saving..." : "Save Changes"}</span>
-                </button>
-              </div>
-            </Dialog.Panel>
-          </div>
-        </Dialog>
-      )}
-    </AnimatePresence>
+              </Dialog.Panel>
+            </div>
+          </Dialog>
+        )}
+      </AnimatePresence>
+      {/* 2FA Disable Modal */}
+      <TwoFADisable
+        isOpen={show2FADisableModal}
+        onClose={() => setShow2FADisableModal(false)}
+        onSuccess={() => {
+          // Có thể refresh user data hoặc update UI
+          console.log("2FA đã được tắt thành công");
+        }}
+      />
+    </>
   );
 };
 
