@@ -79,7 +79,9 @@ export async function forgotPassword(data: ForgotPasswordData) {
 }
 
 export async function resetPassword(data: ResetPasswordData) {
-  return api.post("/user/reset-password", data);
+  return api.post(`/user/reset-password?token=${data.token}`, {
+    newPassword: data.newPassword,
+  });
 }
 
 export const getMe = () => {
@@ -136,6 +138,6 @@ export async function verifyTwoFA(token: string) {
 export async function disableTwoFA(token: string) {
   return api.post("/user/2fa/disable", { token });
 }
-export async function verifyTwoFALogin(userId: string, token: string) {
-  return api.post("/user/2fa/verify-login", { userId, token });
+export async function verifyTwoFALogin(userId: string, code: string) {
+  return api.post("/user/2fa/verify-login", { userId, code });
 }

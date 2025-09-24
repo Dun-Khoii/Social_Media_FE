@@ -133,44 +133,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       setLoading(false);
     }
   };
-  //   setLoading(true);
-  //   try {
-  //     // Cập nhật thông báo qua email
-  //     await updateSetting(
-  //       "notifications.email",
-  //       notificationSettings.emailNotifications.toString(),
-  //       "private"
-  //     );
-
-  //     // Cập nhật thông báo đẩy
-  //     await updateSetting(
-  //       "notifications.push",
-  //       notificationSettings.pushNotifications.toString(),
-  //       "private"
-  //     );
-
-  //     // Cập nhật thông báo nhóm
-  //     await updateSetting(
-  //       "notifications.group",
-  //       notificationSettings.groupNotifications.toString(),
-  //       "private"
-  //     );
-
-  //     // Cập nhật thông báo tin nhắn
-  //     await updateSetting(
-  //       "notifications.message",
-  //       notificationSettings.messageNotifications.toString(),
-  //       "private"
-  //     );
-
-  //     showMessage("success", "Notification settings updated!");
-  //   } catch (error) {
-  //     console.error("Error updating notifications:", error);
-  //     showMessage("error", "Failed to update notification settings.");
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
 
   const handleSaveAccount = async () => {
     setLoading(true);
@@ -452,13 +414,20 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </button>
             </div>
           </div>
+          <button
+            onClick={() => {}}
+            className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Change password</span>
+          </button>
         </div>
       </div>
 
       {/* 2FA Section */}
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Xác Thực Hai Yếu Tố (2FA)
+          Two-factor Authentication (2FA)
         </h3>
 
         {user?.twoFAEnabled ? (
@@ -470,10 +439,10 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </div>
               <div>
                 <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-                  2FA đã được bật
+                  2FA enabled
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Tài khoản của bạn được bảo vệ bởi xác thực hai yếu tố
+                  Your account is protected by two-factor authentication
                 </p>
               </div>
             </div>
@@ -485,7 +454,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               }}
               className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all duration-200 hover:shadow-lg text-sm"
             >
-              Tắt 2FA
+              Disable 2FA
             </button>
           </div>
         ) : (
@@ -497,10 +466,10 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </div>
               <div>
                 <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-                  Bật 2FA
+                  Enable 2FA
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Thêm lớp bảo mật cho tài khoản của bạn
+                  Add an extra layer of security to your account
                 </p>
               </div>
             </div>
@@ -517,16 +486,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </div>
         )}
       </div>
-      <button
-        onClick={() => {
-          onClose();
-          window.open("/changepassword", "_blank");
-        }}
-        className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
-      >
-        <Lock className="w-4 h-4" />
-        <span>Change password</span>
-      </button>
     </div>
   );
 

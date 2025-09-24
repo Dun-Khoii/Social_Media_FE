@@ -339,7 +339,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     </div>
                   </div>
 
-                  <div className="py-2">
+                  <div className="py-0">
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button
@@ -392,7 +392,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     </HeadlessMenu.Item>
                   </div>
 
-                  <div className="border-t border-white/20 dark:border-gray-700/50 py-2">
+                  <div className="border-t border-white/20 dark:border-gray-700/50 py-0">
                     <HeadlessMenu.Item>
                       {({ active }) => (
                         <motion.button

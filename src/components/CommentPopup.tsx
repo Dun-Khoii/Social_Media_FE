@@ -684,7 +684,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500 sticky top-0 z-10">
                 <Dialog.Title className="text-xl font-bold text-white font-poppins">
-                  Comments
+                  {post.user_id.fullName}'s Article
                 </Dialog.Title>
                 <button
                   onClick={onClose}

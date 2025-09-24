@@ -18,11 +18,11 @@ import {
   updateCoverPhoto,
   deleteAccount,
   verifyTwoFALogin,
-} from "../api";
-import {
   UpdateProfileData,
   UpdateAvatarData,
   UpdateCoverPhotoData,
+} from "../api";
+import {
   UserSetting,
   UpdateUserSettingData,
 } from "../api/types";
@@ -49,6 +49,7 @@ interface AuthContextType {
   input2FACode: string;
   setInput2FACode: (code: string) => void;
   handleVerifyOtpLogin: (userId: string, code: string) => Promise<void>;
+  pendingUser: { userId: string } | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -58,28 +59,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [input2FACode, setInput2FACode] = useState<string>("");
   const [show2FAModal, setShow2FAModal] = useState<boolean>(false);
-
+  const [pendingUser, setPendingUser] = useState<{ userId: string } | null>(null);
   const init = useCallback(async () => {
     try {
       let token = TokenService.getAccessToken();
 
       if (!token) {
-        const refreshRes = await api.post("/refresh", {});
-        const newToken = refreshRes.data.accessToken;
+        const res = await api.post("/refresh", {}, { withCredentials: true });
+        const newToken = res.data.accessToken;
+
         TokenService.setAccessToken(newToken);
+        const meRes = await getMe();
+        setUser(meRes.data);
       }
 
       if (token) {
         const meRes = await getMe();
         setUser(meRes.data);
+        return;
       }
     } catch (err) {
-      if (err instanceof AxiosError && err.response?.status === 401) {
-        TokenService.clear();
-        setUser(null);
-      } else {
-        console.error("Auth init error", err);
-      }
+      console.error("Auth initialization error", err);
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -95,7 +96,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           TokenService.setAccessToken(e.newValue);
           init(); // load lại user
         } else {
-          setUser(null);
+          init();
         }
       }
     };
@@ -109,12 +110,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const res = await loginApi({ email, password });
 
-      if (res.status !== 200) {
-        throw new Error("Login failed");
-      }
       if (res.data.require2FA) {
+        setPendingUser({ userId: res.data.userId });
         setShow2FAModal(true);
-        setInput2FACode("");
         return;
       }
       TokenService.setAccessToken(res.data.accessToken);
@@ -209,6 +207,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         logout,
         loading,
+        pendingUser,
         updateUser,
         updateProfile: handleUpdateProfile,
         updateAvatar: handleUpdateAvatar,

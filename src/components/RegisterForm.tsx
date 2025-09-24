@@ -241,6 +241,8 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
           />
           <button
             type="button"
+            title={showPassword ? "Hide Password" : "Show Password"}
+            tabIndex={-1}
             className="absolute inset-y-0 right-0 pr-2 flex items-center transition-colors duration-200"
             onClick={() => setShowPassword(!showPassword)}
           >

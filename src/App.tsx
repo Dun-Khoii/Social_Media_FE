@@ -43,7 +43,10 @@ function LayoutWithGlobalComponents({ children }) {
 
   // Nếu đang ở trang login thì không render global components
   const hideGlobal =
-    location.pathname === "/login" || location.pathname.startsWith("/admin");
+    location.pathname === "/login" ||
+    location.pathname.startsWith("/admin") ||
+    location.pathname === "/forgot-password" ||
+    location.pathname === "/reset-password";
   const {
     showPostPopup,
     setShowPostPopup,
@@ -61,7 +64,6 @@ function LayoutWithGlobalComponents({ children }) {
       {children}
       {!hideGlobal && (
         <>
-          <ToastContainer position="top-right" autoClose={3000} />
           <ChatWidget />
           <CallNotification />
           <PostPopup
@@ -100,16 +102,27 @@ import { useAuth } from "./contexts/AuthContext";
 import TwoFactorEnable from "./components/2FA/2FAEnable";
 import Dashboard from "./SUPER_ADMIN/Home.admin";
 import AdminRouter from "./SUPER_ADMIN/AdminRouter";
+import ForgotPasswordPage from "./page/forgotPasswordPage";
+import ResetPasswordPage from "./page/ResetPassword";
 
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
       <Router>
+        <ToastContainer position="top-right" autoClose={3000} />
         <LayoutWithGlobalComponents>
           <Routes>
             <Route
               path="/login"
               element={<PublicRoute>{<AuthPage />}</PublicRoute>}
+            />
+            <Route
+              path="/forgot-password"
+              element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>}
+            />
+            <Route
+              path="/reset-password"
+              element={<PublicRoute>{<ResetPasswordPage />}</PublicRoute>}
             />
             <Route path="/game" element={<FlutterEmbed />} />
             <Route

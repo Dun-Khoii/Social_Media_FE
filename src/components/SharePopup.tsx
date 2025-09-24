@@ -17,7 +17,26 @@ type SharePopupProps = {
   onClose: () => void;
   shared_post_id: string;
 };
-
+const privacyOptions = [
+  {
+    id: "Public",
+    label: "Public",
+    icon: Globe,
+    description: "Everyone can see this post",
+  },
+  {
+    id: "Friends",
+    label: "Friends",
+    icon: Users,
+    description: "Only friends can see this post",
+  },
+  {
+    id: "Private",
+    label: "Private",
+    icon: Lock,
+    description: "Only you can see this post",
+  },
+];
 const SharePopup: React.FC<SharePopupProps> = ({
   isOpen,
   onClose,
@@ -27,27 +46,6 @@ const SharePopup: React.FC<SharePopupProps> = ({
   const [selectedPrivacy, setSelectedPrivacy] = useState("Public");
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const privacyOptions = [
-    {
-      id: "Public",
-      label: "Public",
-      icon: Globe,
-      description: "Everyone can see this post",
-    },
-    {
-      id: "Friends",
-      label: "Friends",
-      icon: Users,
-      description: "Only friends can see this post",
-    },
-    {
-      id: "Private",
-      label: "Private",
-      icon: Lock,
-      description: "Only you can see this post",
-    },
-  ];
 
   const handleSubmit = async () => {
     if (content.trim() && !isSubmitting) {

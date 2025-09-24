@@ -141,7 +141,7 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
         const res = await getUserReactionsForPosts(post._id);
         const reactionResponse = await getPostReactions(post._id);
         const resCountComments = await countCommentsOfPost(post._id);
-        setReaction(res.data.type || "");
+        setReaction(res.data?.type || "");
         setReactionData(reactionResponse.data || { reactions: [], counts: [] });
         setCountComments(resCountComments.data || 0);
       } catch (error) {

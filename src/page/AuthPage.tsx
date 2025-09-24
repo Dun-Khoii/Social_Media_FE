@@ -4,9 +4,13 @@ import RegisterForm from "../components/RegisterForm";
 import PekodaLogo from "../components/PekodaLogo";
 import { Stars, Sparkles, Download } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "react-toastify";
+import { useAuth } from "../contexts/AuthContext";
+import Verify2FA from "../components/2FA/Verify2FA";
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const { show2FAModal, setShow2FAModal, pendingUser } = useAuth();
 
   const toggleMode = () => {
     setIsLogin(!isLogin);
@@ -67,13 +71,6 @@ const AuthPage = () => {
 
                 {/* Download App */}
                 <motion.div
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                  whileHover={{
-                    scale: 1.02,
-                    boxShadow: "0 20px 40px rgba(224, 47, 117, 0.15)",
-                  }}
                   className="mt-2 bg-gradient-to-br from-[#FCCBF0]/40 to-[#FF5A57]/20 dark:from-[#1B2062]/30 dark:to-[#6700A3]/20 backdrop-blur-sm rounded-2xl p-4 text-center border border-[#E02F75]/20 dark:border-[#6700A3]/30"
                   style={{
                     backdropFilter: "blur(10px)",
@@ -81,21 +78,30 @@ const AuthPage = () => {
                   }}
                 >
                   <motion.div
-                    whileHover={{
-                      rotate: 360,
-                      scale: 1.1,
-                    }}
                     transition={{ duration: 0.6 }}
-                    className="w-12 h-12 bg-gradient-to-br from-black to-[#FF5A57]/20 rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg"
+                    className="w-12 h-12 bg-gradient-to-br from-[#E02F75] to-[#6700A3] rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg"
                   >
                     <Download className="w-6 h-6 text-white" />
                   </motion.div>
                   <h4 className="font-semibold text-gray-900 dark:text-white mb-2 font-poppins">
                     Download the App
                   </h4>
-                  <button className="group group-hover:before:duration-500 group-hover:after:duration-500 after:duration-500 hover:border-rose-300 hover:before:[box-shadow:_20px_20px_20px_30px_#a21caf] duration-500 before:duration-500 hover:duration-500 underline underline-offset-2 hover:after:-right-8 hover:before:right-12 hover:before:-bottom-8 hover:before:blur hover:underline hover:underline-offset-4 origin-left hover:decoration-2 hover:text-rose-300 relative bg-neutral-800 h-12 w-52 border text-left p-3 text-gray-50 text-base font-bold rounded-lg overflow-hidden before:absolute before:w-12 before:h-12 before:content[''] before:right-1 before:top-1 before:z-10 before:bg-violet-500 before:rounded-full before:blur-lg after:absolute after:z-10 after:w-20 after:h-20 after:content[''] after:bg-rose-300 after:right-8 after:top-3 after:rounded-full after:blur-lg">
-                    Download App
-                  </button>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Experience the full Pekoda on mobile devices
+                  </p>
+                  <motion.button
+                    whileHover={{
+                      scale: 1.05,
+                      boxShadow: "0 10px 25px rgba(224, 47, 117, 0.4)",
+                    }}
+                    onClick={() => {
+                      toast.info("This feature is coming soon!");
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-full bg-gradient-to-r from-[#E02F75] to-[#6700A3] text-white py-2.5 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-[#E02F75]/25"
+                  >
+                    Download
+                  </motion.button>
                 </motion.div>
               </div>
             </div>
@@ -153,6 +159,12 @@ const AuthPage = () => {
           <p className="text-xs">© 2025 Pekoda.</p>
         </div>
       </div>
+      <Verify2FA
+        isOpen={show2FAModal}
+        onClose={() => setShow2FAModal(false)}
+        actionType="login"
+        userId={pendingUser?.userId}
+      />
     </div>
   );
 };
