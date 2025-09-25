@@ -96,7 +96,7 @@ const PostPreviewModal: React.FC<PostPreviewModalProps> = ({
                     </div>
                   ) : post ? (
                     <div className="mt-2">
-                      <Post post={post} />
+                      <Post post={post} isPreview={true} />
                     </div>
                   ) : (
                     <div className="text-center py-6">

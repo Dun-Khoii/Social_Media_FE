@@ -34,6 +34,7 @@ export interface Ad {
   started_at?: string;
   completed_at?: string;
   progress_percentage?: number;
+  total_interactions?: number;
   status:
     | "active"
     | "paused"

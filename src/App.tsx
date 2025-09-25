@@ -96,6 +96,7 @@ function LayoutWithGlobalComponents({ children }) {
   );
 }
 import LoadingScreen from "../src/components/Load/LoadingScreen";
+import PaymentResultPage from "./page/PaymentResultPage";
 
 function AppContent() {
   return (
@@ -140,7 +141,6 @@ function AppContent() {
               path="/group/:groupId"
               element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}
             >
-             
               <Route
                 path="admin"
                 element={
@@ -149,7 +149,7 @@ function AppContent() {
                   </AdminProtectedRoute>
                 }
               />
-          </Route>
+            </Route>
             <Route
               path="/group"
               element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
@@ -183,6 +183,7 @@ function AppContent() {
               element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>}
             />
             <Route path="/create-story" element={<CreateStoryPage />} />
+            <Route path="/ads/payment/result" element={<PaymentResultPage />} />
             <Route
               path="/ads/payment/success"
               element={<PaymentSuccessPage />}
@@ -206,7 +207,7 @@ function App() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setFade(true);
-      setTimeout(() => setLoading(false), 1000); 
+      setTimeout(() => setLoading(false), 1000);
     }, 1000);
     return () => clearTimeout(timer);
   }, []);
