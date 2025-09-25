@@ -23,6 +23,7 @@ import {
   getUserReactionsForPosts,
   increasePostViewCount,
   reactToPost,
+  removePostReaction
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
@@ -40,9 +41,10 @@ import SharePopup from "./SharePopup";
 interface PostProps {
   post: PostType;
   onCommentClick?: () => void;
+  isPreview?: boolean;
 }
 
-const Post = ({ post, onCommentClick }: PostProps) => {
+const Post = ({ post, onCommentClick, isPreview = false }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
   const [showSharePopup, setShowSharePopup] = useState(false);
   const [reactionData, setReactionData] = useState<{
@@ -97,28 +99,48 @@ const Post = ({ post, onCommentClick }: PostProps) => {
     };
   }, []);
 
-  const handleReactionChange = async (newReaction: string | null) => {
-    setReaction(newReaction || "");
-    await reactToPost({
-      post_id: post._id,
-      type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
-    });
-  };
+const handleReactionChange = async (newReaction: string | null) => {
+  if (isPreview) return;
+  const previousReaction = reaction;
+  
+  try {
+    if (newReaction === null || newReaction === previousReaction) {
+      setReaction("");
+      await removePostReaction(post._id);
+    } else {
+      setReaction(newReaction);
+      await reactToPost({
+        post_id: post._id,
+        type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
+      });
+    }
+    const reactionResponse = await getPostReactions(post._id);
+    setReactionData(reactionResponse.data || { reactions: [], counts: [] });
+    
+  } catch (error) {
+    console.error("Error updating reaction:", error);
+    setReaction(previousReaction);
+  }
+};
 
   // Handle dropdown actions
   const handleCreateCampaign = () => {
+    if (isPreview) return;
     setShowDropdown(false);
   };
 
   const handleEdit = () => {
+    if (isPreview) return;
     setShowDropdown(false);
   };
 
   const handleDelete = () => {
+    if (isPreview) return;
     setShowDropdown(false);
   };
 
   const handleReport = () => {
+    if (isPreview) return;
     setShowDropdown(false);
   };
 
@@ -132,12 +154,14 @@ const Post = ({ post, onCommentClick }: PostProps) => {
 
   // Handle media click - open gallery with all media
   const handleMediaClick = (clickedIndex: number) => {
+    if (isPreview) return;
     if (post.media && post.media.length > 0) {
       const mediaObjects = convertToMediaObjects(post.media);
       zoomMediaGallery(mediaObjects, clickedIndex);
     }
   };
   const handleSharedMediaClick = (clickedIndex: number) => {
+    if (isPreview) return;
     if (post.shared_post_id?.media && post.shared_post_id.media.length > 0) {
       const mediaObjects = convertToMediaObjects(post.shared_post_id.media);
       zoomMediaGallery(mediaObjects, clickedIndex);
@@ -345,15 +369,18 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           {/* More Options Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <motion.button
-              onClick={() => setShowDropdown(!showDropdown)}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+              onClick={() => !isPreview && setShowDropdown(!showDropdown)}
+              whileHover={!isPreview ? { scale: 1.1 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
+              className={`text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 ${
+                isPreview ? "cursor-default opacity-50" : "cursor-pointer"
+              }`}
+              disabled={isPreview}
             >
               <MoreHorizontal className="w-5 h-5" />
             </motion.button>
 
-            {showDropdown && (
+            {showDropdown && !isPreview && (
               <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
                 {isOwnPost ? (
                   <>
@@ -632,19 +659,21 @@ const Post = ({ post, onCommentClick }: PostProps) => {
             />
 
             <motion.button
-              onClick={onCommentClick}
-              whileHover={{ scale: 1.1, x: 2 }}
-              whileTap={{ scale: 0.9 }}
+              onClick={() => !isPreview && onCommentClick?.()}
+              whileHover={!isPreview ? { scale: 1.1, x: 2 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
               className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
+              disabled={isPreview}
             >
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Comment</span>
             </motion.button>
             <motion.button
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              whileTap={{ scale: 0.9 }}
+              whileHover={!isPreview ? { scale: 1.1, rotate: 5 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
               className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
-              onClick={() => {setShowSharePopup(true)}}
+              onClick={() => !isPreview && setShowSharePopup(true)}
+              disabled={isPreview}
             >
               <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Share</span>
@@ -685,11 +714,13 @@ const Post = ({ post, onCommentClick }: PostProps) => {
           </motion.div>
         )}
       </motion.div>
-      <SharePopup
-        isOpen={showSharePopup}
-        onClose={() => setShowSharePopup(false)}
-        shared_post_id={post._id}
-      />
+      {!isPreview && (
+        <SharePopup
+          isOpen={showSharePopup}
+          onClose={() => setShowSharePopup(false)}
+          shared_post_id={post._id}
+        />
+      )}
     </>
   );
 };
