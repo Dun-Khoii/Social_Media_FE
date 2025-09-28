@@ -30,6 +30,7 @@ export interface GroupPost {
     avatar_url: string;
   };
   content: string;
+  viewCount: number;
   status: "pending" | "approved" | "rejected";
   approved_by: string | null;
   approved_at: string | null;
@@ -179,4 +180,8 @@ export async function handleGroupPostReport(
   action: "dismiss_reports" | "delete_post"
 ) {
   return api.patch(`/group-post/${postId}/reported-handler`, { action });
+}
+
+export async function increasePostGroupViewCount(postgrId: string) {
+  return api.patch(`/group-post/${postgrId}/views`);
 }

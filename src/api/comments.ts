@@ -98,5 +98,5 @@ export async function createGroupPostComment(data: CreateGroupPostCommentData) {
 }
 
 export async function getGroupPostCommentCount(postgrId: string) {
-  return api.get(`/comment/count/${postgrId}`);
+  return api.get(`/comment/countgr/${postgrId}`);
 }

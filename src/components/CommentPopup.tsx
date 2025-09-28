@@ -671,7 +671,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
           exit={{ opacity: 0 }}
           open={isOpen}
           onClose={onClose}
-          className="relative z-50"
+          className="relative z-40"
         >
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
           <div className="fixed inset-0 flex items-center justify-center p-4 overflow-hidden scrollbar-hide">

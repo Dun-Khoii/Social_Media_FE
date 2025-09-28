@@ -96,6 +96,7 @@ const GroupManagementPage: React.FC = () => {
               author_name: post.user_id?.fullName || "Unknown",
               avatar: post.user_id?.avatar_url || "",
               content: post.content,
+              viewCount: post.viewCount || 0,
               media:
                 post.media?.map((item: any) => ({
                   url: item.url,
@@ -186,7 +187,7 @@ const GroupManagementPage: React.FC = () => {
           filters={filters}
           filteredGroups={filteredGroups}
           getRoleIcon={getRoleIcon}
-          handleCreateGroup={handleCreateGroup} // Thêm prop này
+          handleCreateGroup={handleCreateGroup}
         />
 
         {/* Main Content */}

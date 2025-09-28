@@ -23,10 +23,20 @@ import {
   reportGroupPost,
   deleteGroupPost,
   updateGroupPost,
+  increasePostGroupViewCount,
+  getGroupPostReactions,
 } from "../../api/groupPosts";
 import ReportModal from "./PopupNoti/ReportModal";
 import UpdateDeletePostModal from "./PopupNoti/UpdateDeletePostModal";
 import { useAuth } from "../../contexts/AuthContext";
+import { useApp } from "../../contexts/AppContext";
+
+import likeIcon from "../../icons/like.png";
+import loveIcon from "../../icons/love.png";
+import hahaIcon from "../../icons/haha.png";
+import wowIcon from "../../icons/wow.png";
+import sadIcon from "../../icons/sad.png";
+import angryIcon from "../../icons/angry.png";
 
 type GroupPost = {
   id: string;
@@ -40,6 +50,7 @@ type GroupPost = {
     url: string;
     type: "image" | "video";
   }>;
+  viewCount: number;
   time: string;
   likes: number;
   shares: number;
@@ -59,6 +70,74 @@ interface GroupPostCardProps {
   onDelete?: (id: string) => void;
 }
 
+const getReactionIcon = (reactionType: string) => {
+  switch (reactionType) {
+    case "like":
+      return (
+        <img
+          src={likeIcon}
+          alt="Like"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "love":
+      return (
+        <img
+          src={loveIcon}
+          alt="Love"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "haha":
+      return (
+        <img
+          src={hahaIcon}
+          alt="Haha"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "wow":
+      return (
+        <img
+          src={wowIcon}
+          alt="Wow"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "sad":
+      return (
+        <img
+          src={sadIcon}
+          alt="Sad"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    case "angry":
+      return (
+        <img
+          src={angryIcon}
+          alt="Angry"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+    default:
+      return (
+        <img
+          src={likeIcon}
+          alt="Like"
+          className="w-6 h-6 object-contain"
+          loading="lazy"
+        />
+      );
+  }
+};
+
 const GroupPostCard: React.FC<GroupPostCardProps> = ({
   post,
   onCommentClick,
@@ -67,6 +146,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
 }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { zoomMediaGallery } = useApp();
   const [reaction, setReaction] = useState<string>("");
   const [commentCount, setCommentCount] = useState<number>(
     post.comments_count || 0
@@ -74,6 +154,12 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
+  const [viewed, setViewed] = useState(false);
+  const postRef = useRef<HTMLDivElement>(null);
+  const [reactionData, setReactionData] = useState<{
+    reactions: any[];
+    counts: { _id: string; count: number }[];
+  }>({ reactions: [], counts: [] });
 
   //Content
   const [isContentExpanded, setIsContentExpanded] = useState(false);
@@ -111,42 +197,46 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     const getReaction = async () => {
       try {
         const res = await getUserReactionsForGroupPosts([post.id]);
+        const reactionResponse = await getGroupPostReactions(post.id);
         setReaction(res.data.reactions[post.id] || "");
+        setReactionData(reactionResponse.data || { reactions: [], counts: [] });
       } catch (error) {
         console.error("Error getting group post reaction:", error);
+        setReaction("");
+        setReactionData({ reactions: [], counts: [] });
       }
     };
     getReaction();
   }, [post.id]);
 
   // Handle reaction change
- const handleReactionChange = async (newReaction: string | null) => {
-  const previousReaction = reaction;
+  const handleReactionChange = async (newReaction: string | null) => {
+    const previousReaction = reaction;
 
-  try {
- if (newReaction === null || newReaction === previousReaction) {
-      setReaction("");
-      await removeGroupPostReaction(post.id);
-    } else {
-      // If selecting a different reaction, update to new reaction
-      setReaction(newReaction);
-      await reactToGroupPost({
-        postgr_id: post.id,
-        type: newReaction as
-          | "like"
-          | "love"
-          | "haha"
-          | "wow"
-          | "sad"
-          | "angry",
-      });
+    try {
+      if (newReaction === null || newReaction === previousReaction) {
+        setReaction("");
+        await removeGroupPostReaction(post.id);
+      } else {
+        setReaction(newReaction);
+        await reactToGroupPost({
+          postgr_id: post.id,
+          type: newReaction as
+            | "like"
+            | "love"
+            | "haha"
+            | "wow"
+            | "sad"
+            | "angry",
+        });
+      }
+      const reactionResponse = await getGroupPostReactions(post.id);
+      setReactionData(reactionResponse.data || { reactions: [], counts: [] });
+    } catch (error) {
+      console.error("Error updating group post reaction:", error);
+      setReaction(previousReaction);
     }
-  } catch (error) {
-    console.error("Error updating group post reaction:", error);
-    // Revert reaction on error
-    setReaction(previousReaction);
-  }
-};
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -293,66 +383,53 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     return post.content.slice(0, MAX_CONTENT_LENGTH) + "...";
   };
 
-  // Count reactions
-  const likesCount =
-    post.reactions?.filter((r) => r.type === "like").length || 0;
-  const reactionsDisplay = post.reactions?.slice(0, 3) || [];
+  const totalReactions = reactionData.counts.reduce(
+    (total, count) => total + count.count,
+    0
+  );
+const reactionsDisplay = reactionData.reactions?.slice(0, 3) || [];
+const likesCount = totalReactions;
 
-  // Render media item (image or video)
-  const renderMediaItem = (mediaItem: any, index: number) => {
-    const { url, type, filename } = mediaItem;
+  // Increase view count when post comes into view
+  useEffect(() => {
+    if (!postRef.current || viewed) return;
+    console.log("Post data:", post);
 
-    return (
-      <motion.div
-        key={index}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: index * 0.1 }}
-        whileHover={{ scale: 1.02 }}
-        className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 ${
-          post.media!.length === 3 && index === 0 ? "col-span-2" : ""
-        } ${index >= 4 ? "hidden" : ""}`}
-        style={{
-          aspectRatio: post.media!.length === 1 ? "16/10" : "1",
-        }}
-      >
-        {type === "image" ? (
-          <img
-            src={url}
-            alt="Post content"
-            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform duration-200"
-          />
-        ) : type === "video" ? (
-          <video
-            src={url}
-            className="w-full h-full object-cover cursor-pointer"
-            controls
-            preload="metadata"
-          />
-        ) : (
-          // Fallback for other file types
-          <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
-            <span className="text-gray-600 dark:text-gray-400 text-sm">
-              {filename || "File"}
-            </span>
-          </div>
-        )}
-
-        {/* Show count for multiple media items */}
-        {post.media!.length > 4 && index === 3 && (
-          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <span className="text-white text-lg font-bold">
-              +{post.media!.length - 4}
-            </span>
-          </div>
-        )}
-      </motion.div>
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting && !viewed) {
+          setViewed(true);
+          increasePostGroupViewCount(post.id);
+        }
+      },
+      { threshold: 0.5 } // phải hiện >= 50% bài viết mới tính là "xem"
     );
+
+    observer.observe(postRef.current);
+
+    return () => {
+      if (postRef.current) observer.unobserve(postRef.current);
+    };
+  }, [post.id, viewed]);
+
+  const handleMediaClick = (index: number) => {
+    if (!post.media) return;
+
+    const mediaObjects = post.media.map((item) => ({
+      type: item.type as "image" | "video" | "audio" | "document",
+      url: item.url,
+    }));
+
+    zoomMediaGallery(mediaObjects, index);
   };
   if (isDeleted) return null;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-lg dark:shadow-xl transition-all duration-100 hover:shadow-xl dark:hover:shadow-2xl">
+    <div
+      ref={postRef}
+      className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-lg dark:shadow-xl transition-all duration-100 hover:shadow-xl dark:hover:shadow-2xl"
+    >
       {/* Group Badge */}
       {showGroupBadge && (
         <div className="flex items-center space-x-2 mb-4">
@@ -427,28 +504,72 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       </div>
 
       {/* Post Content */}
-       {isEditing ? (
+      {isEditing ? (
         <div className="mb-4">
           <textarea
             value={editContent}
             onChange={(e) => setEditContent(e.target.value)}
-            className="w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-            rows={4}
+            className="w-full p-4 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+            style={{
+              minHeight:
+                Math.max(120, Math.min(editContent.length * 0.8 + 80, 600)) +
+                "px",
+              maxHeight: "600px",
+              height: "auto",
+            }}
             placeholder="What's on your mind?"
             disabled={editLoading}
+            onInput={(e) => {
+              const target = e.target as HTMLTextAreaElement;
+              target.style.height = "auto";
+              const scrollHeight = target.scrollHeight;
+              const contentLength = target.value.length;
+
+              // Tính chiều cao dựa trên nội dung
+              let newHeight;
+              if (contentLength < 100) {
+                newHeight = Math.max(120, scrollHeight); // Minimum 120px cho content ngắn
+              } else if (contentLength < 500) {
+                newHeight = Math.max(200, scrollHeight); // Medium height
+              } else {
+                newHeight = Math.max(300, scrollHeight); // Larger height cho content dài
+              }
+
+              target.style.height = Math.min(newHeight, 600) + "px";
+            }}
+            ref={(textarea) => {
+              if (textarea) {
+                const contentLength = editContent.length;
+                let initialHeight;
+                if (contentLength < 100) {
+                  initialHeight = 120;
+                } else if (contentLength < 500) {
+                  initialHeight = 200;
+                } else {
+                  initialHeight = 300;
+                }
+                textarea.style.height = initialHeight + "px";
+                textarea.style.height =
+                  Math.min(
+                    Math.max(initialHeight, textarea.scrollHeight),
+                    600
+                  ) + "px";
+              }
+            }}
           />
-          <div className="flex items-center justify-end space-x-2 mt-3">
+          <div className="flex items-center justify-end space-x-3 mt-4">
             <button
               onClick={handleCancelEdit}
               disabled={editLoading}
-              className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors disabled:opacity-50"
+              className="px-6 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors disabled:opacity-50 flex items-center space-x-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               <X className="w-4 h-4" />
+              <span>Cancel</span>
             </button>
             <button
               onClick={handleSaveEdit}
               disabled={editLoading || !editContent.trim()}
-              className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center space-x-2"
+              className="px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center space-x-2"
             >
               {editLoading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -480,12 +601,15 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
         <div className="mb-4 rounded-xl overflow-hidden">
           {/* 1 media item */}
           {post.media.length === 1 && (
-            <div className="w-full bg-gray-200 rounded-xl overflow-hidden flex justify-center items-center max-h-[600px]">
+            <div
+              className="w-full bg-gray-200 rounded-xl overflow-hidden flex justify-center items-center max-h-[600px] cursor-pointer"
+              onClick={() => handleMediaClick(0)}
+            >
               {post.media[0].type === "image" ? (
                 <img
                   src={post.media[0].url}
                   alt="Post"
-                  className="object-contain max-h-[600px] w-auto"
+                  className="object-contain max-h-[600px] w-auto hover:scale-105 transition-transform duration-200"
                 />
               ) : (
                 <video
@@ -493,6 +617,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                   className="object-contain max-h-[600px] w-auto"
                   controls
                   preload="metadata"
+                  onClick={(e) => e.stopPropagation()}
                 />
               )}
             </div>
@@ -504,13 +629,14 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
               {post.media.map((mediaItem, idx) => (
                 <div
                   key={idx}
-                  className="w-full h-96 rounded-lg overflow-hidden"
+                  className="w-full h-96 rounded-lg overflow-hidden cursor-pointer"
+                  onClick={() => handleMediaClick(idx)}
                 >
                   {mediaItem.type === "image" ? (
                     <img
                       src={mediaItem.url}
                       alt={`Post ${idx}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
                     <video
@@ -518,6 +644,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                       className="w-full h-full object-cover"
                       controls
                       preload="metadata"
+                      onClick={(e) => e.stopPropagation()}
                     />
                   )}
                 </div>
@@ -528,12 +655,15 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           {/* 3 media items */}
           {post.media.length === 3 && (
             <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2 w-full h-96 rounded-lg overflow-hidden">
+              <div
+                className="col-span-2 w-full h-96 rounded-lg overflow-hidden cursor-pointer"
+                onClick={() => handleMediaClick(0)}
+              >
                 {post.media[0].type === "image" ? (
                   <img
                     src={post.media[0].url}
                     alt="Post 0"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                   />
                 ) : (
                   <video
@@ -541,16 +671,20 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     className="w-full h-full object-cover"
                     controls
                     preload="metadata"
+                    onClick={(e) => e.stopPropagation()}
                   />
                 )}
               </div>
               <div className="flex flex-col gap-2">
-                <div className="w-full h-48 rounded-lg overflow-hidden">
+                <div
+                  className="w-full h-48 rounded-lg overflow-hidden cursor-pointer"
+                  onClick={() => handleMediaClick(1)}
+                >
                   {post.media[1].type === "image" ? (
                     <img
                       src={post.media[1].url}
                       alt="Post 1"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
                     <video
@@ -558,15 +692,19 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                       className="w-full h-full object-cover"
                       controls
                       preload="metadata"
+                      onClick={(e) => e.stopPropagation()}
                     />
                   )}
                 </div>
-                <div className="w-full h-48 rounded-lg overflow-hidden">
+                <div
+                  className="w-full h-48 rounded-lg overflow-hidden cursor-pointer"
+                  onClick={() => handleMediaClick(2)}
+                >
                   {post.media[2].type === "image" ? (
                     <img
                       src={post.media[2].url}
                       alt="Post 2"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
                     <video
@@ -574,6 +712,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                       className="w-full h-full object-cover"
                       controls
                       preload="metadata"
+                      onClick={(e) => e.stopPropagation()}
                     />
                   )}
                 </div>
@@ -587,13 +726,14 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
               {post.media.slice(0, 4).map((mediaItem, idx) => (
                 <div
                   key={idx}
-                  className="relative w-full h-64 rounded-lg overflow-hidden"
+                  className="relative w-full h-64 rounded-lg overflow-hidden cursor-pointer"
+                  onClick={() => handleMediaClick(idx)}
                 >
                   {mediaItem.type === "image" ? (
                     <img
                       src={mediaItem.url}
                       alt={`Post ${idx}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
                     <video
@@ -601,6 +741,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                       className="w-full h-full object-cover"
                       controls
                       preload="metadata"
+                      onClick={(e) => e.stopPropagation()}
                     />
                   )}
 
@@ -620,28 +761,30 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
       )}
 
       {/* Reactions Summary - Only show when not editing */}
-      {!isEditing && (likesCount > 0 || post.comments_count > 0) && (
-        <div className="flex items-center justify-between pb-1 border-b border-gray-100 dark:border-gray-700">
+      {!isEditing && (likesCount > 0 || commentCount > 0) && (
+        <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center space-x-2">
             {reactionsDisplay.length > 0 && (
               <div className="flex items-center -space-x-1">
-                {reactionsDisplay.map((reaction, index) => (
+                {reactionsDisplay.map((reactionItem, index) => (
                   <motion.span
-                    key={reaction.id}
+                    key={reactionItem._id}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ delay: index * 0.1 }}
                     whileHover={{ scale: 1.3, zIndex: 10 }}
-                    className="w-5 h-5 sm:w-6 sm:h-6 bg-red-500 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer"
+                    className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative`}
+                    title={`${reactionItem.user_id.fullName} reacted ${reactionItem.type}`}
                   >
-                    ❤️
+                    {getReactionIcon(reactionItem.type)}
                   </motion.span>
                 ))}
               </div>
             )}
             {likesCount > 0 && (
               <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                {likesCount.toLocaleString()}
+                {likesCount.toLocaleString()}{" "}
+                {likesCount === 1 ? "reaction" : "reactions"}
               </span>
             )}
           </div>
@@ -675,7 +818,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
           </div>
           <div className="flex items-center space-x-2 text-gray-400">
             <Eye className="w-4 h-4" />
-            <span className="text-sm">{(likesCount * 3).toLocaleString()}</span>
+            <span className="text-xs sm:text-sm">{post.viewCount || 0}</span>
           </div>
         </div>
       )}

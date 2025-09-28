@@ -93,32 +93,6 @@ const GroupPostCreator: React.FC<GroupPostCreatorProps> = ({
                   </motion.div>
                   <span className="text-sm font-medium">Video</span>
                 </motion.button>
-
-                <motion.button
-                  onClick={handleOpenPopup}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  disabled={loading}
-                  className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-yellow-500 transition-colors disabled:opacity-50"
-                >
-                  <motion.div whileHover={{ rotate: 5 }}>
-                    <Smile className="w-5 h-5" />
-                  </motion.div>
-                  <span className="text-sm font-medium">Emoji</span>
-                </motion.button>
-
-                <motion.button
-                  onClick={handleOpenPopup}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  disabled={loading}
-                  className="flex items-center space-x-2 text-gray-500 dark:text-gray-400 hover:text-red-500 transition-colors disabled:opacity-50"
-                >
-                  <motion.div whileHover={{ rotate: 5 }}>
-                    <MapPin className="w-5 h-5" />
-                  </motion.div>
-                  <span className="text-sm font-medium">Location</span>
-                </motion.button>
               </div>
 
               {/* Post Button */}
