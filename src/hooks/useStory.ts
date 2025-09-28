@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import {
+  deleteStory,
   getStories,
   getStoryViews,
   reactToStory,
@@ -7,6 +8,8 @@ import {
 } from "../api/story";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 export const useStory = () => {
   const { user } = useAuth();
@@ -183,8 +186,51 @@ export const useStory = () => {
     if (comment.trim()) setComment("");
   };
 
-  const handleDeleteStory = (storyId: string) => {
-    console.log("Delete story:", storyId);
+  const handleDeleteStory = async (storyId: string) => {
+    const result = await Swal.fire({
+      title: "Are you sure delete this story?",
+      text: "This action cannot be undone!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+    });
+    if (result.isConfirmed) {
+      const res = await deleteStory(storyId); // API xóa story
+      if (res.success) {
+        setStories((prev) =>
+          prev
+            .map((user) => ({
+              ...user,
+              stories: user.stories.filter((st) => st._id !== storyId),
+            }))
+            .filter((u) => u.stories.length > 0)
+        );
+        toast.success("Story deleted successfully");
+        // Chuyển sang story tiếp theo
+        const storyIndex = currentUser?.stories.findIndex(
+          (st) => st._id === storyId
+        );
+        if (storyIndex < currentUser?.stories.length - 1) {
+          handleStoryClick(
+            currentUser?.user._id,
+            currentUser?.stories[storyIndex + 1]._id
+          );
+        } else {
+          const userIndex = stories.findIndex(
+            (u) => u.user._id === selectedUserId
+          );
+          if (userIndex < stories.length - 1) {
+            const nextUser = stories[userIndex + 1];
+            handleStoryClick(nextUser.user._id, nextUser.stories[0]._id);
+          }
+        }
+      } else {
+        toast.error("Failed to delete story");
+      }
+    }
   };
 
   return {

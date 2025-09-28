@@ -15,9 +15,6 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
-import MessagingPopup from "./components/MessagingPopup";
-import SettingsPopup from "./components/SettingsPopup";
-import PremiumUpgradePopup from "./components/PremiumUpgradePopup";
 import GroupManagementPage from "./page/GroupManagementPage";
 import FlutterEmbed from "./page/GamePage";
 import SearchResultsPage from "./page/SearchResultsPage";
@@ -45,7 +42,11 @@ function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
 
   // Nếu đang ở trang login thì không render global components
-  const hideGlobal = location.pathname === "/login";
+  const hideGlobal =
+    location.pathname === "/login" ||
+    location.pathname.startsWith("/admin") ||
+    location.pathname === "/forgot-password" ||
+    location.pathname === "/reset-password";
   const {
     showPostPopup,
     setShowPostPopup,
@@ -57,12 +58,12 @@ function LayoutWithGlobalComponents({ children }) {
     currentMediaIndex,
     setShowMediaGallery,
   } = useApp();
+  const { show2FAModal } = useAuth();
   return (
     <>
       {children}
       {!hideGlobal && (
         <>
-          <ToastContainer position="top-right" autoClose={3000} />
           <ChatWidget />
           <CallNotification />
           <PostPopup
@@ -90,6 +91,7 @@ function LayoutWithGlobalComponents({ children }) {
               />
             </div>
           )}
+          {show2FAModal && <TwoFactorEnable />}
         </>
       )}
     </>
@@ -97,16 +99,31 @@ function LayoutWithGlobalComponents({ children }) {
 }
 import LoadingScreen from "../src/components/Load/LoadingScreen";
 import PaymentResultPage from "./page/PaymentResultPage";
+import { useAuth } from "./contexts/AuthContext";
+import TwoFactorEnable from "./components/2FA/2FAEnable";
+import Dashboard from "./SUPER_ADMIN/Home.admin";
+import AdminRouter from "./SUPER_ADMIN/AdminRouter";
+import ForgotPasswordPage from "./page/forgotPasswordPage";
+import ResetPasswordPage from "./page/ResetPassword";
 
 function AppContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279]">
       <Router>
+        <ToastContainer position="top-right" autoClose={3000} />
         <LayoutWithGlobalComponents>
           <Routes>
             <Route
               path="/login"
               element={<PublicRoute>{<AuthPage />}</PublicRoute>}
+            />
+            <Route
+              path="/forgot-password"
+              element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>}
+            />
+            <Route
+              path="/reset-password"
+              element={<PublicRoute>{<ResetPasswordPage />}</PublicRoute>}
             />
             <Route path="/game" element={<FlutterEmbed />} />
             <Route
@@ -195,6 +212,9 @@ function AppContent() {
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
+        <Routes>
+          <Route path="/admin/*" element={<AdminRouter />} />
+        </Routes>
       </Router>
     </div>
   );

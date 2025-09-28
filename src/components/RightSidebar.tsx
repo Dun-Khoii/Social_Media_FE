@@ -3,31 +3,14 @@ import { motion } from "framer-motion";
 import Suggestions from "./Suggestions";
 import { Download } from "lucide-react";
 import { getUnfriendedUsers } from "../api";
+import { toast } from "react-toastify";
 
 const RightSidebar = () => {
-  const [suggestions, setSuggestions] = useState([]);
-
-  useEffect(() => {
-    // Fetch unfriended users for suggestions
-    const fetchSuggestions = async () => {
-      try {
-        const response = await getUnfriendedUsers();
-        if (response.status === 200) {
-          setSuggestions(response.data);
-        }
-      } catch (error) {
-        console.error("Error fetching suggestions:", error);
-      }
-    };
-
-    fetchSuggestions();
-  }, []);
-
   return (
     <motion.div
       initial={{ x: 100, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      className="h-full bg-gradient-to-b from-white/95 via-[#FCCBF0]/20 to-white/90 dark:from-gray-800/95 dark:via-[#1B2062]/30 dark:to-gray-800/90 backdrop-blur-xl p-5 transition-all duration-300 rounded-2xl"
+      className="h-full flex flex-col bg-gradient-to-b from-white/95 via-[#FCCBF0]/20 to-white/90 dark:from-gray-800/95 dark:via-[#1B2062]/30 dark:to-gray-800/90 backdrop-blur-xl p-5 transition-all duration-300 rounded-2xl"
       style={{
         backdropFilter: "blur(20px)",
         WebkitBackdropFilter: "blur(20px)",
@@ -38,39 +21,20 @@ const RightSidebar = () => {
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.2 }}
-        className="mb-6"
+        className="mb-4 max-w-full flex-1 overflow-y-hidden relative"
       >
-        <div
-          style={{
-            maxWidth: "100%",
-            maxHeight: "320px",
-            overflowY: "auto",
-          }}
-        >
-          <Suggestions suggestions={suggestions} />
-        </div>
+        <Suggestions />
       </motion.div>
 
       {/* Download App */}
-      <motion.div
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.4 }}
-        whileHover={{
-          scale: 1.02,
-          boxShadow: "0 20px 40px rgba(224, 47, 117, 0.15)",
-        }}
-        className="mt-2 bg-gradient-to-br from-[#FCCBF0]/40 to-[#FF5A57]/20 dark:from-[#1B2062]/30 dark:to-[#6700A3]/20 backdrop-blur-sm rounded-2xl p-4 text-center border border-[#E02F75]/20 dark:border-[#6700A3]/30"
+      <div
+        className="mt-2 flex-initial bg-gradient-to-br from-[#FCCBF0]/40 to-[#FF5A57]/20 dark:from-[#1B2062]/30 dark:to-[#6700A3]/20 backdrop-blur-sm rounded-2xl p-4 text-center border border-[#E02F75]/20 dark:border-[#6700A3]/30"
         style={{
           backdropFilter: "blur(10px)",
           WebkitBackdropFilter: "blur(10px)",
         }}
       >
         <motion.div
-          whileHover={{
-            rotate: 360,
-            scale: 1.1,
-          }}
           transition={{ duration: 0.6 }}
           className="w-12 h-12 bg-gradient-to-br from-[#E02F75] to-[#6700A3] rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg"
         >
@@ -87,12 +51,15 @@ const RightSidebar = () => {
             scale: 1.05,
             boxShadow: "0 10px 25px rgba(224, 47, 117, 0.4)",
           }}
+          onClick={() => {
+            toast.info("This feature is coming soon!");
+          }}
           whileTap={{ scale: 0.95 }}
           className="w-full bg-gradient-to-r from-[#E02F75] to-[#6700A3] text-white py-2.5 rounded-xl font-medium transition-all duration-200 shadow-lg hover:shadow-[#E02F75]/25"
         >
           Download
         </motion.button>
-      </motion.div>
+      </div>
     </motion.div>
   );
 };

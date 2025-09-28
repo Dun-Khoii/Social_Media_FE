@@ -36,6 +36,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   cover_photo_url: string;
+  twoFAEnabled: boolean;
 }
 
 // Avatar and media upload types

@@ -4,6 +4,7 @@ import { Mail, ArrowLeft, Send, Loader2, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import PekodaLogo from "../components/PekodaLogo";
 import { validateEmail } from "../utils/validation";
+import { forgotPassword } from "../api";
 
 const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -29,9 +30,10 @@ const ForgotPasswordPage: React.FC = () => {
     setError("");
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      setIsSuccess(true);
+      const res = await forgotPassword({ email });
+      if (res.status === 200) {
+        setIsSuccess(true);
+      }
     } catch (error) {
       setError("An error occurred. Please try again.");
     } finally {
@@ -106,7 +108,7 @@ const ForgotPasswordPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md z-10">
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -195,7 +197,7 @@ const ForgotPasswordPage: React.FC = () => {
               <p className="text-sm text-gray-600">
                 Remember your password?{" "}
                 <button
-                  onClick={() => navigate("/auth")}
+                  onClick={() => navigate("/login")}
                   className="font-medium text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline"
                 >
                   Back to Login

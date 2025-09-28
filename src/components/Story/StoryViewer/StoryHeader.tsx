@@ -72,7 +72,7 @@ const StoryHeader = ({
         </button>
         {isViewingOwnStory ? (
           <button
-            onClick={() => handleDeleteStory(currentStory.id)}
+            onClick={() => handleDeleteStory(currentStory._id)}
             className="p-2 bg-red-500/80 text-white rounded-full hover:bg-red-500 transition-colors"
           >
             <Trash2 className="w-4 h-4" />

@@ -85,6 +85,7 @@ export function useInfinityScroll<T>({
     hasMore,
     error,
     loadMore: () => loadMore(false),
-    refresh
+    refresh,
+    setData,
   };
 }

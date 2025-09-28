@@ -1,7 +1,7 @@
 import React from "react";
 
 interface AvatarProps {
-  src?: string | null;
+  src?: string | undefined;
   alt?: string;
   name?: string;
   size?: "sm" | "md" | "lg" | "xl" | "2xl";
@@ -31,6 +31,7 @@ const Avatar = ({
     md: "w-3 h-3 -bottom-0.5 -right-0.5",
     lg: "w-4 h-4 -bottom-1 -right-1",
     xl: "w-6 h-6 -bottom-1 -right-1",
+    "2xl": "w-8 h-8 -bottom-1.5 -right-1.5",
   };
 
   return (
@@ -39,6 +40,7 @@ const Avatar = ({
         src={src}
         alt={alt}
         className={`${sizeClasses[size]} ${className} rounded-full object-cover`}
+        loading="lazy"
       />
       {showOnlineStatus && isOnline && (
         <div

@@ -46,12 +46,12 @@ const HomePage = () => {
             </div>
 
             {/* Right Sidebar */}
-            <div className="sticky top-28 h-[calc(100vh-8rem)] rounded-2xl shadow-[0px_6px_12px_rgba(0,0,0,0.2),-4px_-4px_8px_rgba(255,255,255,0.4)] overflow-hidden">
-              <div className="h-full bg-gradient-to-b from-white/90 to-[#FCCBF0]/20 dark:from-gray-800/90 dark:to-[#1B2062]/50 rounded-2xl">
-                <div className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-                  <RightSidebar />
-                </div>
-              </div>
+            <div className="sticky top-28 h-[calc(100vh-8rem)] rounded-2xl shadow-[0px_6px_12px_rgba(0,0,0,0.2),-4px_-4px_8px_rgba(255,255,255,0.4)] overflow-hidden bg-gradient-to-b from-white/90 to-[#FCCBF0]/20 dark:from-gray-800/90 dark:to-[#1B2062]/50">
+              {/* <div className="h-full bg-gradient-to-b from-white/90 to-[#FCCBF0]/20 dark:from-gray-800/90 dark:to-[#1B2062]/50 rounded-2xl"> */}
+              {/* <div className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent"> */}
+              <RightSidebar />
+              {/* </div> */}
+              {/* </div> */}
             </div>
           </div>
 

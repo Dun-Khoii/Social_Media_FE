@@ -100,6 +100,7 @@ const InputField = React.memo(
 );
 
 const LoginForm = ({ onToggleMode }: LoginFormProps) => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState<LoginData>({
     email: "",
     password: "",
@@ -108,7 +109,6 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
-  const navigate = useNavigate();
   const { login } = useAuth();
 
   // Helper functions
@@ -161,8 +161,6 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
     setIsLoading(true);
     try {
       await login(formData.email, formData.password);
-
-      navigate("/", { replace: true });
     } catch (error: any) {
       console.error("Login error:", error);
       handleApiError(error, "Invalid login credentials");
@@ -253,7 +251,7 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
       <div className="text-right">
         <button
           type="button"
-          onClick={handleForgotPassword}
+          onClick={() => navigate("/forgot-password")}
           disabled={forgotPasswordLoading}
           className="text-xs sm:text-sm text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline disabled:opacity-50"
         >

@@ -79,7 +79,9 @@ export async function forgotPassword(data: ForgotPasswordData) {
 }
 
 export async function resetPassword(data: ResetPasswordData) {
-  return api.post("/user/reset-password", data);
+  return api.post(`/user/reset-password?token=${data.token}`, {
+    newPassword: data.newPassword,
+  });
 }
 
 export const getMe = () => {
@@ -109,9 +111,10 @@ export async function updateAvatar(data: UpdateAvatarData) {
 
 export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
   const formData = new FormData();
-  formData.append("file", data.file);  // Đổi tên field để phù hợp với BE
+  formData.append("file", data.file); // Đổi tên field để phù hợp với BE
 
-  return api.post("/user/background", formData, {  // Đổi method và đường dẫn
+  return api.post("/user/background", formData, {
+    // Đổi method và đường dẫn
     headers: {
       "Content-Type": "multipart/form-data",
     },
@@ -120,4 +123,21 @@ export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
 
 export async function deleteAccount(password: string) {
   return api.delete("/user/account", { data: { password } });
+}
+
+//2FA
+export async function generateTwoFASecret() {
+  return api.post("/user/2fa/generate");
+}
+export async function enableTwoFA(token: string) {
+  return api.post("/user/2fa/enable", { token });
+}
+export async function verifyTwoFA(token: string) {
+  return api.post("/user/2fa/verify", { token });
+}
+export async function disableTwoFA(token: string) {
+  return api.post("/user/2fa/disable", { token });
+}
+export async function verifyTwoFALogin(userId: string, code: string) {
+  return api.post("/user/2fa/verify-login", { userId, code });
 }
