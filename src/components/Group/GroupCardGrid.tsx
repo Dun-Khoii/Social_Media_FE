@@ -1,5 +1,5 @@
 import React from "react";
-import { Lock, Settings } from "lucide-react";
+import { Lock } from "lucide-react";
 import { motion } from "framer-motion";
 import { formatRelativeTime } from '../../utils/timeUtils';
 
@@ -45,11 +45,6 @@ const GroupCard: React.FC<GroupCardProps> = ({
             {getRoleIcon(group.role)}
             {group.isPrivate && <Lock className="w-4 h-4" />}
           </div>
-        </div>
-        <div className="absolute top-3 right-3">
-          <button className="p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors">
-            <Settings className="w-4 h-4" />
-          </button>
         </div>
       </div>
       <div className="px-4 pb-4 pt-2.5">

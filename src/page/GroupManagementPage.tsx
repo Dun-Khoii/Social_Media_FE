@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  Crown,
-  Shield,
-} from "lucide-react";
+import { Crown, Shield } from "lucide-react";
 import Header from "../components/Header";
 import SidebarOutsideGroup from "../components/Group/SidebarOutsideGroup";
 import GroupCardGrid from "../components/Group/GroupCardGrid";
@@ -13,13 +10,10 @@ import GroupForm from "../components/Group/GroupForm";
 import { getMyGroups } from "../api/groups";
 import { getGroupFeed } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
-// import InfinityScrollContainer from "../components/InfinityScrollContainer";
-// import { useInfinityScroll } from "../hooks/useInfinityScroll";
 
 const GroupManagementPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  
 
   // State bộ lọc và tìm kiếm
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,7 +86,7 @@ const GroupManagementPage: React.FC = () => {
               id: post._id,
               groupId: post.group_id._id,
               groupName: post.group_id.name,
-              author: post.user_id?._id || "",
+              author: post.user_id._id,
               author_name: post.user_id?.fullName || "Unknown",
               avatar: post.user_id?.avatar_url || "",
               content: post.content,
@@ -172,12 +166,14 @@ const GroupManagementPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
-      <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
+      {/* Header chính - chỉ hiển thị trên desktop */}
+      <div className="hidden lg:block fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
         <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">
           <Header />
         </div>
       </div>
-      <div className="max-w-8xl mx-auto flex gap-12 p-2 lg:p-24 mb-4 sm:pt-18">
+      
+      <div className="max-w-8xl mx-auto flex gap-12 p-2 lg:p-24 pt-20 lg:pt-24">
         {/* Left Sidebar */}
         <SidebarOutsideGroup
           searchQuery={searchQuery}
@@ -191,7 +187,7 @@ const GroupManagementPage: React.FC = () => {
         />
 
         {/* Main Content */}
-        <div className="flex-1 ml-[24%] relative top-4 left-3">
+        <div className="flex-1 lg:ml-[28%] lg:mr-[8%] relative lg:top-4 lg:left-6 px-4 lg:px-0 max-w-4xl">
           {showCreateForm ? (
             /* Hiển thị form tạo nhóm */
             <GroupForm

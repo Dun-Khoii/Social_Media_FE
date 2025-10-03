@@ -29,6 +29,7 @@ import { ReactionButton } from "./Reactions";
 import { formatDateToAgo } from "../utils/ConvertDate";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 
 interface Comment {
   _id: number;
@@ -458,10 +459,13 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
               className="w-8 h-8 rounded-full"
             />
             <div className="flex-1">
-              <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
-                <div className="text-sm font-semibold text-gray-800 dark:text-white">
+              <div className="bg-gray-100 dark:bg-gray-700 px-3 pt-2 pb-3 rounded-lg">
+                <Link
+                  to={`/profile/${comment.user_id._id}`}
+                  className="text-sm font-semibold text-gray-800 dark:text-white hover:text-purple-500 dark:hover:text-purple-400 hover:underline transition-colors"
+                >
                   {comment.user_id.fullName}
-                </div>
+                </Link>
                 {isEditing ? (
                   <>
                     <input
@@ -547,7 +551,8 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                     <button
                       onClick={async () => {
                         const result = await Swal.fire({
-                          title: "Are you sure you want to delete this comment?",
+                          title:
+                            "Are you sure you want to delete this comment?",
                           text: "This action cannot be undone!",
                           icon: "warning",
                           showCancelButton: true,

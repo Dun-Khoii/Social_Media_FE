@@ -1,4 +1,3 @@
-// components/Group/GroupPostCard.tsx
 import React, { useEffect, useRef, useState } from "react";
 import {
   Users,
@@ -13,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import Avatar from "../Avatar";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ReactionButton } from "../Reactions";
 import {
@@ -42,7 +41,7 @@ type GroupPost = {
   id: string;
   groupName: string;
   groupId: string;
-  author: string;
+  author: string | { _id: string };
   author_name: string;
   avatar: string;
   content: string;
@@ -387,8 +386,8 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     (total, count) => total + count.count,
     0
   );
-const reactionsDisplay = reactionData.reactions?.slice(0, 3) || [];
-const likesCount = totalReactions;
+  const reactionsDisplay = reactionData.reactions?.slice(0, 3) || [];
+  const likesCount = totalReactions;
 
   // Increase view count when post comes into view
   useEffect(() => {
@@ -424,6 +423,7 @@ const likesCount = totalReactions;
     zoomMediaGallery(mediaObjects, index);
   };
   if (isDeleted) return null;
+  console.log("Post author:", post.author);
 
   return (
     <div
@@ -447,17 +447,20 @@ const likesCount = totalReactions;
 
       {/* Post Header */}
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center space-x-3">
+        <Link
+          to={`/profile/${post.author}`}
+          className="flex items-center space-x-3"
+        >
           <Avatar src={post.avatar} name={post.author_name} size="md" />
           <div>
-            <h3 className="font-semibold text-gray-900 dark:text-white">
+            <h3 className="font-semibold text-gray-900 dark:text-white hover:underline">
               {post.author_name}
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {post.time}
             </p>
           </div>
-        </div>
+        </Link>
 
         {/* More Options Dropdown */}
         {!isEditing && (
@@ -726,7 +729,8 @@ const likesCount = totalReactions;
               {post.media.slice(0, 4).map((mediaItem, idx) => (
                 <div
                   key={idx}
-                  className="relative w-full h-64 rounded-lg overflow-hidden cursor-pointer"
+                  className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer rounded-lg"
+                  style={{ aspectRatio: "1" }}
                   onClick={() => handleMediaClick(idx)}
                 >
                   {mediaItem.type === "image" ? (
@@ -797,7 +801,7 @@ const likesCount = totalReactions;
 
       {/* Post Actions - Only show when not editing */}
       {!isEditing && (
-        <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700">
+        <div className="flex items-center justify-between pt-1 border-gray-100 dark:border-gray-700">
           <div className="flex items-center space-x-6">
             <ReactionButton
               reaction={reaction}

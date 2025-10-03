@@ -10,6 +10,7 @@ import {
   Users as UsersIcon,
   Newspaper,
   Crown,
+  Home,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import MediaTab from "../components/Group/Tabs/MediaTab";
@@ -357,14 +358,14 @@ const GroupPage: React.FC = () => {
   // If on admin route, render nested admin view
   if (isAdminRoute) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
-        {/* Header for Admin View */}
-        <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4">
+      <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
+        {/* Header for Admin View - Updated with blur effect */}
+        <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/70 dark:bg-gray-800/70 border-b border-white/20 dark:border-gray-700/50 px-4 lg:px-6 py-4 shadow-lg">
           <div className="max-w-4xl mx-auto flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <button
                 onClick={handleBackFromAdmin}
-                className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                className="p-2 text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -374,7 +375,7 @@ const GroupPage: React.FC = () => {
             </div>
             <div className="flex mr-6 items-center space-x-2">
               <Crown className="w-5 h-5 text-yellow-500" />
-              <span className="text-sm text-gray-600 dark:text-gray-400">
+              <span className="text-sm text-gray-700 dark:text-gray-300">
                 Admin
               </span>
             </div>
@@ -432,27 +433,36 @@ const GroupPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-4">
+           <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/70 dark:bg-gray-800/70 border-b border-white/20 dark:border-gray-700/50 shadow-lg">
+        <div className="max-w-4xl mx-auto px-4 lg:px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => navigate("/home")}
+              className="p-2 text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+              title="Home"
+            >
+              <Home className="w-5 h-5" />
+            </button>
             <button
               onClick={() => navigate("/group")}
-              className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              className="p-2 text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+              title="Back to Groups"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
+            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600 ml-1"></div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
               {groupInfo?.name}
             </h1>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center">
             {/* Update Admin Panel Button */}
             {groupInfo?.isAdmin && (
               <button
-                onClick={() => navigate("admin")} // Navigate to admin route
-                className="flex items-center space-x-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 mr-6 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+                onClick={() => navigate("admin")}
+                className="flex items-center space-x-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
               >
                 <Crown className="w-4 h-4" />
                 <span className="hidden sm:inline">Admin Panel</span>
@@ -499,19 +509,29 @@ const GroupPage: React.FC = () => {
 
           {/* Group Actions */}
           <div className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between space-y-4 md:space-y-0">
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed max-w-2xl">
-                {groupInfo.description}
-              </p>
-              <div className="flex space-x-3">
+            <div className="flex flex-col md:flex-row md:items-start justify-between space-y-4 md:space-y-0 gap-4">
+              <div className="flex-1 max-w-2xl">
+                <p className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-2">
+                  {groupInfo.description}
+                </p>
+                {groupInfo.description && groupInfo.description.length > 100 && (
+                  <button
+                    onClick={() => setActiveTab("about")}
+                    className="text-purple-500 hover:text-purple-600 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium mt-2 transition-colors"
+                  >
+                    Show more
+                  </button>
+                )}
+              </div>
+              <div className="flex space-x-3 flex-shrink-0">
                 {groupInfo.isJoined ? (
                   <>
-                    <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105">
+                    <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 whitespace-nowrap">
                       Joined
                     </button>
                     <button
                       onClick={() => setShowLeaveModal(true)}
-                      className="px-6 py-2 rounded-xl font-medium transition-colors bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+                      className="px-6 py-2 rounded-xl font-medium transition-colors bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 whitespace-nowrap"
                     >
                       Leave Group
                     </button>
@@ -519,7 +539,7 @@ const GroupPage: React.FC = () => {
                 ) : (
                   <button
                     onClick={() => setShowJoinModal(true)}
-                    className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+                    className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 whitespace-nowrap"
                   >
                     Join Group
                   </button>
