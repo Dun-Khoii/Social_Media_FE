@@ -7,7 +7,6 @@ import {
   Edit,
   Trash2,
   Flag,
-  Megaphone,
   BarChart3,
   Globe,
   Lock,
@@ -208,12 +207,6 @@ const Post = ({
     }
   };
 
-  // Handle dropdown actions
-  const handleCreateCampaign = () => {
-    if (isPreview) return;
-    setShowDropdown(false);
-  };
-
   const handleEdit = () => {
     if (isPreview) return;
     setShowDropdown(false);
@@ -231,12 +224,34 @@ const Post = ({
     });
 
     if (result.isConfirmed) {
-      const res = await deletePost(post._id);
-      if (res.status === 200) {
-        toast.success("Post deleted successfully!");
-        onPostDeleted?.(post._id);
+      try {
+        const res = await deletePost(post._id);
+        if (res.status === 200) {
+          toast.success("Post deleted successfully!");
+          onPostDeleted?.(post._id);
+        }
+      } catch (error: any) {
+        // Xử lý lỗi khi bài đăng có quảng cáo đang hoạt động
+        if (
+          error.response?.status === 400 &&
+          error.response?.data?.hasActiveAds
+        ) {
+          await Swal.fire({
+            title: "Cannot Delete Post",
+            text:
+              "This post has active ads. Please cancel the ads before deleting the post.",
+            icon: "error",
+            confirmButtonText: "OK",
+          });
+        } else {
+          toast.error(
+            error.response?.data?.message ||
+              "Failed to delete post. Please try again."
+          );
+        }
+      } finally {
+        setShowDropdown(false);
       }
-      setShowDropdown(false);
     }
   };
 
@@ -418,13 +433,6 @@ const Post = ({
               <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
                 {isOwnPost ? (
                   <>
-                    <button
-                      onClick={handleCreateCampaign}
-                      className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
-                    >
-                      <Megaphone className="w-4 h-4" />
-                      <span>Create Campaign</span>
-                    </button>
                     <button
                       onClick={handleEdit}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"

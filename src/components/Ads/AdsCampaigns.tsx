@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Search,
+  Filter,
 } from "lucide-react";
 import {
   getAllAdsForCurrentUser,
@@ -36,6 +38,11 @@ const AdsCampaigns: React.FC = () => {
   const [expandedLocations, setExpandedLocations] = useState<{
     [key: string]: boolean;
   }>({});
+
+  // Search and Filter states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
 
   // Modal states
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -288,6 +295,21 @@ const AdsCampaigns: React.FC = () => {
     fetchAds();
   }, []);
 
+  // Filter campaigns based on search term and status
+  const filteredCampaigns = adCampaigns.filter((campaign) => {
+    const matchesSearch = campaign.campaign_name
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" || campaign.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Get unique statuses for filter dropdown
+  const availableStatuses = Array.from(
+    new Set(adCampaigns.map((c) => c.status))
+  );
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
@@ -306,6 +328,8 @@ const AdsCampaigns: React.FC = () => {
         return "bg-gradient-to-r from-red-100 to-red-200 text-red-800 dark:from-red-900/30 dark:to-red-800/30 dark:text-red-400 border border-red-200 dark:border-red-700";
       case "canceled":
         return "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800 dark:from-gray-700/30 dark:to-gray-600/30 dark:text-gray-400 border border-gray-200 dark:border-gray-600";
+      case "deleted":
+        return "bg-gradient-to-r from-red-100 to-red-200 text-red-800 dark:from-red-900/30 dark:to-red-800/30 dark:text-red-400 border border-red-200 dark:border-red-700";
       default:
         return "bg-gradient-to-r from-gray-100 to-gray-200 text-gray-800 dark:from-gray-700/30 dark:to-gray-600/30 dark:text-gray-400 border border-gray-200 dark:border-gray-600";
     }
@@ -329,6 +353,8 @@ const AdsCampaigns: React.FC = () => {
         return "Payment Failed";
       case "canceled":
         return "Canceled";
+      case "deleted":
+        return "Deleted";
       default:
         return "Unknown";
     }
@@ -513,7 +539,206 @@ const AdsCampaigns: React.FC = () => {
         </button>
       </div>
 
-      {adCampaigns.length === 0 ? (
+      {/* Search and Filter Section */}
+      {!loading && !error && adCampaigns.length > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-md border border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col sm:flex-row gap-4">
+            {/* Search Input */}
+            <div className="flex-1 relative">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <Search className="w-5 h-5 text-gray-400" />
+              </div>
+              <input
+                type="text"
+                placeholder="Search campaigns by name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm("")}
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {/* Filter Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                className={`flex items-center space-x-2 px-6 py-3 rounded-xl border transition-all duration-200 ${
+                  statusFilter !== "all"
+                    ? "bg-purple-500 text-white border-purple-500 hover:bg-purple-600"
+                    : "bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
+                }`}
+              >
+                <Filter className="w-5 h-5" />
+                <span className="font-medium">
+                  {statusFilter === "all"
+                    ? "All Status"
+                    : getStatusText(statusFilter)}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${
+                    showFilterDropdown ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {/* Filter Dropdown Menu */}
+              {showFilterDropdown && (
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 py-2 z-50 max-h-80 overflow-y-auto">
+                  <button
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setShowFilterDropdown(false);
+                    }}
+                    className={`w-full px-4 py-2.5 text-left text-sm transition-colors duration-150 ${
+                      statusFilter === "all"
+                        ? "bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 font-medium"
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    All Status
+                    {statusFilter === "all" && (
+                      <span className="float-right">✓</span>
+                    )}
+                  </button>
+
+                  <div className="my-1 border-t border-gray-200 dark:border-gray-700"></div>
+
+                  {availableStatuses.map((status) => (
+                    <button
+                      key={status}
+                      onClick={() => {
+                        setStatusFilter(status);
+                        setShowFilterDropdown(false);
+                      }}
+                      className={`w-full px-4 py-2.5 text-left text-sm transition-colors duration-150 flex items-center justify-between ${
+                        statusFilter === status
+                          ? "bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 font-medium"
+                          : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                      }`}
+                    >
+                      <span className="flex items-center space-x-2">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            status === "active"
+                              ? "bg-green-500"
+                              : status === "paused"
+                              ? "bg-yellow-500"
+                              : status === "completed"
+                              ? "bg-blue-500"
+                              : status === "waiting_payment"
+                              ? "bg-orange-500"
+                              : status === "deleted"
+                              ? "bg-red-500"
+                              : "bg-gray-500"
+                          }`}
+                        ></span>
+                        <span>{getStatusText(status)}</span>
+                      </span>
+                      {statusFilter === status && <span>✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Active Filters Display */}
+          {(searchTerm || statusFilter !== "all") && (
+            <div className="mt-4 flex items-center gap-2 flex-wrap">
+              <span className="text-sm text-gray-500 dark:text-gray-400">
+                Active filters:
+              </span>
+              {searchTerm && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-lg text-sm">
+                  Search: "{searchTerm}"
+                  <button
+                    onClick={() => setSearchTerm("")}
+                    className="hover:text-purple-900 dark:hover:text-purple-100"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              {statusFilter !== "all" && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-lg text-sm">
+                  Status: {getStatusText(statusFilter)}
+                  <button
+                    onClick={() => setStatusFilter("all")}
+                    className="hover:text-purple-900 dark:hover:text-purple-100"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              <button
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("all");
+                }}
+                className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {/* Results Count */}
+          <div className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+            Showing {filteredCampaigns.length} of {adCampaigns.length}{" "}
+            campaign(s)
+          </div>
+        </div>
+      )}
+
+      {/* No results message */}
+      {!loading &&
+        !error &&
+        adCampaigns.length > 0 &&
+        filteredCampaigns.length === 0 && (
+          <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-3xl p-12 border border-gray-200 dark:border-gray-700">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search className="w-8 h-8 text-gray-500 dark:text-gray-400" />
+              </div>
+              <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                No campaigns found
+              </h4>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">
+                Try adjusting your search or filters
+              </p>
+              <button
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("all");
+                }}
+                className="text-purple-500 hover:text-purple-600 dark:text-purple-400 dark:hover:text-purple-300 font-medium"
+              >
+                Clear filters
+              </button>
+            </div>
+          </div>
+        )}
+
+      {!loading && !error && adCampaigns.length === 0 && (
         <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-3xl p-12 border border-gray-200 dark:border-gray-700">
           <div className="text-center">
             <div className="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -547,9 +772,10 @@ const AdsCampaigns: React.FC = () => {
             </button>
           </div>
         </div>
-      ) : (
+      )}
+      {!loading && !error && filteredCampaigns.length > 0 && (
         <div className="grid gap-8">
-          {adCampaigns.map((campaign) => {
+          {filteredCampaigns.map((campaign) => {
             const editAvailability = getEditAvailability(campaign.started_at);
             return (
               <div
@@ -575,8 +801,17 @@ const AdsCampaigns: React.FC = () => {
                         Created {formatDate(campaign.created_at)}
                       </div>
 
+                      {/* Show deleted date if status is deleted */}
+                      {campaign.status === "deleted" && campaign.deleted_at && (
+                        <div className="flex items-center text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-4 py-2 rounded-xl border border-red-200 dark:border-red-700">
+                          <Calendar className="w-4 h-4 mr-2" />
+                          Deleted {formatDate(campaign.deleted_at)}
+                        </div>
+                      )}
+
                       {/* Edit notification - only for active/paused campaigns */}
-                      {campaign.started_at &&
+                      {campaign.status !== "deleted" &&
+                        campaign.started_at &&
                         (campaign.status === "active" ||
                           campaign.status === "paused") && (
                           <div>
@@ -597,74 +832,78 @@ const AdsCampaigns: React.FC = () => {
                         )}
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    {/* View Details */}
-                    <button
-                      onClick={() => handleViewDetails(campaign)}
-                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 text-gray-700 dark:text-gray-200 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all duration-200 group"
-                    >
-                      <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                      <span className="font-medium">View Details</span>
-                    </button>
+                  {campaign.status !== "deleted" && (
+                    <div className="flex items-center space-x-2">
+                      {/* View Details */}
+                      <button
+                        onClick={() => handleViewDetails(campaign)}
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 text-gray-700 dark:text-gray-200 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all duration-200 group"
+                      >
+                        <Eye className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        <span className="font-medium">View Details</span>
+                      </button>
 
-                    {/* Continue Payment */}
-                    {campaign.status === "waiting_payment" &&
-                      campaign.payment?.paylink && (
+                      {/* Continue Payment */}
+                      {campaign.status === "waiting_payment" &&
+                        campaign.payment?.paylink && (
+                          <button
+                            onClick={() =>
+                              handleContinuePayment(campaign.payment.paylink)
+                            }
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl shadow-md hover:shadow-lg hover:scale-[1.03] transition-all duration-200 group"
+                          >
+                            <DollarSign className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                            <span className="font-medium">
+                              Continue Payment
+                            </span>
+                          </button>
+                        )}
+
+                      {/* Edit */}
+                      {editAvailability.canEdit &&
+                        !["canceled", "payment_failed", "completed"].includes(
+                          campaign.status
+                        ) && (
+                          <button
+                            onClick={() => handleEditCampaign(campaign)}
+                            className="flex items-center justify-center w-10 h-10 bg-blue-50 dark:bg-blue-900/30 text-blue-500 dark:text-blue-400 rounded-xl border border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:scale-110 shadow-sm transition-all duration-200"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                        )}
+
+                      {/* Pause/Play */}
+                      {(campaign.status === "active" ||
+                        campaign.status === "paused") && (
                         <button
                           onClick={() =>
-                            handleContinuePayment(campaign.payment.paylink)
+                            handlePausePlay(
+                              campaign,
+                              campaign.status === "active" ? "pause" : "play"
+                            )
                           }
-                          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl shadow-md hover:shadow-lg hover:scale-[1.03] transition-all duration-200 group"
+                          className="flex items-center justify-center w-10 h-10 bg-green-50 dark:bg-green-900/30 text-green-500 dark:text-green-400 rounded-xl border border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/50 hover:scale-110 shadow-sm transition-all duration-200"
                         >
-                          <DollarSign className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                          <span className="font-medium">Continue Payment</span>
+                          {campaign.status === "active" ? (
+                            <Pause className="w-4 h-4" />
+                          ) : (
+                            <Play className="w-4 h-4" />
+                          )}
                         </button>
                       )}
 
-                    {/* Edit */}
-                    {editAvailability.canEdit &&
-                      !["canceled", "payment_failed", "completed"].includes(
-                        campaign.status
-                      ) && (
-                        <button
-                          onClick={() => handleEditCampaign(campaign)}
-                          className="flex items-center justify-center w-10 h-10 bg-blue-50 dark:bg-blue-900/30 text-blue-500 dark:text-blue-400 rounded-xl border border-blue-200 dark:border-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50 hover:scale-110 shadow-sm transition-all duration-200"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                      )}
-
-                    {/* Pause/Play */}
-                    {(campaign.status === "active" ||
-                      campaign.status === "paused") && (
-                      <button
-                        onClick={() =>
-                          handlePausePlay(
-                            campaign,
-                            campaign.status === "active" ? "pause" : "play"
-                          )
-                        }
-                        className="flex items-center justify-center w-10 h-10 bg-green-50 dark:bg-green-900/30 text-green-500 dark:text-green-400 rounded-xl border border-green-200 dark:border-green-700 hover:bg-green-100 dark:hover:bg-green-900/50 hover:scale-110 shadow-sm transition-all duration-200"
-                      >
-                        {campaign.status === "active" ? (
-                          <Pause className="w-4 h-4" />
-                        ) : (
-                          <Play className="w-4 h-4" />
+                      {/* Delete */}
+                      {campaign.status !== "active" &&
+                        campaign.status !== "completed" && (
+                          <button
+                            onClick={() => handleDeleteCampaign(campaign)}
+                            className="flex items-center justify-center w-10 h-10 bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-700 hover:bg-red-100 dark:hover:bg-red-900/50 hover:scale-110 shadow-sm transition-all duration-200"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         )}
-                      </button>
-                    )}
-
-                    {/* Delete */}
-                    {campaign.status !== "active" &&
-                      campaign.status !== "completed" && (
-                        <button
-                          onClick={() => handleDeleteCampaign(campaign)}
-                          className="flex items-center justify-center w-10 h-10 bg-red-50 dark:bg-red-900/30 text-red-500 dark:text-red-400 rounded-xl border border-red-200 dark:border-red-700 hover:bg-red-100 dark:hover:bg-red-900/50 hover:scale-110 shadow-sm transition-all duration-200"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Stats Grid */}

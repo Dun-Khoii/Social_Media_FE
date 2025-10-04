@@ -36,6 +36,7 @@ import hahaIcon from "../../icons/haha.png";
 import wowIcon from "../../icons/wow.png";
 import sadIcon from "../../icons/sad.png";
 import angryIcon from "../../icons/angry.png";
+import { formatDate } from "../../utils/ConvertDate";
 
 type GroupPost = {
   id: string;
@@ -457,7 +458,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
               {post.author_name}
             </h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {post.time}
+              {formatDate(post.time)}
             </p>
           </div>
         </Link>

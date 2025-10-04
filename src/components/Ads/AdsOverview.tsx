@@ -8,6 +8,7 @@ import {
   Play,
 } from "lucide-react";
 import { getAdAnalyticsForCurrentUser } from "../../api/ads";
+import RecentActivity from "./RecentActivity";
 
 const AdsOverview: React.FC = () => {
   const [analytics, setAnalytics] = useState<any>(null);
@@ -25,35 +26,51 @@ const AdsOverview: React.FC = () => {
     fetchAnalytics();
   }, []);
 
-  const formatTotalSpend = () => {
-    if (!analytics) return "0";
+const formatTotalSpend = () => {
+  if (!analytics) return <span className="text-3xl font-extrabold">0</span>;
 
-    const { totalSpendVND = 0, totalSpendUSD = 0 } = analytics;
+  const { totalSpendVND = 0, totalSpendUSD = 0 } = analytics;
 
-    // Nếu chỉ có 1 loại currency
-    if (totalSpendVND > 0 && totalSpendUSD === 0) {
-      return `${totalSpendVND.toLocaleString("vi-VN")} ₫`;
-    }
+  // Nếu chỉ có VND
+  if (totalSpendVND > 0 && totalSpendUSD === 0) {
+    return (
+      <span className="text-3xl font-extrabold">
+        {totalSpendVND.toLocaleString("vi-VN")} ₫
+      </span>
+    );
+  }
 
-    if (totalSpendUSD > 0 && totalSpendVND === 0) {
-      return `$${(totalSpendUSD / 100).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
-    }
+  // Nếu chỉ có USD
+  if (totalSpendUSD > 0 && totalSpendVND === 0) {
+    return (
+      <span className="text-3xl font-extrabold">
+        ${(totalSpendUSD / 100).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+      </span>
+    );
+  }
 
-    // Nếu có cả 2 loại currency
-    if (totalSpendVND > 0 && totalSpendUSD > 0) {
-      const vndPart = `${totalSpendVND.toLocaleString("vi-VN")} ₫`;
-      const usdPart = `$${(totalSpendUSD / 100).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
-      return `${vndPart} + ${usdPart}`;
-    }
+  // Nếu có cả VND và USD
+  if (totalSpendVND > 0 && totalSpendUSD > 0) {
+    return (
+      <div className="flex flex-col gap-0">
+        <span className="text-xl font-extrabold leading-tight">
+          ${(totalSpendUSD / 100).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
+        <span className="text-base font-bold text-gray-600 dark:text-gray-400 leading-tight">
+          {totalSpendVND.toLocaleString("vi-VN")} ₫
+        </span>
+      </div>
+    );
+  }
 
-    return "0";
-  };
+  return <span className="text-3xl font-extrabold">0</span>;
+};
 
   return (
     <div className="space-y-6">
@@ -66,7 +83,7 @@ const AdsOverview: React.FC = () => {
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                 Total Spend
               </p>
-              <p className="text-2xl font-extrabold text-gray-900 dark:text-white mt-1 break-words">
+              <p className=" mt-1 break-words">
                 {formatTotalSpend()}
               </p>
             </div>
@@ -141,40 +158,7 @@ const AdsOverview: React.FC = () => {
       </div>
 
       {/* Recent Activity */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 font-poppins">
-          Recent Activity
-        </h3>
-        <div className="space-y-4">
-          <div className="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
-            <div className="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
-              <Play className="w-5 h-5 text-green-600 dark:text-green-400" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-gray-900 dark:text-white">
-                The "UX Design Workshop" campaign has started
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                2 hours ago
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
-            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium text-gray-900 dark:text-white">
-                Click rate increased by 15% compared to last week
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                1 day ago
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <RecentActivity />
     </div>
   );
 };
