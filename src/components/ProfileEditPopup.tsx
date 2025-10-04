@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { useUserSettings } from '../hooks/useUserSettings';
-import { User } from '../api/types';
-import { X, Save, Camera } from 'lucide-react';
-import Avatar from './Avatar';
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../contexts/AuthContext";
+import { useUserSettings } from "../hooks/useUserSettings";
+import { User } from "../api/types";
+import { X, Save, Camera } from "lucide-react";
+import Avatar from "./Avatar";
+import CustomSelect from "./Ads/CustomSelect/CustomSelect";
+import { VIETNAM_PROVINCES } from "../constants/vietnamProvinces";
 
 interface ProfileEditPopupProps {
   isOpen: boolean;
@@ -11,12 +13,16 @@ interface ProfileEditPopupProps {
   user: User | null;
 }
 
-const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, user }) => {
+const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({
+  isOpen,
+  onClose,
+  user,
+}) => {
   // Form state
-  const [fullName, setFullName] = useState('');
-  const [bio, setBio] = useState('');
-  const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [bio, setBio] = useState("");
+  const [phone, setPhone] = useState("");
+  const [location, setLocation] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [coverPhotoFile, setCoverPhotoFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -25,20 +31,33 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
 
   // Get user settings and auth context
   const { settings, updateSetting, loadSettings } = useUserSettings();
-  const { updateAvatar, updateProfile: updateUserProfile, updateCoverPhoto } = useAuth();
+  const {
+    updateAvatar,
+    updateProfile: updateUserProfile,
+    updateCoverPhoto,
+  } = useAuth();
 
   // Initialize form with user data
   useEffect(() => {
     if (user) {
-      setFullName(user.fullName || '');
-      setBio(user.bio || '');
-      setPhone(user.phone || '');
-      
+      setFullName(user.fullName || "");
+      setBio(user.bio || "");
+      setPhone(user.phone || "");
+
       // Get location from settings if available
-      const locationSetting = settings.find(s => s.key === 'profile.location');
-      setLocation(locationSetting?.value || '');
+      const locationSetting = settings.find(
+        (s) => s.key === "profile.location"
+      );
+      setLocation(locationSetting?.value || "");
     }
   }, [user, settings]);
+
+  const locationOptions = [
+    ...VIETNAM_PROVINCES.map((province) => ({
+      value: province,
+      label: province,
+    })),
+  ];
 
   // Handle file selection for avatar
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,7 +70,9 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
   };
 
   // Handle file selection for cover photo
-  const handleCoverPhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverPhotoChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
     if (file) {
       setCoverPhotoFile(file);
@@ -72,14 +93,14 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
       const profileData = {
         fullName,
         bio,
-        phone
+        phone,
       };
-      
+
       await updateUserProfile(profileData);
 
       // Update location setting
       if (location) {
-        await updateSetting('profile.location', location, 'public');
+        await updateSetting("profile.location", location, "public");
       }
 
       // Upload avatar if changed
@@ -94,11 +115,11 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
 
       // Reload settings after updates
       await loadSettings();
-      
+
       // Close the popup
       onClose();
     } catch (error) {
-      console.error('Lỗi khi cập nhật hồ sơ:', error);
+      console.error("Lỗi khi cập nhật hồ sơ:", error);
     } finally {
       setLoading(false);
     }
@@ -107,12 +128,14 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 m-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Chỉnh sửa hồ sơ</h2>
-          <button 
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            Edit Profile
+          </h2>
+          <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100"
           >
@@ -125,24 +148,24 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
           {/* Cover Photo */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Ảnh bìa
+              Background Image
             </label>
             <div className="relative h-40 bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden">
               {(coverPreview || user?.cover_photo_url) && (
-                <img 
-                  src={coverPreview || user?.cover_photo_url} 
-                  alt="Cover preview" 
+                <img
+                  src={coverPreview || user?.cover_photo_url}
+                  alt="Cover preview"
                   className="w-full h-full object-cover"
                 />
               )}
               <div className="absolute bottom-2 right-2">
                 <label className="flex items-center justify-center w-10 h-10 rounded-full bg-purple-500 hover:bg-purple-600 text-white cursor-pointer">
                   <Camera size={18} />
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
-                    onChange={handleCoverPhotoChange} 
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleCoverPhotoChange}
                   />
                 </label>
               </div>
@@ -150,11 +173,11 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
           </div>
 
           {/* Avatar */}
-          <div className="mb-6 flex items-center">
+          <div className="mb-6 flex items-center justify-center">
             <div className="relative">
               <div className="w-32 h-32 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-700">
-                <Avatar 
-                  src={avatarPreview || user?.avatar_url} 
+                <Avatar
+                  src={avatarPreview || user?.avatar_url}
                   name={user?.fullName}
                   size="2xl"
                 />
@@ -162,74 +185,72 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
               <div className="absolute bottom-0 right-0">
                 <label className="flex items-center justify-center w-6 h-6 rounded-full bg-purple-500 hover:bg-purple-600 text-white cursor-pointer">
                   <Camera size={12} />
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
-                    onChange={handleAvatarChange} 
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarChange}
                   />
                 </label>
               </div>
-            </div>
-            <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Ảnh đại diện</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Chọn ảnh vuông để hiển thị tốt nhất</p>
             </div>
           </div>
 
           {/* Full Name */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Họ và tên
+              Full Name
             </label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white"
-              placeholder="Nhập họ và tên của bạn"
+              placeholder="Enter your full name"
             />
           </div>
 
           {/* Bio */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Giới thiệu
+              Bio
             </label>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               rows={3}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white"
-              placeholder="Viết vài điều về bạn"
+              placeholder="Write a few lines about yourself"
             />
           </div>
 
           {/* Phone */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Số điện thoại
+              Phone Number
             </label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white"
-              placeholder="Nhập số điện thoại của bạn"
+              placeholder="Enter your phone number"
             />
           </div>
 
           {/* Location */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Địa điểm
+              Location
             </label>
-            <input
-              type="text"
+            <CustomSelect
+              options={locationOptions}
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:bg-gray-700 dark:text-white"
-              placeholder="Nhập nơi bạn đang sống"
+              onChange={(selectedLocations) => {
+                setLocation(selectedLocations);
+              }}
+              placeholder="Select your location"
+              searchable
             />
           </div>
 
@@ -240,7 +261,7 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
               onClick={onClose}
               className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
             >
-              Hủy
+              Cancel
             </button>
             <button
               type="submit"
@@ -249,16 +270,32 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({ isOpen, onClose, us
             >
               {loading ? (
                 <span className="flex items-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
-                  Đang lưu...
+                  Saving...
                 </span>
               ) : (
                 <span className="flex items-center">
                   <Save size={16} className="mr-2" />
-                  Lưu thay đổi
+                  Save Changes
                 </span>
               )}
             </button>

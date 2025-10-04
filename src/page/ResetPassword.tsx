@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff, Save, Shield, Lock } from "lucide-react";
 import { motion } from "framer-motion";
-import Header from "../components/Header";
 import { resetPassword } from "../api";
 import { toast } from "react-toastify";
 
@@ -34,18 +33,18 @@ const ResetPasswordPage: React.FC = () => {
     const newErrors: { [key: string]: string } = {};
 
     if (!formData.newPassword) {
-      newErrors.newPassword = "Vui lòng nhập mật khẩu mới";
+      newErrors.newPassword = "Please enter a new password";
     } else if (formData.newPassword.length < 8) {
-      newErrors.newPassword = "Mật khẩu mới phải có ít nhất 8 ký tự";
+      newErrors.newPassword = "New password must be at least 8 characters long";
     } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.newPassword)) {
       newErrors.newPassword =
-        "Mật khẩu phải chứa ít nhất một chữ hoa, một chữ thường và một số";
+        "Password must contain at least one uppercase letter, one lowercase letter, and one number";
     }
 
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Vui lòng xác nhận mật khẩu mới";
+      newErrors.confirmPassword = "Please confirm your new password";
     } else if (formData.newPassword !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Mật khẩu xác nhận không khớp";
+      newErrors.confirmPassword = "Confirm password does not match";
     }
 
     setErrors(newErrors);
@@ -76,17 +75,20 @@ const ResetPasswordPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (token === null) {
+      toast.error("Invalid or missing token. Please try again.");
+      navigate("/login");
+    }
+  }, [token]);
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
-      {/* Header */}
-      <Header />
-
       {/* Page Header */}
       <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button
-              onClick={() => navigate("/profile")}
+              onClick={() => navigate("/login")}
               className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -96,7 +98,7 @@ const ResetPasswordPage: React.FC = () => {
                 <Shield className="w-5 h-5 text-white" />
               </div>
               <h1 className="text-xl font-bold text-gray-900 dark:text-white font-poppins">
-                Đổi mật khẩu
+                Change Password
               </h1>
             </div>
           </div>
@@ -114,10 +116,10 @@ const ResetPasswordPage: React.FC = () => {
               <Lock className="w-8 h-8 text-white" />
             </div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white font-poppins mb-2">
-              Thay đổi mật khẩu
+              Reset New Password
             </h2>
             <p className="text-gray-600 dark:text-gray-400">
-              Đảm bảo tài khoản của bạn được bảo mật bằng mật khẩu mạnh
+              Make sure your account is secured with a strong password
             </p>
           </div>
 
@@ -131,7 +133,7 @@ const ResetPasswordPage: React.FC = () => {
             {/* New Password */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Mật khẩu mới
+                New Password
               </label>
               <div className="relative">
                 <input
@@ -144,7 +146,7 @@ const ResetPasswordPage: React.FC = () => {
                       ? "border-red-300 bg-red-50 focus:ring-red-500"
                       : "border-gray-200 dark:border-gray-600"
                   }`}
-                  placeholder="Nhập mật khẩu mới"
+                  placeholder="Enter new password"
                 />
                 <button
                   type="button"
@@ -164,15 +166,15 @@ const ResetPasswordPage: React.FC = () => {
                 </p>
               )}
               <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường và
-                số
+                Password must be at least 8 characters long, including
+                uppercase, lowercase letters, and numbers
               </div>
             </div>
 
             {/* Confirm Password */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Xác nhận mật khẩu mới
+                Confirm New Password
               </label>
               <div className="relative">
                 <input
@@ -185,7 +187,7 @@ const ResetPasswordPage: React.FC = () => {
                       ? "border-red-300 bg-red-50 focus:ring-red-500"
                       : "border-gray-200 dark:border-gray-600"
                   }`}
-                  placeholder="Nhập lại mật khẩu mới"
+                  placeholder="Enter new password again"
                 />
                 <button
                   type="button"
@@ -216,12 +218,12 @@ const ResetPasswordPage: React.FC = () => {
                 {isLoading ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    <span>Đang lưu...</span>
+                    <span>Saving...</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    <span>Lưu thay đổi</span>
+                    <span>Save Changes</span>
                   </>
                 )}
               </button>

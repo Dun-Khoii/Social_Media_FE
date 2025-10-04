@@ -175,7 +175,7 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
         <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">
           Login
         </h3>
-        <p className="text-gray-600 mt-1 text-sm">Access your Pekoda account</p>
+        <p className="text-gray-600 mt-1 text-sm">Access your DailyVibe account</p>
       </div>
 
       {/* General Error Message */}

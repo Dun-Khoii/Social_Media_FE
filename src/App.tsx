@@ -4,34 +4,18 @@ import {
   Route,
   useLocation,
   useNavigate,
-  useParams,
-  Navigate,
 } from "react-router-dom";
-import { useEffect, useState } from "react";
-import AuthPage from "./page/AuthPage";
-import HomePage from "./page/HomePage";
-import GroupPage from "./page/GroupPage";
-import EntertainmentPage from "./page/EntertainmentPage";
-import AdsPage from "./page/AdsPage";
-import PhotosPage from "./components/PhotosPage";
+import React, { useEffect, Suspense } from "react";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AppProvider, useApp } from "./contexts/AppContext";
-import ChangePasswordPage from "./page/changepassword";
 import PrivateRoute from "./components/PrivateRoute";
-import GroupManagementPage from "./page/GroupManagementPage";
-import FlutterEmbed from "./page/GamePage";
-import SearchResultsPage from "./page/SearchResultsPage";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
 
 import AdsOverview from "./components/Ads/AdsOverview";
 import AdsCampaigns from "./components/Ads/AdsCampaigns";
 import CreateAd from "./components/Ads/CreateAd";
-import PaymentSuccessPage from "./page/PaymentSuccessPage";
-import PaymentCancelPage from "./page/PaymentCancelPage";
 import ChatWidget from "./components/ChatWidget";
-import ProfilePage from "./page/ProfilePage";
-import CreateStoryPage from "./page/CreateStoryPage";
 import CallNotification from "./components/Call/CallNotification";
 import PublicRoute from "./components/PublicRoute";
 import CommentPopup from "./components/CommentPopup";
@@ -40,6 +24,23 @@ import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import StoryLayout from "./components/Story/StoryLayout";
+
+const AuthPage = React.lazy(() => import("./page/AuthPage"));
+const HomePage = React.lazy(() => import("./page/HomePage"));
+const GroupPage = React.lazy(() => import("./page/GroupPage"));
+const AdsPage = React.lazy(() => import("./page/AdsPage"));
+const ChangePasswordPage = React.lazy(() => import("./page/changepassword"));
+const GroupManagementPage = React.lazy(
+  () => import("./page/GroupManagementPage")
+);
+const FlutterEmbed = React.lazy(() => import("./page/GamePage"));
+const SearchResultsPage = React.lazy(() => import("./page/SearchResultsPage"));
+const ProfilePage = React.lazy(() => import("./page/ProfilePage"));
+const CreateStoryPage = React.lazy(() => import("./page/CreateStoryPage"));
+const PaymentSuccessPage = React.lazy(
+  () => import("./page/PaymentSuccessPage")
+);
+const PaymentCancelPage = React.lazy(() => import("./page/PaymentCancelPage"));
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
@@ -93,6 +94,7 @@ function LayoutWithGlobalComponents({ children }) {
               onClose={() => {
                 setShowCommentPopup(false);
                 setSelectedPost(null);
+                navigate("/", { replace: true });
               }}
               post={selectedPost}
             />
@@ -120,7 +122,6 @@ function LayoutWithGlobalComponents({ children }) {
 import LoadingScreen from "../src/components/Load/LoadingScreen";
 import { useAuth } from "./contexts/AuthContext";
 import TwoFactorEnable from "./components/2FA/2FAEnable";
-import AdminRouter from "./SUPER_ADMIN/AdminRouter";
 import ForgotPasswordPage from "./page/forgotPasswordPage";
 import ResetPasswordPage from "./page/ResetPassword";
 import EditPostPopup from "./components/UpdatePost";
@@ -150,7 +151,7 @@ function AppContent() {
             />
             <Route
               path="/reset-password"
-              element={<PublicRoute>{<ResetPasswordPage />}</PublicRoute>}
+              element={<ResetPasswordPage />}
             />
             <Route path="/game" element={<FlutterEmbed />} />
             <Route path="/game/drive-mad" element={<DriveMad />} />
@@ -163,28 +164,12 @@ function AppContent() {
               element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
             />
             <Route
-              path="/home"
-              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
-            />
-            <Route
               path="/profile/:userId"
               element={
                 <PrivateRoute>
                   <ProfilePage />
                 </PrivateRoute>
               }
-            />
-            <Route
-              path="/profile"
-              element={
-                <PrivateRoute>
-                  <ProfilePage />
-                </PrivateRoute>
-              }
-            />
-            <Route
-              path="/profile/photos"
-              element={<PrivateRoute>{<PhotosPage />}</PrivateRoute>}
             />
             <Route
               path="/group/:groupId"
@@ -206,10 +191,6 @@ function AppContent() {
             <Route
               path="/groups/create"
               element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
-            />
-            <Route
-              path="/entertainment"
-              element={<PrivateRoute>{<EntertainmentPage />}</PrivateRoute>}
             />
             <Route
               path="/changepassword"
@@ -241,7 +222,6 @@ function AppContent() {
               element={<PaymentSuccessPage />}
             />
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
-            <Route path="/admin/*" element={<AdminRouter />} />
           </Routes>
         </LayoutWithGlobalComponents>
       </Router>
@@ -251,15 +231,7 @@ function AppContent() {
 
 function App() {
   const { loading } = useAuth();
-  const [fade, setFade] = useState(false);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setFade(true);
-      setTimeout(() => setLoading(false), 1000);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
   useEffect(() => {
     const msg = localStorage.getItem("toastMsg");
     if (msg) {
@@ -271,7 +243,9 @@ function App() {
   return (
     <AppProvider>
       <ThemeProvider>
-        {loading ? <LoadingScreen isFading={fade} /> : <AppContent />}
+        <Suspense fallback={<LoadingScreen />}>
+          {loading ? <LoadingScreen /> : <AppContent />}
+        </Suspense>
       </ThemeProvider>
     </AppProvider>
   );

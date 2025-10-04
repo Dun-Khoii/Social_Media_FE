@@ -64,7 +64,7 @@ const TermsPopup: React.FC<TermsPopupProps> = ({ isOpen, onClose }) => {
                       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">1. Acceptance of Terms</h2>
                     </div>
                     <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-sm">
-                      By accessing and using Pekoda ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. 
+                      By accessing and using DailyVibe ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. 
                       If you do not agree to abide by the above, please do not use this service.
                     </p>
                   </section>
@@ -126,7 +126,7 @@ const TermsPopup: React.FC<TermsPopupProps> = ({ isOpen, onClose }) => {
                       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">5. Intellectual Property Rights</h2>
                     </div>
                     <div className="space-y-4 text-gray-700 dark:text-gray-300">
-                      <p>The Service and its original content, features, and functionality are and will remain the exclusive property of Pekoda and its licensors.</p>
+                      <p>The Service and its original content, features, and functionality are and will remain the exclusive property of DailyVibe and its licensors.</p>
                       <p>The Service is protected by copyright, trademark, and other laws. Our trademarks and trade dress may not be used in connection with any product or service without our prior written consent.</p>
                     </div>
                   </section>
@@ -162,7 +162,7 @@ const TermsPopup: React.FC<TermsPopupProps> = ({ isOpen, onClose }) => {
                       <h2 className="text-lg font-semibold text-gray-900 dark:text-white">8. Limitation of Liability</h2>
                     </div>
                     <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-sm">
-                      In no event shall Pekoda, nor its directors, employees, partners, agents, suppliers, or affiliates, 
+                      In no event shall DailyVibe, nor its directors, employees, partners, agents, suppliers, or affiliates, 
                       be liable for any indirect, incidental, special, consequential, or punitive damages.
                     </p>
                   </section>
@@ -201,7 +201,7 @@ const TermsPopup: React.FC<TermsPopupProps> = ({ isOpen, onClose }) => {
                         If you have any questions about these Terms of Service, please contact us:
                       </p>
                       <div className="space-y-1 text-gray-600 dark:text-gray-400">
-                        <p>Email: legal@pekoda.com</p>
+                        <p>Email: legal@dailyvibe.com</p>
                         <p>Address: 123 Tech Street, San Francisco, CA 94105</p>
                         <p>Phone: +1 (555) 123-4567</p>
                       </div>
@@ -214,7 +214,7 @@ const TermsPopup: React.FC<TermsPopupProps> = ({ isOpen, onClose }) => {
               {/* Footer */}
               <div className="bg-gray-50 dark:bg-gray-700 px-4 py-2 border-t border-gray-200 dark:border-gray-600">
                 <p className="text-center text-gray-600 dark:text-gray-400 text-xs">
-                  By using Pekoda, you acknowledge that you have read and understood these Terms of Service.
+                  By using DailyVibe, you acknowledge that you have read and understood these Terms of Service.
                 </p>
               </div>
             </Dialog.Panel>

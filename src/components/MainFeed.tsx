@@ -20,7 +20,6 @@ const MainFeed: React.FC = () => {
     const fetchPost = async (postId: string) => {
       const res = await getPostById(postId);
       if (res.status === 200) {
-        console.log(res.data);
         setSelectedPost(res.data);
         setShowCommentPopup(true);
       }

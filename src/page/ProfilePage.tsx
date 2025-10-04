@@ -43,7 +43,7 @@ const ProfilePage = () => {
     email: user?.email || "",
     username: user?.email?.split("@")[0] || "username",
     bio: user?.bio || "",
-    location: "HCM CITY",
+    location: user?.location || "",
     joinDate: formatDate(user?.createdAt || new Date().toISOString()),
     posts: userPosts?.length || 0,
     countFriends: countFriends || 0,

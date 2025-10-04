@@ -33,7 +33,7 @@ const PekodaLogo: React.FC<PekodaLogoProps> = ({
       <div className="relative">
         <img
           src="/logo.png"
-          alt="Pekoda Logo"
+          alt="DailyVibe Logo"
           className={`${sizeClasses[size]} rounded-full shadow-md ring-2 ring-white/50 backdrop-blur-sm`}
           style={{ filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.1))" }}
         />

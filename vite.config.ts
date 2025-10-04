@@ -4,7 +4,26 @@ import react from "@vitejs/plugin-react";
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    target: "esnext",
+    cssMinify: true,
+    minify: "esbuild", // nhanh và nhẹ hơn terser
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          vendor: [
+            "axios",
+            "framer-motion",
+            "lucide-react",
+          ],
+        },
+      },
+    },
+  },
   optimizeDeps: {
+    include: ["react", "react-dom"],
     exclude: ["lucide-react"],
   },
   server: {

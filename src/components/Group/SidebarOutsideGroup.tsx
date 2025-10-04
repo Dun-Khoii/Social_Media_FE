@@ -42,7 +42,7 @@ const SidebarOutsideGroup: React.FC<GroupSidebarProps> = ({
         {/* Search */}
         <div className="mb-6 flex items-center space-x-4">
           <button
-            onClick={() => navigate("/home")}
+            onClick={() => navigate("/")}
             className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />

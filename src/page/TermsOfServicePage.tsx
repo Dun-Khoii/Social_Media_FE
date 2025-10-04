@@ -11,12 +11,12 @@ const TermsOfServicePage: React.FC = () => {
     {
       id: 'acceptance',
       title: '1. Acceptance of Terms',
-      content: `By accessing and using Pekoda ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.`
+      content: `By accessing and using DailyVibe ("the Service"), you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.`
     },
     {
       id: 'description',
       title: '2. Service Description',
-      content: `Pekoda is a social networking platform that allows users to create profiles, share content, connect with friends, join groups, and engage with a community of like-minded individuals. The service includes features such as posting updates, sharing photos and videos, messaging, and participating in group discussions.`
+      content: `DailyVibe is a social networking platform that allows users to create profiles, share content, connect with friends, join groups, and engage with a community of like-minded individuals. The service includes features such as posting updates, sharing photos and videos, messaging, and participating in group discussions.`
     },
     {
       id: 'user-accounts',
@@ -36,7 +36,7 @@ const TermsOfServicePage: React.FC = () => {
     {
       id: 'content',
       title: '5. Content and Intellectual Property',
-      content: `You retain ownership of content you post on Pekoda. However, by posting content, you grant Pekoda a non-exclusive, royalty-free, worldwide license to use, modify, publicly perform, publicly display, reproduce, and distribute such content on and through the Service. You represent and warrant that you own or have the necessary rights to grant this license.`
+      content: `You retain ownership of content you post on DailyVibe. However, by posting content, you grant DailyVibe a non-exclusive, royalty-free, worldwide license to use, modify, publicly perform, publicly display, reproduce, and distribute such content on and through the Service. You represent and warrant that you own or have the necessary rights to grant this license.`
     },
     {
       id: 'privacy',
@@ -46,7 +46,7 @@ const TermsOfServicePage: React.FC = () => {
     {
       id: 'prohibited-content',
       title: '7. Prohibited Content',
-      content: `The following types of content are strictly prohibited on Pekoda:
+      content: `The following types of content are strictly prohibited on DailyVibe:
       • Spam, commercial solicitations, or promotional content without permission
       • Content that promotes violence, hatred, or discrimination
       • Adult content or sexually explicit material
@@ -62,17 +62,17 @@ const TermsOfServicePage: React.FC = () => {
     {
       id: 'disclaimers',
       title: '9. Disclaimers',
-      content: `The Service is provided on an "AS IS" and "AS AVAILABLE" basis. Pekoda makes no representations or warranties of any kind, express or implied, as to the operation of the Service or the information, content, materials, or products included on the Service.`
+      content: `The Service is provided on an "AS IS" and "AS AVAILABLE" basis. DailyVibe makes no representations or warranties of any kind, express or implied, as to the operation of the Service or the information, content, materials, or products included on the Service.`
     },
     {
       id: 'limitation-liability',
       title: '10. Limitation of Liability',
-      content: `In no event shall Pekoda, its directors, employees, partners, agents, suppliers, or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your use of the Service.`
+      content: `In no event shall DailyVibe, its directors, employees, partners, agents, suppliers, or affiliates be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your use of the Service.`
     },
     {
       id: 'governing-law',
       title: '11. Governing Law',
-      content: `These Terms shall be interpreted and governed by the laws of the jurisdiction in which Pekoda operates, without regard to its conflict of law provisions. Any disputes arising from these Terms will be resolved in the courts of that jurisdiction.`
+      content: `These Terms shall be interpreted and governed by the laws of the jurisdiction in which DailyVibe operates, without regard to its conflict of law provisions. Any disputes arising from these Terms will be resolved in the courts of that jurisdiction.`
     },
     {
       id: 'changes',
@@ -82,7 +82,7 @@ const TermsOfServicePage: React.FC = () => {
     {
       id: 'contact',
       title: '13. Contact Information',
-      content: `If you have any questions about these Terms of Service, please contact us at legal@pekoda.com or through our support channels within the application.`
+      content: `If you have any questions about these Terms of Service, please contact us at legal@dailyvibe.com or through our support channels within the application.`
     }
   ];
 
@@ -95,7 +95,7 @@ const TermsOfServicePage: React.FC = () => {
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <button 
-              onClick={() => navigate('/home')}
+              onClick={() => navigate('/')}
               className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -121,7 +121,7 @@ const TermsOfServicePage: React.FC = () => {
         >
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white font-poppins mb-2">
-              Pekoda Terms of Service
+              DailyVibe Terms of Service
             </h2>
             <div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
               <div className="flex items-center space-x-1">
@@ -137,8 +137,8 @@ const TermsOfServicePage: React.FC = () => {
           
           <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-xl p-4 border border-purple-200 dark:border-purple-700">
             <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
-              <strong>Important:</strong> Please read these Terms of Service carefully before using Pekoda. 
-              These terms constitute a legally binding agreement between you and Pekoda. By using our service, 
+              <strong>Important:</strong> Please read these Terms of Service carefully before using DailyVibe. 
+              These terms constitute a legally binding agreement between you and DailyVibe. By using our service, 
               you acknowledge that you have read, understood, and agree to be bound by these terms.
             </p>
           </div>
@@ -212,7 +212,7 @@ const TermsOfServicePage: React.FC = () => {
               </div>
               <div>
                 <h4 className="font-semibold text-gray-900 dark:text-white text-sm">Email Support</h4>
-                <p className="text-sm text-gray-600 dark:text-gray-400">legal@pekoda.com</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">legal@dailyvibe.com</p>
               </div>
             </div>
             <div className="flex items-center space-x-3 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
@@ -230,7 +230,7 @@ const TermsOfServicePage: React.FC = () => {
         {/* Footer */}
         <div className="text-center mt-8 text-gray-500 dark:text-gray-400">
           <p className="text-sm">
-            © 2025 Pekoda. All rights reserved. | 
+            © 2025 DailyVibe. All rights reserved. | 
             <button 
               onClick={() => navigate('/privacy-policy')}
               className="text-purple-500 hover:text-purple-600 ml-1 hover:underline"

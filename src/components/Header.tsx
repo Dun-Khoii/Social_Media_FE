@@ -91,7 +91,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 <PekodaLogo size="sm" showText={false} />
               </motion.div>
               <span className="text-base hidden md:block md:text-lg font-bold text-gray-900 dark:text-white font-poppins">
-                Pekoda
+                DailyVibe
               </span>
             </motion.div>
           </div>

@@ -25,6 +25,7 @@ import {
 } from "../api";
 import { UserSetting, UpdateUserSettingData } from "../api/types";
 import { toast } from "react-toastify";
+import { set } from "date-fns";
 
 interface AuthContextType {
   user: User | null;
@@ -63,10 +64,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
   const init = useCallback(async () => {
     try {
-      let token = TokenService.getAccessToken();
+      const token = TokenService.getAccessToken();
 
       if (!token) {
         const res = await api.post("/refresh", {}, { withCredentials: true });
+        if (res.status !== 200) {
+          setUser(null);
+          TokenService.clear();
+          return;
+        }
         const newToken = res.data.accessToken;
 
         TokenService.setAccessToken(newToken);

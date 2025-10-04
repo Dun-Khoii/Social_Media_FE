@@ -6,9 +6,9 @@ import React, {
   useMemo,
 } from "react";
 import { User, Post } from "../api/types";
-import {  getNotifications, NotificationData } from "../api";
+import { getNotifications, NotificationData } from "../api";
 
-type MediaObj = { type: "image" | "video"| "audio"|"document"; url: string };
+type MediaObj = { type: "image" | "video" | "audio" | "document"; url: string };
 
 interface AppContextType {
   isAuthenticated: boolean;

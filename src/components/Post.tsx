@@ -124,15 +124,17 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
     reactions: any[];
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
+  const [uniqueReactions, setUniqueReactions] = useState<
+    { type: string; users: any }[]
+  >([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const { zoomMediaGallery } = useApp();
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { user } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
-const { setShowEditPostPopup, setSelectedPost } = useApp();
-  const currentUserId = user?._id;
-  const isOwnPost = post.author._id === currentUserId;
+  const { setShowEditPostPopup, setSelectedPost } = useApp();
+  const isOwnPost = post.author._id === user?._id;
 
   useEffect(() => {
     const getReaction = async () => {
@@ -169,11 +171,40 @@ const { setShowEditPostPopup, setSelectedPost } = useApp();
   }, []);
 
   const handleReactionChange = async (newReaction: string | null) => {
-    setReaction(newReaction || "");
-    await reactToPost({
-      post_id: post._id,
-      type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
-    });
+    try {
+      const res = await reactToPost({
+        post_id: post._id,
+        type: newReaction as "like" | "love" | "haha" | "wow" | "sad" | "angry",
+      });
+
+      if (res.status !== 201) {
+        toast.error("Failed to update reaction. Please try again.");
+        return;
+      }
+
+      // Cập nhật state cá nhân
+      setReaction(newReaction || "");
+
+      // Clone ra array mới để tránh mutate trực tiếp
+      let updatedReactions = reactionData.reactions.filter(
+        (r) => r.user_id._id !== user?._id
+      );
+
+      // Nếu có reaction mới thì thêm vào
+      if (newReaction) {
+        updatedReactions.push({
+          type: newReaction,
+          user_id: { _id: user?._id, fullName: user?.fullName }, // lấy từ state user hiện tại
+        });
+      }
+
+      setReactionData((prev) => ({
+        ...prev,
+        reactions: updatedReactions,
+      }));
+    } catch (err) {
+      toast.error("Something went wrong.");
+    }
   };
 
   // Handle dropdown actions
@@ -234,17 +265,28 @@ const { setShowEditPostPopup, setSelectedPost } = useApp();
     }
   };
 
-  // Calculate total reactions from counts array
-  const totalReactions = reactionData.counts.reduce(
-    (total, count) => total + count.count,
-    0
-  );
+  useEffect(() => {
+    // Get reactions for display
+    const groupedReactions =
+      reactionData.reactions?.reduce((acc, reaction) => {
+        if (!acc[reaction.type]) {
+          acc[reaction.type] = [];
+        }
+        acc[reaction.type].push(reaction.user_id.fullName);
+        return acc;
+      }, {}) || {};
 
-  // Get reactions for display (first 3 actual reactions)
-  const reactionsDisplay = reactionData.reactions?.slice(0, 3) || [];
-
+    // Convert object -> array để map
+    const uniqueReactions = Object.entries(groupedReactions).map(
+      ([type, users]) => ({
+        type,
+        users,
+      })
+    );
+    setUniqueReactions(uniqueReactions);
+  }, [reactionData.reactions]);
   // For backward compatibility, use totalReactions as likesCount
-  const likesCount = totalReactions;
+  const likesCount = reactionData.reactions.length;
 
   const ref = useRef<HTMLDivElement | null>(null);
   const [viewed, setViewed] = useState(false);
@@ -614,17 +656,25 @@ const { setShowEditPostPopup, setSelectedPost } = useApp();
         {(likesCount > 0 || post.commentCount > 0) && (
           <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
-              {reactionsDisplay.length > 0 && (
+              {uniqueReactions.length > 0 && (
                 <div className="flex items-center -space-x-1">
-                  {reactionsDisplay.map((reactionItem, index) => (
+                  {uniqueReactions.map((reactionItem, index) => (
                     <motion.span
-                      key={reactionItem._id}
+                      key={reactionItem.type}
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
-                      transition={{ delay: index * 0.1 }}
+                      transition={{ delay: index * 0.05 }}
                       whileHover={{ scale: 1.3, zIndex: 10 }}
-                      className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative`}
-                      title={`${reactionItem.user_id.fullName} reacted ${reactionItem.type}`}
+                      className="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative"
+                      title={
+                        reactionItem.users.length > 10
+                          ? `${reactionItem.users
+                              .slice(0, 10)
+                              .join("\n")} and ${
+                              reactionItem.users.length - 10
+                            } more people...`
+                          : reactionItem.users.join("\n")
+                      }
                     >
                       {getReactionIcon(reactionItem.type)}
                     </motion.span>

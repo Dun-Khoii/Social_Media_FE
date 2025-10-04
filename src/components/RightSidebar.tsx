@@ -44,7 +44,7 @@ const RightSidebar = () => {
           Download the App
         </h4>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-          Experience the full Pekoda on mobile devices
+          Experience the full DailyVibe on mobile devices
         </p>
         <motion.button
           whileHover={{

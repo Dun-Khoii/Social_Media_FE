@@ -69,7 +69,7 @@ const ForgotPasswordPage: React.FC = () => {
             </p>
             <div className="space-y-3">
               <button
-                onClick={() => navigate("/auth")}
+                onClick={() => navigate("/login")}
                 className="w-full bg-gradient-to-r from-[#6a0dad] to-[#4b0082] text-white py-3 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
               >
                 Back to Login
@@ -116,13 +116,6 @@ const ForgotPasswordPage: React.FC = () => {
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-[#431c66] via-[#6a0dad] to-[#a83279] p-6 text-center relative">
-            <button
-              onClick={() => navigate("/auth")}
-              className="absolute left-4 top-1/2 transform -translate-y-1/2 p-2 text-white/80 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-
             <div className="mb-4">
               <PekodaLogo
                 size="md"
@@ -209,7 +202,7 @@ const ForgotPasswordPage: React.FC = () => {
 
         {/* Footer */}
         <div className="text-center mt-4 text-white/70">
-          <p className="text-xs">© 2025 Pekoda.</p>
+          <p className="text-xs">© 2025 DailyVibe.</p>
         </div>
       </div>
     </div>

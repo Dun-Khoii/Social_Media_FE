@@ -44,8 +44,8 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   userInfo,
   isOwnProfile,
 }) => {
-  const [showEditPopup, setShowEditPopup] = useState(false);
-  const { showSettingsPopup, setShowSettingsPopup } = useApp();
+  const { showSettingsPopup, setShowSettingsPopup, setShowEditPopup } =
+    useApp();
   const [friendStatus, setFriendStatus] = useState<string>("none");
   const [friendshipId, setFriendshipId] = useState<string | null>(null);
   const [showRespondDropdown, setShowRespondDropdown] = useState(false);
@@ -87,10 +87,6 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   const handleOpenEditPopup = () => {
     setShowEditPopup(true);
-  };
-
-  const handleCloseEditPopup = () => {
-    setShowEditPopup(false);
   };
 
   const handleAvatarUpload = () => {
@@ -190,7 +186,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     <>
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         {/* Cover Photo with Blur Overlay */}
-        <div className="relative h-72 md:h-90 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
+        <div className="relative h-72 md:h-96 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
           <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]">
             {user?.cover_photo_url ? (
               <>
@@ -228,9 +224,9 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         {/* Profile Info */}
         <div className="relative p-4 px-4 sm:px-16" style={{ minHeight: 250 }}>
           {/* Info Row: Avatar, Name, Email, Info khác bên trái - Nút bên phải */}
-          <div className="flex flex-row items-start gap-8 -mt-16">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 -mt-16">
             {/* Left: Avatar + Name + Email + Info khác */}
-            <div className="flex flex-col items-start min-w-[260px] px-4 flex-1">
+            <div className="flex flex-col items-start md:col-span-3">
               <div className="relative" style={{ minHeight: 112 }}>
                 <div className="w-32 h-32 bg-white dark:bg-gray-800 rounded-full p-0 shadow-xl border-2 border-white dark:border-gray-800 overflow-hidden">
                   <Avatar
@@ -295,126 +291,86 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 </div>
               </div>
             </div>
+
             {/* Right: chỉ chứa các nút */}
-          </div>
-          <div className="absolute bottom-4 right-4 flex flex-col items-end gap-3">
-            {isOwnProfile && (
-              <>
-                <button
-                  onClick={handleOpenEditPopup}
-                  className="min-w-[130px] justify-center bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2 text-base"
-                >
-                  <Edit3 className="w-4 h-4" />
-                  <span>Edit Profile</span>
-                </button>
-                <button
-                  onClick={() => setShowSettingsPopup(true)}
-                  className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center space-x-2 text-base"
-                >
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </button>
-              </>
-            )}
-
-            {!isOwnProfile && (
-              <>
-                {friendStatus === "none" && (
-                  <button
-                    onClick={handleSendFriendRequest}
-                    className="min-w-[150px] justify-center bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span>Add Friend</span>
-                  </button>
-                )}
-
-                {friendStatus === "pending_sent" && (
-                  <button
-                    onClick={handleWithdrawFriendRequest}
-                    className="min-w-[150px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-200 hover:scale-105 flex items-center space-x-2"
-                  >
-                    <UserMinus className="w-4 h-4" />
-                    <span>Cancel Request</span>
-                  </button>
-                )}
-
-                {friendStatus === "pending_received" && (
-                  <div className="relative" ref={respondDropdownRef}>
+            <div className="flex flex-row items-end gap-3 justify-end col-span-2">
+              {!isOwnProfile && (
+                <>
+                  {friendStatus === "none" && (
                     <button
-                      onClick={() => setShowRespondDropdown((prev) => !prev)}
-                      className="min-w-[130px] justify-center bg-purple-800 text-white px-6 py-2.5 rounded-xl border border-black font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                      onClick={handleSendFriendRequest}
+                      className="w-full md:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:scale-105 transition flex items-center gap-2"
                     >
-                      <UserCheck className="w-5 h-5" />
-                      <span>Respond</span>
+                      <UserPlus className="w-4 h-4" /> Add Friend
                     </button>
-                    {showRespondDropdown && (
-                      <div
-                        className={`absolute right-0 bottom-full mb-2 w-40 bg-purple-200 dark:bg-gray-800 rounded-xl shadow-lg border border-gray-400 dark:border-gray-400 z-10 transition-all duration-300 ease-out
-        ${
-          showRespondDropdown
-            ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
-            : "opacity-0 scale-95 translate-y-2 pointer-events-none"
-        }
-      `}
-                      >
-                        <button
-                          onClick={() => {
-                            handleRespondFriendRequest("accept");
-                            setShowRespondDropdown(false);
-                          }}
-                          className="w-full flex items-center px-4 py-3 text-green-600 hover:bg-green-50 dark:hover:bg-green-900 rounded-t-xl transition-colors space-x-2"
-                        >
-                          <Check className="w-4 h-4" />
-                          <span>Confirm</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            handleRespondFriendRequest("decline");
-                            setShowRespondDropdown(false);
-                          }}
-                          className="w-full flex items-center px-4 py-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded-b-xl transition-colors space-x-2"
-                        >
-                          <UserMinus className="w-4 h-4" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  )}
 
-                {friendStatus === "friends" && (
+                  {friendStatus === "pending_sent" && (
+                    <button
+                      onClick={handleWithdrawFriendRequest}
+                      className="w-full md:w-auto bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:scale-105 transition flex items-center gap-2"
+                    >
+                      <UserMinus className="w-4 h-4" /> Cancel Request
+                    </button>
+                  )}
+
+                  {friendStatus === "pending_received" && (
+                    <div
+                      className="relative w-full md:w-auto"
+                      ref={respondDropdownRef}
+                    >
+                      <button
+                        onClick={() => setShowRespondDropdown((prev) => !prev)}
+                        className="w-full md:w-auto bg-purple-800 text-white px-6 py-2.5 rounded-xl font-medium hover:scale-105 transition flex items-center gap-2"
+                      >
+                        <UserCheck className="w-5 h-5" /> Respond
+                      </button>
+                      {showRespondDropdown && (
+                        <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-xl shadow-lg border z-10">
+                          <button
+                            onClick={() => {
+                              handleRespondFriendRequest("accept");
+                              setShowRespondDropdown(false);
+                            }}
+                            className="w-full flex items-center px-4 py-3 text-green-600 hover:bg-green-50 dark:hover:bg-green-900 rounded-t-xl"
+                          >
+                            <Check className="w-4 h-4" /> Confirm
+                          </button>
+                          <button
+                            onClick={() => {
+                              handleRespondFriendRequest("decline");
+                              setShowRespondDropdown(false);
+                            }}
+                            className="w-full flex items-center px-4 py-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-900 rounded-b-xl"
+                          >
+                            <UserMinus className="w-4 h-4" /> Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {friendStatus === "friends" && (
+                    <button
+                      onClick={handleCancelFriendRequest}
+                      className="w-full md:w-auto bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:scale-105 transition flex items-center gap-2"
+                    >
+                      <UserMinus className="w-4 h-4" /> Unfriend
+                    </button>
+                  )}
+
                   <button
-                    onClick={handleCancelFriendRequest}
-                    className="min-w-[155px] justify-center bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-2.5 rounded-xl font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-all duration-200 hover:scale-105 flex items-center space-x-2"
+                    onClick={() => {}}
+                    className="w-full md:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2.5 rounded-xl font-medium hover:scale-105 transition flex items-center gap-2"
                   >
-                    <UserMinus className="w-4 h-4" />
-                    <span className="font-bold dark:text-gray-100">
-                      UnFriends
-                    </span>
+                    <Send className="w-4 h-4" /> Message
                   </button>
-                )}
-                <button
-                  onClick={() => {}}
-                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg`}
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Message</span>
-                </button>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Edit Profile Popup */}
-      {showEditPopup && (
-        <ProfileEditPopup
-          isOpen={showEditPopup}
-          onClose={handleCloseEditPopup}
-          user={user}
-        />
-      )}
     </>
   );
 };
