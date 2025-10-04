@@ -65,7 +65,7 @@ export interface Post {
   author: User;
   media?: Media[];
   reactions?: Reaction[];
-  comments_count: number;
+  commentCount: number;
   shares_count: number;
   privacy: "public" | "friends" | "private";
   createdAt: string;
@@ -119,13 +119,6 @@ export interface Friendship {
   status: "pending" | "accepted" | "rejected";
   created_at: string;
   updated_at: string;
-}
-
-export interface Follow {
-  id: string;
-  follower: User;
-  following: User;
-  created_at: string;
 }
 
 // Group types

@@ -1,5 +1,4 @@
 import api from "./axios";
-import axios from "axios";
 
 export interface SendFriendRequestData {
   user_id: string;
@@ -7,14 +6,6 @@ export interface SendFriendRequestData {
 
 export interface RespondFriendRequestData {
   action: "accept" | "decline";
-}
-
-export interface FollowUserData {
-  user_id: string;
-}
-
-export interface UnfollowUserData {
-  user_id: string;
 }
 
 // Friend requests
@@ -41,6 +32,10 @@ export async function getFriendsList(userId: string) {
   return api.get(`/friends/${userId}`);
 }
 
+export async function getCountFriends(userId: string) {
+  return api.get(`/friends/count/${userId}`);
+}
+
 export async function getUnfriendedUsers() {
   return await api.get("/unfriended-users");
 }
@@ -49,22 +44,6 @@ export async function getIncomingFriendRequests() {
   return api.get("/friend-requests/incoming");
 }
 
-// Follow/Unfollow
-export async function followUser(data: FollowUserData) {
-  return api.post("/follow", data);
-}
-
-export async function unfollowUser(data: UnfollowUserData) {
-  return api.delete("/unfollow", { data });
-}
-
-export async function getFollowers() {
-  return api.get("/followers");
-}
-
-export async function getFollowings() {
-  return api.get("/followings");
-}
 export async function searchFriends(query: string) {
   try {
     const response = await api.get(`/friends/search?query=${query}`);
@@ -73,7 +52,7 @@ export async function searchFriends(query: string) {
     console.error("Error searching friends:", error);
     throw error;
   }
-};
+}
 export async function getFriendshipStatus(profileUserId: string) {
   return api.get(`/friendship/status/${profileUserId}`);
 }

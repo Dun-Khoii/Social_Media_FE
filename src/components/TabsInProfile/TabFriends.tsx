@@ -66,7 +66,7 @@ const TabFriends = ({
           </motion.div>
         ))
       ) : (
-        <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+        <div className="col-span-full text-center py-8 text-gray-500 dark:text-gray-400">
           No friends yet
         </div>
       )}

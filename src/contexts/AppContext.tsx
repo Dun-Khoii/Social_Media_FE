@@ -41,6 +41,8 @@ interface AppContextType {
   currentMediaIndex: number;
   setCurrentMediaIndex: (index: number) => void;
   zoomMediaGallery: (mediaList: MediaObj[], startIndex?: number) => void;
+  showEditPostPopup: boolean;
+  setShowEditPostPopup: (show: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -65,6 +67,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [showMediaGallery, setShowMediaGallery] = useState<boolean>(false);
   const [mediaGallery, setMediaGallery] = useState<MediaObj[]>([]);
   const [currentMediaIndex, setCurrentMediaIndex] = useState<number>(0);
+
+  const [showEditPostPopup, setShowEditPostPopup] = useState<boolean>(false);
 
   const zoomMediaGallery = (mediaList: MediaObj[], startIndex: number = 0) => {
     setMediaGallery(mediaList);
@@ -114,6 +118,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       currentMediaIndex,
       setCurrentMediaIndex,
       zoomMediaGallery,
+      showEditPostPopup,
+      setShowEditPostPopup,
     }),
     [
       isAuthenticated,

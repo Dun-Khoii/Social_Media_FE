@@ -14,7 +14,7 @@ import Recommendations from './Recommendations';
 import { useApp } from '../contexts/AppContext';
 
 const Sidebar: React.FC = () => {
-  const { setShowMessagingPopup, setShowSettingsPopup, setIsAuthenticated } = useApp();
+  const { setShowSettingsPopup } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -30,8 +30,8 @@ const Sidebar: React.FC = () => {
     { 
       icon: Home, 
       label: 'Dashboard', 
-      path: '/home',
-      active: location.pathname === '/home', 
+      path: '/',
+      active: location.pathname === '/',
     },
     // { 
     //   icon: MessageCircle, 
@@ -45,12 +45,6 @@ const Sidebar: React.FC = () => {
       label: 'Groups', 
       path: '/group',
       active: location.pathname.startsWith('/group'), 
-    },
-    { 
-      icon: Tv, 
-      label: 'Entertainment', 
-      path: '/entertainment',
-      active: location.pathname === '/entertainment', 
     },
     { 
       icon: UserPlus, 
@@ -83,9 +77,9 @@ const Sidebar: React.FC = () => {
       }}
     >
       <div className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
-        <div className="p-3 sm:p-4 space-y-4 sm:space-y-6">
+        <div className="p-3 sm:p-4 space-y-4 sm:space-y-6 relative flex flex-col h-full">
           {/* Navigation Menu */}
-          <nav className="space-y-1">
+          <nav className="space-y-2 flex-1">
             {menuItems.map((item, index) => (
               <motion.button
                 key={index}
@@ -99,7 +93,7 @@ const Sidebar: React.FC = () => {
                 className={`w-full flex items-center justify-between px-2 sm:px-3 py-2 sm:py-2.5 rounded-xl transition-all duration-300 text-sm group ${
                   item.active
                     ? 'bg-gradient-to-r from-[#e05a57] to-[#c078af] text-white shadow-lg shadow-[#E02F75]/25'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-[#FCCBF0]/30 hover:to-[#FF5A57]/20 dark:hover:bg-gradient-to-r dark:hover:from-[#1B2062]/50 dark:hover:to-[#6700A3]/30 backdrop-blur-sm'
+                    : 'text-black dark:text-gray-300 hover:bg-gradient-to-r hover:from-[#FCCBF0]/30 hover:to-[#FF5A57]/20 dark:hover:bg-gradient-to-r dark:hover:from-[#1B2062]/50 dark:hover:to-[#6700A3]/30 backdrop-blur-sm'
                 }`}
               >
                 <div className="flex items-center min-w-0">
@@ -127,7 +121,7 @@ const Sidebar: React.FC = () => {
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ delay: 0.3 }}
-            className="mt-6 sm:mt-8"
+            className="flex flex-1"
           >
             <Recommendations />
           </motion.div>

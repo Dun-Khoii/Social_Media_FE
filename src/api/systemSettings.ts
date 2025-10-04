@@ -13,30 +13,29 @@ import {
 } from "./systemSettings.types";
 import api from "./axios";
 
-
 export class SystemSettingsAPI {
   /**
    * Get all settings or settings by category
    */
-  static async getSettings(category?: SettingCategory): Promise<SystemSettings> {
+  static async getSettings(
+    category?: SettingCategory
+  ): Promise<SystemSettings> {
     try {
       const params = category ? { category } : {};
-      const response: AxiosResponse<ApiResponse<SystemSettings>> = await api.get(
-        "/admin/settings",
-        { params }
-      );
-      
+      const response: AxiosResponse<ApiResponse<SystemSettings>> =
+        await api.get("/admin/settings", { params });
+
       if (!response.data.success) {
         throw new Error(response.data.message || "Failed to fetch settings");
       }
-      
+
       return response.data.data || {};
     } catch (error: any) {
       console.error("Error fetching settings:", error);
       throw new Error(
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to fetch settings"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to fetch settings"
       );
     }
   }
@@ -52,14 +51,14 @@ export class SystemSettingsAPI {
         "/admin/settings",
         { settings }
       );
-      
+
       return response.data;
     } catch (error: any) {
       console.error("Error updating settings:", error);
       throw new Error(
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to update settings"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update settings"
       );
     }
   }
@@ -77,14 +76,14 @@ export class SystemSettingsAPI {
         `/admin/settings/${category}/${key}`,
         { value }
       );
-      
+
       return response.data;
     } catch (error: any) {
       console.error("Error updating single setting:", error);
       throw new Error(
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to update setting"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to update setting"
       );
     }
   }
@@ -100,14 +99,14 @@ export class SystemSettingsAPI {
         "/admin/settings/reset",
         resetRequest
       );
-      
+
       return response.data;
     } catch (error: any) {
       console.error("Error resetting settings:", error);
       throw new Error(
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to reset settings"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to reset settings"
       );
     }
   }
@@ -121,19 +120,20 @@ export class SystemSettingsAPI {
     value: any
   ): Promise<ValidationResult> {
     try {
-      const response: AxiosResponse<ApiResponse<{ valid: boolean }>> = await api.post(
-        `/admin/settings/${category}/${key}/validate`,
-        { value }
-      );
-      
+      const response: AxiosResponse<ApiResponse<{ valid: boolean }>> =
+        await api.post(`/admin/settings/${category}/${key}/validate`, {
+          value,
+        });
+
       return {
         valid: response.data.data?.valid || false,
-        message: response.data.message
+        message: response.data.message,
       };
     } catch (error: any) {
       return {
         valid: false,
-        message: error.response?.data?.message || error.message || "Validation failed"
+        message:
+          error.response?.data?.message || error.message || "Validation failed",
       };
     }
   }
@@ -146,18 +146,18 @@ export class SystemSettingsAPI {
       const response: AxiosResponse<ApiResponse<SystemInfo>> = await api.get(
         "/admin/settings/system-info"
       );
-      
+
       if (!response.data.success) {
         throw new Error(response.data.message || "Failed to fetch system info");
       }
-      
+
       return response.data.data!;
     } catch (error: any) {
       console.error("Error fetching system info:", error);
       throw new Error(
-        error.response?.data?.message || 
-        error.message || 
-        "Failed to fetch system info"
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to fetch system info"
       );
     }
   }
@@ -168,9 +168,11 @@ export class SettingsUtils {
   /**
    * Format settings for display in UI components
    */
-  static formatSettingsForDisplay(settings: SystemSettings): FormattedSetting[] {
+  static formatSettingsForDisplay(
+    settings: SystemSettings
+  ): FormattedSetting[] {
     const formatted: FormattedSetting[] = [];
-    
+
     // Labels for better UI display
     const labels: Record<string, Record<string, string>> = {
       general: {
@@ -179,26 +181,26 @@ export class SettingsUtils {
         siteUrl: "Site URL",
         adminEmail: "Admin Email",
         timezone: "Timezone",
-        language: "Default Language"
+        language: "Default Language",
       },
       security: {
         twoFactorAuth: "Two-Factor Authentication",
         passwordComplexity: "Password Complexity",
         sessionTimeout: "Session Timeout (minutes)",
         maxLoginAttempts: "Max Login Attempts",
-        ipWhitelist: "IP Whitelist"
+        ipWhitelist: "IP Whitelist",
       },
       content: {
         autoModeration: "Auto Moderation",
         contentFiltering: "Content Filtering",
         allowNSFW: "Allow NSFW Content",
         maxFileSize: "Max File Size (MB)",
-        allowedFileTypes: "Allowed File Types"
+        allowedFileTypes: "Allowed File Types",
       },
       api: {
         rateLimit: "Rate Limit (requests/hour)",
         apiVersion: "API Version",
-        corsEnabled: "CORS Enabled"
+        corsEnabled: "CORS Enabled",
       },
       features: {
         userRegistration: "User Registration",
@@ -206,16 +208,19 @@ export class SettingsUtils {
         directMessages: "Direct Messages",
         storyFeature: "Story Feature",
         liveStreaming: "Live Streaming",
-        marketplaceFeature: "Marketplace Feature"
-      }
+        marketplaceFeature: "Marketplace Feature",
+      },
     };
 
     Object.entries(settings).forEach(([category, categorySettings]) => {
       if (categorySettings) {
         Object.entries(categorySettings).forEach(([key, settingData]) => {
           const setting = settingData as SystemSettingValue;
-          const component = SettingsUtils.getComponentType(setting.dataType, setting.validation);
-          
+          const component = SettingsUtils.getComponentType(
+            setting.dataType,
+            setting.validation
+          );
+
           formatted.push({
             category,
             key,
@@ -226,7 +231,7 @@ export class SettingsUtils {
             isEditable: setting.isEditable,
             validation: setting.validation,
             component,
-            options: setting.validation?.options
+            options: setting.validation?.options,
           });
         });
       }
@@ -239,7 +244,7 @@ export class SettingsUtils {
    * Determine appropriate UI component type for a setting
    */
   static getComponentType(
-    dataType: string, 
+    dataType: string,
     validation?: any
   ): "input" | "textarea" | "select" | "toggle" | "number" {
     if (dataType === "boolean") {
@@ -260,9 +265,12 @@ export class SettingsUtils {
   /**
    * Validate setting value on client side
    */
-  static validateValue(setting: FormattedSetting, value: any): ValidationResult {
+  static validateValue(
+    setting: FormattedSetting,
+    value: any
+  ): ValidationResult {
     const { dataType, validation } = setting;
-    
+
     try {
       // Type validation
       switch (dataType) {
@@ -270,37 +278,49 @@ export class SettingsUtils {
           if (typeof value !== "string") {
             return { valid: false, message: "Value must be a string" };
           }
-          if (validation?.pattern && !new RegExp(validation.pattern).test(value)) {
-            return { valid: false, message: "Value does not match required pattern" };
+          if (
+            validation?.pattern &&
+            !new RegExp(validation.pattern).test(value)
+          ) {
+            return {
+              valid: false,
+              message: "Value does not match required pattern",
+            };
           }
           if (validation?.options && !validation.options.includes(value)) {
-            return { 
-              valid: false, 
-              message: `Value must be one of: ${validation.options.join(", ")}` 
+            return {
+              valid: false,
+              message: `Value must be one of: ${validation.options.join(", ")}`,
             };
           }
           break;
-          
+
         case "number":
           const num = Number(value);
           if (isNaN(num)) {
             return { valid: false, message: "Value must be a number" };
           }
           if (validation?.min !== undefined && num < validation.min) {
-            return { valid: false, message: `Value must be at least ${validation.min}` };
+            return {
+              valid: false,
+              message: `Value must be at least ${validation.min}`,
+            };
           }
           if (validation?.max !== undefined && num > validation.max) {
-            return { valid: false, message: `Value must be at most ${validation.max}` };
+            return {
+              valid: false,
+              message: `Value must be at most ${validation.max}`,
+            };
           }
           break;
-          
+
         case "boolean":
           if (typeof value !== "boolean") {
             return { valid: false, message: "Value must be a boolean" };
           }
           break;
       }
-      
+
       return { valid: true };
     } catch (error) {
       return { valid: false, message: "Validation error" };
@@ -310,7 +330,9 @@ export class SettingsUtils {
   /**
    * Group settings by category for organized display
    */
-  static groupSettingsByCategory(settings: FormattedSetting[]): Record<string, FormattedSetting[]> {
+  static groupSettingsByCategory(
+    settings: FormattedSetting[]
+  ): Record<string, FormattedSetting[]> {
     return settings.reduce((acc, setting) => {
       if (!acc[setting.category]) {
         acc[setting.category] = [];
@@ -327,7 +349,7 @@ export class SettingsUtils {
     const days = Math.floor(uptimeSeconds / (24 * 60 * 60));
     const hours = Math.floor((uptimeSeconds % (24 * 60 * 60)) / (60 * 60));
     const minutes = Math.floor((uptimeSeconds % (60 * 60)) / 60);
-    
+
     if (days > 0) {
       return `${days}d ${hours}h ${minutes}m`;
     } else if (hours > 0) {

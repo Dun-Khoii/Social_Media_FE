@@ -21,12 +21,10 @@ import {
   UpdateProfileData,
   UpdateAvatarData,
   UpdateCoverPhotoData,
+  changePassword,
 } from "../api";
-import {
-  UserSetting,
-  UpdateUserSettingData,
-} from "../api/types";
-import { AxiosError } from "axios";
+import { UserSetting, UpdateUserSettingData } from "../api/types";
+import { toast } from "react-toastify";
 
 interface AuthContextType {
   user: User | null;
@@ -38,6 +36,7 @@ interface AuthContextType {
   updateAvatar: (data: UpdateAvatarData) => Promise<any>;
   updateCoverPhoto: (data: UpdateCoverPhotoData) => Promise<any>;
   getUserSettings: (userId: string) => Promise<UserSetting[]>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
   updateUserSetting: (
     userId: string,
     data: UpdateUserSettingData
@@ -59,7 +58,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [input2FACode, setInput2FACode] = useState<string>("");
   const [show2FAModal, setShow2FAModal] = useState<boolean>(false);
-  const [pendingUser, setPendingUser] = useState<{ userId: string } | null>(null);
+  const [pendingUser, setPendingUser] = useState<{ userId: string } | null>(
+    null
+  );
   const init = useCallback(async () => {
     try {
       let token = TokenService.getAccessToken();
@@ -199,6 +200,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       throw error;
     }
   };
+  const handleChangePassword = async (
+    oldPassword: string,
+    newPassword: string
+  ) => {
+    try {
+      const response = await changePassword({
+        oldPassword,
+        newPassword,
+      });
+      if (response.data.success) {
+        localStorage.setItem("toastMsg", response.data.message);
+        TokenService.clear();
+        setUser(null);
+        return;
+      }
+    } catch (error) {
+      console.error("Change password error", error);
+      throw error;
+    }
+  };
 
   return (
     <AuthContext.Provider
@@ -213,6 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         updateAvatar: handleUpdateAvatar,
         updateCoverPhoto: handleUpdateCoverPhoto,
         deleteAccount: handleDeleteAccount,
+        changePassword: handleChangePassword,
         show2FAModal,
         setShow2FAModal,
         input2FACode,

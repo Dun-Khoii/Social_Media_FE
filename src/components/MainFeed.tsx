@@ -4,16 +4,34 @@ import Post from "./Post";
 import Stories from "./Stories";
 import { useApp } from "../contexts/AppContext";
 import { Post as PostType } from "../api/types";
-import { getAllPosts } from "../api";
+import { getAllPosts, getPostById } from "../api";
 import { useInfinityScroll } from "../hooks/useInfinityScroll";
+import { useParams } from "react-router-dom";
 
 const MainFeed: React.FC = () => {
   const { setSelectedPost, setShowCommentPopup, setLoading } = useApp();
   // const [posts, setPosts] = useState([]);
+  const { postId } = useParams<{ postId?: string }>();
   const handleCommentClick = (post: PostType) => {
     setSelectedPost(post);
     setShowCommentPopup(true);
   };
+  useEffect(() => {
+    const fetchPost = async (postId: string) => {
+      const res = await getPostById(postId);
+      if (res.status === 200) {
+        console.log(res.data);
+        setSelectedPost(res.data);
+        setShowCommentPopup(true);
+      }
+    };
+    if (postId) {
+      fetchPost(postId);
+    } else {
+      setSelectedPost(null);
+      setShowCommentPopup(false);
+    }
+  }, [postId]);
 
   const {
     data: posts,
@@ -77,7 +95,7 @@ const MainFeed: React.FC = () => {
             <div className="text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
               <p className="text-gray-600 dark:text-gray-400">
-                Đang tải bài viết...
+                Loading posts...
               </p>
             </div>
           </div>

@@ -3,7 +3,6 @@ import {
   Edit3,
   MapPin,
   Calendar,
-  Link as LinkIcon,
   Camera,
   Settings,
   UserMinus,
@@ -35,8 +34,7 @@ interface ProfileHeaderProps {
     website: string;
     joinDate: string;
     posts: number;
-    followers: number;
-    following: number;
+    countFriends: number;
   };
   isOwnProfile: boolean;
 }
@@ -48,7 +46,6 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 }) => {
   const [showEditPopup, setShowEditPopup] = useState(false);
   const { showSettingsPopup, setShowSettingsPopup } = useApp();
-  const isFollowing = false;
   const [friendStatus, setFriendStatus] = useState<string>("none");
   const [friendshipId, setFriendshipId] = useState<string | null>(null);
   const [showRespondDropdown, setShowRespondDropdown] = useState(false);
@@ -290,18 +287,10 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 </div>
                 <div className="text-center">
                   <div className="text-xl font-bold text-gray-900 dark:text-white">
-                    {userInfo.followers.toLocaleString()}
+                    {userInfo.countFriends.toLocaleString()}
                   </div>
                   <div className="text-xs text-gray-500 dark:text-gray-400">
-                    Followers
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold text-gray-900 dark:text-white">
-                    {userInfo.following.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                    Following
+                    Friends
                   </div>
                 </div>
               </div>
@@ -407,26 +396,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 )}
                 <button
                   onClick={() => {}}
-                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
-                    isFollowing
-                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                  }`}
-                >
-                  {isFollowing ? (
-                    <UserMinus className="w-4 h-4" />
-                  ) : (
-                    <UserPlus className="w-4 h-4" />
-                  )}
-                  <span>{isFollowing ? "Unfollow" : "Follow"}</span>
-                </button>
-                <button
-                  onClick={() => {}}
-                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 ${
-                    isFollowing
-                      ? "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
-                      : "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                  }`}
+                  className={`min-w-[155px] justify-center px-6 py-2.5 rounded-xl font-medium transition-all duration-200 hover:scale-105 flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg`}
                 >
                   <Send className="w-4 h-4" />
                   <span>Message</span>

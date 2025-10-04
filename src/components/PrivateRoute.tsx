@@ -1,4 +1,3 @@
-import { Navigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
 interface PrivateRouteProps {
@@ -13,7 +12,7 @@ const PrivateRoute = ({ children }: PrivateRouteProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return (window.location.href = "/login");
   }
 
   return children;

@@ -28,6 +28,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useUserSettings } from "../hooks/useUserSettings";
 import { getSettingPrivacy, updateMultiPrivacySettings } from "../api";
 import TwoFADisable from "./2FA/2FADisable";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -35,8 +37,9 @@ interface SettingsPopupProps {
 }
 
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
+  const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
-  const { user, updateProfile, updateAvatar, show2FAModal, setShow2FAModal } =
+  const { user, updateProfile, updateAvatar, show2FAModal, setShow2FAModal, changePassword } =
     useAuth();
   const [show2FADisableModal, setShow2FADisableModal] = useState(false);
   const [phoneError, setPhoneError] = useState("");
@@ -115,6 +118,21 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       // Privacy settings are now handled by the usePrivacySettings hook
     }
   }, [user, settings]);
+  const handleChangePassword = async () => {
+    try {
+      const oldPassword = securityData.currentPassword;
+      const newPassword = securityData.newPassword;
+      const confirmPassword = securityData.confirmPassword;
+      if (newPassword !== confirmPassword) {
+        showMessage("error", "New password and confirm password do not match.");
+        return;
+      }
+      await changePassword(oldPassword, newPassword);
+    } catch (error) {
+      console.error("Error updating password:", error);
+      showMessage("error", "Failed to update password. Please try again.");
+    }
+  };
 
   const handleAvatarChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -414,13 +432,15 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
               </button>
             </div>
           </div>
-          <button
-            onClick={() => {}}
-            className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
-          >
-            <Lock className="w-4 h-4" />
-            <span>Change password</span>
-          </button>
+          <div className="w-full flex justify-end">
+            <button
+              onClick={handleChangePassword}
+              className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
+            >
+              <Lock className="w-4 h-4" />
+              <span>Change password</span>
+            </button>
+          </div>
         </div>
       </div>
 

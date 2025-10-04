@@ -6,7 +6,11 @@ interface Notification {
   _id: string;
   type: string;
   content: string;
-  user_id: string;
+  user_id?: {
+    _id: string;
+    fullName: string;
+    avatar_url: string;
+  };
   from_user?: {
     _id: string;
     fullName: string;
@@ -17,8 +21,7 @@ interface Notification {
   createdAt: string;
   updatedAt: string;
 }
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 export function useNotification() {
   const socketRef = useRef<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -29,8 +32,6 @@ export function useNotification() {
   useEffect(() => {
     if (!user?._id) return;
 
-    console.log("Connecting to notification socket for user:", user._id);
-
     const socket = io(`${API_BASE_URL}/notifications`, {
       transports: ["websocket"],
     });
@@ -38,14 +39,12 @@ export function useNotification() {
     socketRef.current = socket;
 
     socket.on("connect", () => {
-      console.log("Notification socket connected");
       setIsConnected(true);
       // Register user với notification socket
       socket.emit("register_notifications", { userId: user._id });
     });
 
     socket.on("disconnect", () => {
-      console.log("Notification socket disconnected");
       setIsConnected(false);
     });
 
@@ -56,7 +55,6 @@ export function useNotification() {
 
     // Lắng nghe notification mới
     socket.on("new_notification", (notification: Notification) => {
-      console.log("Received new notification:", notification);
       setNewNotifications((prev) => [notification, ...prev]);
       if (!notification.is_read) {
         setUnreadCount((prev) => prev + 1);
@@ -65,20 +63,16 @@ export function useNotification() {
 
     // Lắng nghe cập nhật unread count
     socket.on("unread_count_update", (count: number) => {
-      console.log("Unread count updated:", count);
       setUnreadCount(count);
     });
 
     // Lắng nghe danh sách thông báo từ server
     socket.on("notifications_list", (notifications: Notification[]) => {
-      console.log("Received notifications list:", notifications);
       setNewNotifications(notifications);
     });
 
     // Lắng nghe yêu cầu refresh notifications
     socket.on("notifications_refresh_needed", () => {
-      console.log("Notifications refresh needed");
-      // Tự động refresh danh sách thông báo
       socket.emit("get_notifications", { limit: 20, skip: 0 });
     });
 

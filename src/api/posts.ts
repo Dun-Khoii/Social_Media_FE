@@ -9,7 +9,7 @@ export interface CreatePostData {
 
 export interface UpdatePostData {
   content?: string;
-  privacy?: string;
+  type?: string;
 }
 
 export interface PostReactionData {

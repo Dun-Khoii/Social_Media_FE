@@ -3,6 +3,9 @@ import {
   Routes,
   Route,
   useLocation,
+  useNavigate,
+  useParams,
+  Navigate,
 } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AuthPage from "./page/AuthPage";
@@ -34,13 +37,13 @@ import PublicRoute from "./components/PublicRoute";
 import CommentPopup from "./components/CommentPopup";
 import PostPopup from "./components/PostPopup";
 import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
-import { ToastContainer } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import StoryLayout from "./components/Story/StoryLayout";
 
 function LayoutWithGlobalComponents({ children }) {
   const location = useLocation();
-
+  const navigate = useNavigate();
   // Nếu đang ở trang login thì không render global components
   const hideGlobal =
     location.pathname === "/login" ||
@@ -53,10 +56,13 @@ function LayoutWithGlobalComponents({ children }) {
     showCommentPopup,
     selectedPost,
     setShowCommentPopup,
+    setSelectedPost,
     showMediaGallery,
     mediaGallery,
     currentMediaIndex,
     setShowMediaGallery,
+    setShowEditPostPopup,
+    showEditPostPopup,
   } = useApp();
   const { show2FAModal } = useAuth();
   return (
@@ -70,17 +76,31 @@ function LayoutWithGlobalComponents({ children }) {
             isOpen={showPostPopup}
             onClose={() => setShowPostPopup(false)}
           />
+          {showEditPostPopup && (
+            <EditPostPopup
+              post={selectedPost}
+              isOpen={showEditPostPopup}
+              onClose={() => {
+                setShowEditPostPopup(false);
+                setSelectedPost(null);
+                navigate("/", { replace: true });
+              }}
+            />
+          )}
           {showCommentPopup && (
             <CommentPopup
               isOpen={showCommentPopup}
-              onClose={() => setShowCommentPopup(false)}
+              onClose={() => {
+                setShowCommentPopup(false);
+                setSelectedPost(null);
+              }}
               post={selectedPost}
             />
           )}
           {/* Media Gallery Modal */}
           {showMediaGallery && mediaGallery.length > 0 && (
             <div
-              className="fixed inset-0 w-full h-full bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 overflow-y-hidden"
+              className="fixed inset-0 w-full h-full bg-black/80 backdrop-blur-sm flex items-center justify-center z-[60] overflow-y-hidden"
               onClick={() => setShowMediaGallery(false)}
             >
               <MediaZoomModal
@@ -100,10 +120,12 @@ function LayoutWithGlobalComponents({ children }) {
 import LoadingScreen from "../src/components/Load/LoadingScreen";
 import { useAuth } from "./contexts/AuthContext";
 import TwoFactorEnable from "./components/2FA/2FAEnable";
-import Dashboard from "./SUPER_ADMIN/Home.admin";
 import AdminRouter from "./SUPER_ADMIN/AdminRouter";
 import ForgotPasswordPage from "./page/forgotPasswordPage";
 import ResetPasswordPage from "./page/ResetPassword";
+import EditPostPopup from "./components/UpdatePost";
+import EmailVerificationSuccess from "./components/EmailVerificationSuccess";
+import DriveMad from "./page/Game/drive-mad";
 
 function AppContent() {
   return (
@@ -117,6 +139,12 @@ function AppContent() {
               element={<PublicRoute>{<AuthPage />}</PublicRoute>}
             />
             <Route
+              path="/verify-email"
+              element={
+                <PublicRoute>{<EmailVerificationSuccess />}</PublicRoute>
+              }
+            />
+            <Route
               path="/forgot-password"
               element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>}
             />
@@ -125,8 +153,13 @@ function AppContent() {
               element={<PublicRoute>{<ResetPasswordPage />}</PublicRoute>}
             />
             <Route path="/game" element={<FlutterEmbed />} />
+            <Route path="/game/drive-mad" element={<DriveMad />} />
             <Route
               path="/"
+              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
+            />
+            <Route
+              path="/post/:postId"
               element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
             />
             <Route
@@ -208,18 +241,16 @@ function AppContent() {
               element={<PaymentSuccessPage />}
             />
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
+            <Route path="/admin/*" element={<AdminRouter />} />
           </Routes>
         </LayoutWithGlobalComponents>
-        <Routes>
-          <Route path="/admin/*" element={<AdminRouter />} />
-        </Routes>
       </Router>
     </div>
   );
 }
 
 function App() {
-  const [loading, setLoading] = useState(true);
+  const { loading } = useAuth();
   const [fade, setFade] = useState(false);
 
   useEffect(() => {
@@ -228,6 +259,13 @@ function App() {
       setTimeout(() => setLoading(false), 1000);
     }, 1000);
     return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const msg = localStorage.getItem("toastMsg");
+    if (msg) {
+      toast.success(msg);
+      localStorage.removeItem("toastMsg");
+    }
   }, []);
 
   return (

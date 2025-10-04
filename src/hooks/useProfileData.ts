@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import {
-  getFollowers,
-  getFollowings,
   getFriendsList,
   getIncomingFriendRequests,
   getUnfriendedUsers,
@@ -19,6 +17,8 @@ import {
   getUserById,
   getPostsByUserId,
   getGroupByUserId,
+  countFriends,
+  getCountFriends,
 } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { useApp } from "../contexts/AppContext";
@@ -52,8 +52,7 @@ export const useProfileData = (
   const [userVideos, setUserVideos] = useState<MediaItem[]>([]);
   const [userGroups, setUserGroups] = useState<any[]>([]);
   const [mediaStats, setMediaStats] = useState<MediaStatsResponse | null>(null);
-  const [followers, setFollowers] = useState<User[]>([]);
-  const [following, setFollowing] = useState<User[]>([]);
+  const [countFriends, setCountFriends] = useState<number>(0);
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [joinedGroups, setJoinedGroups] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -198,18 +197,15 @@ export const useProfileData = (
     if (!user?._id || !isOwnProfile) return;
 
     try {
-      const [suggestionsRes, joinedGroupsRes, followersRes, followingRes] =
+      const [suggestionsRes, joinedGroupsRes, countFriendsRes] =
         await Promise.all([
           getUnfriendedUsers(),
           getMyGroups(),
-          getFollowers(),
-          getFollowings(),
+          getCountFriends(user?._id),
         ]);
-
       setSuggestions(suggestionsRes.data || []);
       setJoinedGroups(joinedGroupsRes.data || []);
-      setFollowers(followersRes.data || []);
-      setFollowing(followingRes.data || []);
+      setCountFriends(countFriendsRes.data || 0);
     } catch (error) {
       console.error("❌ Error loading sidebar data:", error);
     }
@@ -217,10 +213,6 @@ export const useProfileData = (
 
   // ✅ Initial user profile load - only once per userId change
   useEffect(() => {
-    console.log("🎯 Effect: Initial user profile load", {
-      userId,
-      isOwnProfile,
-    });
     fetchUserProfile();
   }, [userId, isOwnProfile]);
 
@@ -306,9 +298,8 @@ export const useProfileData = (
     userVideos,
     userGroups,
     mediaStats,
-    followers,
-    following,
     suggestions,
+    countFriends,
 
     // Mock data (for features not yet implemented)
     joinedGroups,

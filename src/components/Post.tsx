@@ -124,14 +124,13 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
     reactions: any[];
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
-  const [countComments, setCountComments] = useState<number>(0);
   const [showDropdown, setShowDropdown] = useState(false);
   const { zoomMediaGallery } = useApp();
   const [isVideoVisible, setIsVideoVisible] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { user } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
-
+const { setShowEditPostPopup, setSelectedPost } = useApp();
   const currentUserId = user?._id;
   const isOwnPost = post.author._id === currentUserId;
 
@@ -140,16 +139,13 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
       try {
         const res = await getUserReactionsForPosts(post._id);
         const reactionResponse = await getPostReactions(post._id);
-        const resCountComments = await countCommentsOfPost(post._id);
         setReaction(res.data?.type || "");
         setReactionData(reactionResponse.data || { reactions: [], counts: [] });
-        setCountComments(resCountComments.data || 0);
       } catch (error) {
         console.warn("Error loading reactions:", error);
         // Set default values if API fails
         setReaction("");
         setReactionData({ reactions: [], counts: [] });
-        setCountComments(0);
       }
     };
     getReaction();
@@ -186,6 +182,8 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
   };
 
   const handleEdit = () => {
+    setSelectedPost(post);
+    setShowEditPostPopup(true);
     setShowDropdown(false);
   };
 
@@ -613,7 +611,7 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
         )}
 
         {/* Reactions Summary */}
-        {(likesCount > 0 || post.comments_count > 0) && (
+        {(likesCount > 0 || post.commentCount > 0) && (
           <div className="flex items-center justify-between mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
               {reactionsDisplay.length > 0 && (
@@ -641,7 +639,9 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
               )}
             </div>
             <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {countComments > 0 && <span>{countComments} Comments</span>}
+              {post.commentCount > 0 && (
+                <span>{post.commentCount} Comments</span>
+              )}
               {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
             </div>
           </div>

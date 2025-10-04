@@ -547,7 +547,8 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                     <button
                       onClick={async () => {
                         const result = await Swal.fire({
-                          title: "Are you sure you want to delete this comment?",
+                          title:
+                            "Are you sure you want to delete this comment?",
                           text: "This action cannot be undone!",
                           icon: "warning",
                           showCancelButton: true,
@@ -684,7 +685,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
             >
               <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-500 to-pink-500 sticky top-0 z-10">
                 <Dialog.Title className="text-xl font-bold text-white font-poppins">
-                  {post.user_id.fullName}'s Article
+                  {post.user_id?.fullName || post.author?.fullName}'s Article
                 </Dialog.Title>
                 <button
                   onClick={onClose}

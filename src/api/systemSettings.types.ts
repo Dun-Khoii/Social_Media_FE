@@ -116,13 +116,13 @@ export interface ApiResponse<T = any> {
 }
 
 // Setting Categories
-export type SettingCategory = 
-  | "general" 
-  | "security" 
-  | "email" 
-  | "content" 
-  | "api" 
-  | "features" 
+export type SettingCategory =
+  | "general"
+  | "security"
+  | "email"
+  | "content"
+  | "api"
+  | "features"
   | "system";
 
 // Validation helper types

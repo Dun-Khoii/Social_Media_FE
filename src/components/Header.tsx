@@ -18,12 +18,9 @@ import PekodaLogo from "./PekodaLogo";
 import { useApp } from "../contexts/AppContext";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "./Avatar";
-import { logoutApi } from "../api";
 import { useAuth } from "../contexts/AuthContext";
-import { TokenService } from "../api/tokenManager";
 import { useNotification } from "../hooks/useNotification";
 import SettingsPopup from "./SettingsPopup";
-import { useSearch } from "../hooks/useSearch";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -34,24 +31,18 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   const { showSettingsPopup, setShowSettingsPopup } = useApp();
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
-  const { user } = useAuth();
-  const [ searchQuery , setSearchQuery] = useState("");
+  const { user, logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleSearch = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    console.log("🎯 Search form submitted:", searchQuery);
 
     if (searchQuery.trim()) {
-      console.log("🚀 Navigating to search page...");
       const searchUrl = `/search?query=${encodeURIComponent(
         searchQuery.trim()
       )}`;
-      console.log("🔗 Navigation URL:", searchUrl);
 
       navigate(searchUrl);
-      console.log("✅ Navigation called");
-    } else {
-      console.log("❌ Empty search query");
     }
   };
   // Sử dụng useNotification hook để quản lý thông báo real-time
@@ -62,12 +53,6 @@ const Header = ({ onMenuClick }: HeaderProps) => {
     markAllAsRead,
     isConnected,
   } = useNotification();
-
-  const handleLogout = async () => {
-    await logoutApi();
-    TokenService.clear();
-    navigate("/login");
-  };
 
   return (
     <motion.header
@@ -95,7 +80,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
 
             <motion.div
               className="cursor-pointer flex items-center space-x-2"
-              onClick={() => navigate("/home")}
+              onClick={() => navigate("/")}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
@@ -105,7 +90,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
               >
                 <PekodaLogo size="sm" showText={false} />
               </motion.div>
-              <span className="text-base sm:text-lg font-bold text-gray-900 dark:text-white font-poppins">
+              <span className="text-base hidden md:block md:text-lg font-bold text-gray-900 dark:text-white font-poppins">
                 Pekoda
               </span>
             </motion.div>
@@ -174,7 +159,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 className={`relative p-1.5 text-gray-600 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm ${
                   !isConnected ? "opacity-50" : ""
                 }`}
-                title={isConnected ? "Notifications" : "Đang kết nối..."}
+                title={isConnected ? "Notifications" : "Connecting..."}
               >
                 <Bell className="w-4 h-4" />
                 {/* Hiển thị số lượng unread nếu > 0 */}
@@ -249,7 +234,10 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                           >
                             <div className="flex items-start space-x-3">
                               <Avatar
-                                src={notification.from_user?.avatar_url}
+                                src={
+                                  notification.from_user?.avatar_url ||
+                                  notification.user_id?.avatar_url
+                                }
                                 name={
                                   notification.from_user?.fullName || "System"
                                 }
@@ -305,7 +293,6 @@ const Header = ({ onMenuClick }: HeaderProps) => {
               >
                 <Avatar src={user?.avatar_url} alt={user?.fullName} size="sm" />
                 <motion.div
-                  animate={{ rotate: showNotifications ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
                 >
                   <ChevronDown className="w-3 h-3 text-gray-600 dark:text-gray-400" />
@@ -397,7 +384,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                       {({ active }) => (
                         <motion.button
                           whileHover={{ x: 5 }}
-                          onClick={handleLogout}
+                          onClick={logout}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}

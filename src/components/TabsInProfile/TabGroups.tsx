@@ -1,5 +1,4 @@
-import { Crown, Eye, LogOut, Shield } from "lucide-react";
-import Avatar from "../Avatar";
+import { Crown } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const TabGroups = ({
@@ -25,13 +24,18 @@ const TabGroups = ({
         </div>
       ) : groups.length > 0 ? (
         groups.map((group) => (
-          <Link to={`/group/${group._id}`}
+          <Link
+            to={`/group/${group._id}`}
             key={group._id}
             className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
           >
             <div className="flex items-center space-x-3">
               <div className="relative">
-                <img src={group.cover_url} alt="" className="w-12 h-12 rounded-full" />
+                <img
+                  src={group.cover_url}
+                  alt=""
+                  className="w-12 h-12 rounded-full"
+                />
                 {group.privacy == "Private" && (
                   <div className="absolute -top-1 -right-1 w-4 h-4 bg-yellow-500 rounded-full flex items-center justify-center">
                     <span className="text-white text-xs">🔒</span>

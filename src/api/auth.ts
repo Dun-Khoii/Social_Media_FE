@@ -4,6 +4,8 @@ export interface RegisterData {
   email: string;
   fullName: string;
   password: string;
+  gender: string;
+  dateOfBirth: Date; // YYYY-MM-DD
 }
 
 export interface LoginData {

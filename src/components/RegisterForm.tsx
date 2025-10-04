@@ -1,9 +1,18 @@
 import React, { useState } from "react";
-import { User, Mail, Lock, Eye, EyeOff, Loader2, Rocket } from "lucide-react";
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Loader2,
+  Rocket,
+  AlertCircle,
+} from "lucide-react";
 import { validateEmail } from "../utils/validation";
 import { register } from "../api";
-import { useNavigate } from "react-router-dom";
 import TermsPopup from "./TermsPopup";
+import { toast } from "react-toastify";
 
 interface RegisterFormProps {
   onToggleMode: () => void;
@@ -14,6 +23,10 @@ interface FormData {
   email: string;
   password: string;
   confirmPassword: string;
+  day: string;
+  month: string;
+  year: string;
+  gender: string;
 }
 
 interface FormErrors {
@@ -22,28 +35,36 @@ interface FormErrors {
   password?: string;
   confirmPassword?: string;
   general?: string;
+  dateOfBirth?: string;
+  gender?: string;
 }
 
+const inputClasses =
+  "block w-full pl-7 pr-3 py-2 border rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm";
+const defaultFormData: FormData = {
+  fullName: "",
+  email: "",
+  password: "",
+  confirmPassword: "",
+  day: "1",
+  month: "1",
+  year: `${new Date().getFullYear()}`,
+  gender: "",
+};
 const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
-  const [formData, setFormData] = useState<FormData>({
-    fullName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
+  const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [errors, setErrors] = useState<FormErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsPopup, setShowTermsPopup] = useState(false);
-  const navigate = useNavigate();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-
-    // Clear error when user starts typing
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
@@ -55,36 +76,28 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
     if (!formData.fullName.trim()) {
       newErrors.fullName = "Full name is required";
     } else if (
-      formData.fullName.length < 3 &&
+      formData.fullName.length < 3 ||
       !/^[a-zA-Z\s]+$/.test(formData.fullName)
     ) {
       newErrors.fullName =
-        "Full name must be at least 3 characters long and contain only letters and spaces";
+        "Full name must be at least 3 characters and contain only letters/spaces";
     }
 
     if (!formData.email.trim()) {
       newErrors.email = "Email is required";
     } else if (!validateEmail(formData.email)) {
-      newErrors.email = "Please enter a valid email address";
-    }
-
-    if (!formData.password.trim()) {
-      ("Username can only contain letters, numbers, and underscores");
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!validateEmail(formData.email)) {
-      newErrors.email = "Please enter a valid email address";
+      newErrors.email = "Please enter a valid email";
     }
 
     if (!formData.password.trim()) {
       newErrors.password = "Password is required";
     } else if (formData.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters long";
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
+      newErrors.password = "Password must be at least 8 characters";
+    } else if (
+      !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])/.test(formData.password)
+    ) {
       newErrors.password =
-        "Password must contain at least one lowercase letter, one uppercase letter, and one number";
+        "Password must include special characters, uppercase, lowercase letters and numbers";
     }
 
     if (!formData.confirmPassword.trim()) {
@@ -92,8 +105,18 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
+
+    const age = new Date().getFullYear() - parseInt(formData.year);
+    if (age < 13) {
+      newErrors.dateOfBirth = "You must be at least 13 years old to register";
+    }
+
+    if (!formData.gender) {
+      newErrors.gender = "Please select your gender";
+    }
+
     if (!acceptedTerms) {
-      newErrors.general = "Bạn phải đồng ý với Điều khoản dịch vụ để tiếp tục";
+      newErrors.general = "You must accept the Terms of Service";
     }
 
     setErrors(newErrors);
@@ -102,209 +125,248 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!validateForm()) return;
-
     setIsLoading(true);
 
     try {
-      // Call the register API
+      const dob = `${formData.year}-${String(formData.month).padStart(
+        2,
+        "0"
+      )}-${String(formData.day).padStart(2, "0")}`;
       const response = await register({
         fullName: formData.fullName,
-        password: formData.password,
         email: formData.email,
+        password: formData.password,
+        dateOfBirth: new Date(dob),
+        gender: formData.gender,
       });
-
       if (response.status === 201) {
-        // Registration successful, handle success
-        alert(
-          "Registration successful! Please check your email to verify your account."
+        toast.success(
+          "Registration successful! Check your email to verify your account."
         );
-        // Optionally, you can redirect or clear the form
-        navigate("/", { replace: true });
+        setFormData(defaultFormData);
+        setAcceptedTerms(false);
+        setErrors({});
       }
     } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message ||
-        "Registration failed. Please try again.";
-      setErrors({ general: errorMessage });
+      setErrors({
+        general: error.response?.data?.message || "Registration failed",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
+  const renderInput = (
+    name: keyof FormData,
+    type: string,
+    placeholder: string,
+    icon: React.ReactNode,
+    showToggle?: boolean,
+    showValue?: boolean,
+    toggleFunc?: () => void
+  ) => (
+    <div className="space-y-1">
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
+          {icon}
+        </div>
+        <input
+          type={showValue ? "text" : type}
+          id={name}
+          name={name}
+          value={formData[name]}
+          onChange={handleChange}
+          placeholder={placeholder}
+          className={`${inputClasses} ${
+            errors[name]
+              ? "border-red-500 bg-red-50 focus:ring-red-500"
+              : "border-gray-300"
+          } ${showToggle ? "pr-7" : ""}`}
+          autoComplete={type === "password" ? "new-password" : "off"}
+        />
+        {showToggle && toggleFunc && (
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={toggleFunc}
+            className="absolute inset-y-0 right-0 pr-2 flex items-center transition-colors duration-200"
+          >
+            {showValue ? (
+              <EyeOff className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+            ) : (
+              <Eye className="h-3 w-3 text-gray-400 hover:text-gray-600" />
+            )}
+          </button>
+        )}
+        {errors[name] && (
+          <div
+            className="absolute inset-y-0 right-0 pr-2 flex items-center"
+            title={errors[name]}
+          >
+            <AlertCircle className="w-5 h-5 text-white bg-red-500 rounded-full" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 font-sans scroll-auto">
+    <form onSubmit={handleSubmit} className="space-y-2 font-sans">
       <div className="text-center mb-3">
         <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">
           Create Account
         </h3>
-        <p className="text-gray-600 mt-1 text-sm">Join the Pekoda community</p>
+        <p className="text-gray-600 mt-1 text-sm">
+          Join the DailyVibe community
+        </p>
       </div>
 
-      {errors.general && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-2 text-red-600 text-xs animate-slide-up">
-          {errors.general}
-        </div>
+      {renderInput(
+        "fullName",
+        "text",
+        "Enter your full name",
+        <User className="h-3 w-3 text-gray-400" />
+      )}
+      {renderInput(
+        "email",
+        "email",
+        "Enter your email",
+        <Mail className="h-3 w-3 text-gray-400" />
       )}
 
-      {/* Username Field */}
-      <div className="space-y-1">
-        <label
-          htmlFor="username"
-          className="block text-xs font-medium text-gray-700"
-        >
-          Full Name
+      {/* Date of Birth */}
+      <div className="space-y-2">
+        <label className="block text-sm text-gray-500 relative">
+          Date of Birth
+          {errors.dateOfBirth && (
+            <div
+              className="absolute inset-y-0 right-0 pr-2 flex items-center"
+              title={errors.dateOfBirth}
+            >
+              <AlertCircle className="text-white bg-red-500 rounded-full w-5 h-5" />
+            </div>
+          )}
         </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-            <User className="h-3 w-3 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            id="fullName"
-            name="fullName"
-            value={formData.fullName}
+        <div className="flex gap-3">
+          <select
+            name="day"
+            value={formData.day}
             onChange={handleChange}
-            className={`block w-full pl-7 pr-3 py-2 border rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
-              errors.fullName
-                ? "border-red-300 bg-red-50 focus:ring-red-500"
-                : "border-gray-300 focus:ring-[#6a0dad]"
+            className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
+              errors.dateOfBirth ? "border-red-500" : "border-gray-300"
             }`}
-            placeholder="Enter your full name"
-          />
-        </div>
-        {errors.fullName && (
-          <p className="text-xs text-red-600 animate-slide-up">
-            {errors.fullName}
-          </p>
-        )}
-      </div>
-
-      {/* Email Field */}
-      <div className="space-y-1">
-        <label
-          htmlFor="email"
-          className="block text-xs font-medium text-gray-700"
-        >
-          Email Address
-        </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-            <Mail className="h-3 w-3 text-gray-400" />
-          </div>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            className={`block w-full pl-7 pr-3 py-2 border rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
-              errors.email
-                ? "border-red-300 bg-red-50 focus:ring-red-500"
-                : "border-gray-300 focus:ring-[#6a0dad]"
-            }`}
-            placeholder="Enter your email"
-          />
-        </div>
-        {errors.email && (
-          <p className="text-xs text-red-600 animate-slide-up">
-            {errors.email}
-          </p>
-        )}
-      </div>
-
-      {/* Password Field */}
-      <div className="space-y-1">
-        <label
-          htmlFor="password"
-          className="block text-xs font-medium text-gray-700"
-        >
-          Password
-        </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-            <Lock className="h-3 w-3 text-gray-400" />
-          </div>
-          <input
-            type={showPassword ? "text" : "password"}
-            id="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            className={`block w-full pl-7 pr-7 py-2 border rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
-              errors.password
-                ? "border-red-300 bg-red-50 focus:ring-red-500"
-                : "border-gray-300 focus:ring-[#6a0dad]"
-            }`}
-            placeholder="Create a strong password"
-          />
-          <button
-            type="button"
-            title={showPassword ? "Hide Password" : "Show Password"}
-            tabIndex={-1}
-            className="absolute inset-y-0 right-0 pr-2 flex items-center transition-colors duration-200"
-            onClick={() => setShowPassword(!showPassword)}
           >
-            {showPassword ? (
-              <EyeOff className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-            ) : (
-              <Eye className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-            )}
-          </button>
-        </div>
-        {errors.password && (
-          <p className="text-xs text-red-600 animate-slide-up">
-            {errors.password}
-          </p>
-        )}
-      </div>
-
-      {/* Confirm Password Field */}
-      <div className="space-y-1">
-        <label
-          htmlFor="confirmPassword"
-          className="block text-xs font-medium text-gray-700"
-        >
-          Confirm Password
-        </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-2 flex items-center pointer-events-none">
-            <Lock className="h-3 w-3 text-gray-400" />
-          </div>
-          <input
-            type={showConfirmPassword ? "text" : "password"}
-            id="confirmPassword"
-            name="confirmPassword"
-            value={formData.confirmPassword}
+            {Array.from({ length: 31 }, (_, i) => (
+              <option key={i + 1} value={i + 1}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+          <select
+            name="month"
+            value={formData.month}
             onChange={handleChange}
-            className={`block w-full pl-7 pr-7 py-2 border rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md text-sm ${
-              errors.confirmPassword
-                ? "border-red-300 bg-red-50 focus:ring-red-500"
-                : "border-gray-300 focus:ring-[#6a0dad]"
+            className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
+              errors.dateOfBirth ? "border-red-500" : "border-gray-300"
             }`}
-            placeholder="Confirm your password"
-          />
-          <button
-            type="button"
-            className="absolute inset-y-0 right-0 pr-2 flex items-center transition-colors duration-200"
-            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
           >
-            {showConfirmPassword ? (
-              <EyeOff className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-            ) : (
-              <Eye className="h-3 w-3 text-gray-400 hover:text-gray-600" />
-            )}
-          </button>
+            {[
+              "January",
+              "February",
+              "March",
+              "April",
+              "May",
+              "June",
+              "July",
+              "August",
+              "September",
+              "October",
+              "November",
+              "December",
+            ].map((m, i) => (
+              <option key={i + 1} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            name="year"
+            value={formData.year}
+            onChange={handleChange}
+            className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
+              errors.dateOfBirth ? "border-red-500" : "border-gray-300"
+            }`}
+          >
+            {Array.from({ length: 70 }, (_, i) => {
+              const y = new Date().getFullYear() - i;
+              return (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              );
+            })}
+          </select>
         </div>
-        {errors.confirmPassword && (
-          <p className="text-xs text-red-600 animate-slide-up">
-            {errors.confirmPassword}
-          </p>
-        )}
       </div>
 
-      {/* Submit Button */}
+      {/* Gender */}
+      <div className="space-y-1">
+        <label className="block text-sm text-gray-500">
+          Gender
+          {errors.gender && (
+            <div
+              className="absolute inset-y-0 right-0 pr-2 flex items-center"
+              title={errors.gender}
+            >
+              <AlertCircle className="text-white bg-red-500 rounded-full w-5 h-5" />
+            </div>
+          )}
+        </label>
+        <div className="flex justify-between gap-4">
+          {["male", "female", "other"].map((g) => (
+            <label
+              key={g}
+              className={`flex items-center space-x-1 border rounded-lg px-3 py-2 cursor-pointer hover:shadow-md transition-shadow duration-200 w-full justify-between ${
+                errors.gender ? "border-red-500" : "border-gray-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="gender"
+                value={g}
+                checked={formData.gender === g}
+                onChange={handleChange}
+                className="h-4 w-4 text-[#6a0dad] border-gray-300 focus:ring-[#6a0dad]"
+              />
+              <span className="text-sm font-medium text-gray-700">
+                {g.charAt(0).toUpperCase() + g.slice(1)}
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {renderInput(
+        "password",
+        "password",
+        "Create a strong password",
+        <Lock className="h-3 w-3 text-gray-400" />,
+        true,
+        showPassword,
+        () => setShowPassword(!showPassword)
+      )}
+      {renderInput(
+        "confirmPassword",
+        "password",
+        "Confirm your password",
+        <Lock className="h-3 w-3 text-gray-400" />,
+        true,
+        showConfirmPassword,
+        () => setShowConfirmPassword(!showConfirmPassword)
+      )}
+
+      {/* Submit */}
       <button
         type="submit"
         disabled={isLoading || !acceptedTerms}
@@ -318,11 +380,12 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
         ) : (
           <>
             <Rocket className="mr-1 h-3 w-3" />
-            <span className="text-sm">Join Pekoda</span>
+            <span className="text-sm">Join DailyVibe</span>
           </>
         )}
       </button>
-      {/* Terms of Service Checkbox */}
+
+      {/* Terms */}
       <div className="space-y-3">
         <div className="flex items-start space-x-3">
           <input
@@ -342,7 +405,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
               onClick={() => setShowTermsPopup(true)}
               className="font-medium text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline"
             >
-              Terms of Service
+              Terms
             </button>{" "}
             and{" "}
             <button
@@ -352,15 +415,14 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
             >
               Privacy Policy
             </button>{" "}
-            of Pekoda.
+            of DailyVibe.
           </label>
         </div>
       </div>
 
-      {/* Toggle to Login */}
       <div className="text-center pt-2">
         <p className="text-xs text-gray-600">
-          Already have a Pekoda account?{" "}
+          Already have a DailyVibe account?{" "}
           <button
             type="button"
             onClick={onToggleMode}
@@ -370,7 +432,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
           </button>
         </p>
       </div>
-      {/* Terms Popup */}
+
       <TermsPopup
         isOpen={showTermsPopup}
         onClose={() => setShowTermsPopup(false)}

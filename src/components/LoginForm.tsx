@@ -108,7 +108,6 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
   const [errors, setErrors] = useState<FormErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
   const { login } = useAuth();
 
   // Helper functions
@@ -169,30 +168,6 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!formData.email.trim()) {
-      setErrors({ email: "Please enter your email address" });
-      return;
-    }
-
-    if (!validateEmail(formData.email)) {
-      setErrors({ email: "Please enter a valid email address" });
-      return;
-    }
-
-    setForgotPasswordLoading(true);
-    try {
-      await forgotPassword({ email: formData.email });
-      setErrors({
-        general: "Password reset instructions have been sent to your email.",
-      });
-    } catch (error: any) {
-      handleApiError(error, "Failed to send reset email. Please try again.");
-    } finally {
-      setForgotPasswordLoading(false);
-    }
-  };
-
   return (
     <form onSubmit={handleSubmit} className="space-y-3 font-sans">
       {/* Header */}
@@ -237,6 +212,7 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
             type="button"
             className="absolute inset-y-0 right-0 pr-2 sm:pr-3 flex items-center transition-colors duration-200"
             onClick={() => setShowPassword(!showPassword)}
+            tabIndex={-1}
           >
             {showPassword ? (
               <EyeOff className="h-3 w-3 sm:h-4 sm:w-4 text-gray-400 hover:text-gray-600" />
@@ -252,10 +228,10 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
         <button
           type="button"
           onClick={() => navigate("/forgot-password")}
-          disabled={forgotPasswordLoading}
-          className="text-xs sm:text-sm text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline disabled:opacity-50"
+          tabIndex={-1}
+          className="text-xs sm:text-sm text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline"
         >
-          {forgotPasswordLoading ? "Sending..." : "Forgot password?"}
+          Forgot password?
         </button>
       </div>
 
@@ -281,7 +257,7 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
       {/* Toggle to Register */}
       <div className="text-center pt-2">
         <p className="text-xs sm:text-sm text-gray-600">
-          New to Pekoda?{" "}
+          New to DailyVibe?{" "}
           <button
             type="button"
             onClick={onToggleMode}
