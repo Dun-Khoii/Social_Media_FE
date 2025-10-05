@@ -34,6 +34,7 @@ export interface Ad {
   started_at?: string;
   completed_at?: string;
   progress_percentage?: number;
+  total_interactions?: number;
   status:
     | "active"
     | "paused"
@@ -42,9 +43,11 @@ export interface Ad {
     | "pending_review"
     | "payment_processing"
     | "payment_failed"
-    | "canceled";
+    | "canceled"
+    | "deleted";
   created_at: string;
   updated_at: string;
+  deleted_at?: string;
   user?: {
     _id: string;
     username: string;
@@ -62,13 +65,13 @@ export interface Ad {
     url: string;
     media_type: "image" | "video";
   }>;
-  payment?:{
+  payment?: {
     _id: string;
-    method:string;
-    amount:number;
-    currency:string;
-    status:string;
-  }
+    method: string;
+    amount: number;
+    currency: string;
+    status: string;
+  };
 }
 
 export interface PostAvailableForAds {
@@ -87,6 +90,33 @@ export interface PostAvailableForAds {
     url: string;
     type: "image" | "video";
   }>;
+}
+export interface Activity {
+  _id: string;
+  type: string;
+  metadata: any;
+  created_at: string;
+  campaign?: {
+    _id: string;
+    campaign_name: string;
+    target_views: number;
+    current_views: number;
+    status: string;
+    created_at: string;
+  };
+}
+
+export interface ActivitiesResponse {
+  docs: Activity[];
+  totalDocs: number;
+  limit: number;
+  totalPages: number;
+  page: number;
+  pagingCounter: number;
+  hasPrevPage: boolean;
+  hasNextPage: boolean;
+  prevPage: number | null;
+  nextPage: number | null;
 }
 
 // Create new ad
@@ -176,4 +206,22 @@ export async function getPostsAvailableForAds() {
 // Increment ad view count
 export async function incrementAdView(id: string) {
   return api.post(`/ads/${id}/view`);
+}
+
+// Get Activities by User ID
+export async function getActivitiesByUserId(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+}) {
+  const queryParams = new URLSearchParams();
+
+  if (params?.page) queryParams.append("page", params.page.toString());
+  if (params?.limit) queryParams.append("limit", params.limit.toString());
+  if (params?.search) queryParams.append("search", params.search);
+
+  const queryString = queryParams.toString();
+  const url = `/ads/activities${queryString ? `?${queryString}` : ""}`;
+
+  return api.get(url);
 }

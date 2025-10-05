@@ -120,6 +120,7 @@ function LayoutWithGlobalComponents({ children }) {
   );
 }
 import LoadingScreen from "../src/components/Load/LoadingScreen";
+import PaymentResultPage from "./page/PaymentResultPage";
 import { useAuth } from "./contexts/AuthContext";
 import TwoFactorEnable from "./components/2FA/2FAEnable";
 import ForgotPasswordPage from "./page/forgotPasswordPage";
@@ -213,6 +214,7 @@ function AppContent() {
               element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>}
             />
             <Route path="/create-story" element={<CreateStoryPage />} />
+            <Route path="/ads/payment/result" element={<PaymentResultPage />} />
             <Route
               path="/ads/payment/success"
               element={<PaymentSuccessPage />}

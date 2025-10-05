@@ -268,18 +268,6 @@ const GroupPostPopup: React.FC<GroupPostPopupProps> = ({
                         disabled={isSubmitting}
                       />
                     </label>
-                    <button
-                      className="p-2 text-gray-500 hover:text-yellow-500 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                      disabled={isSubmitting}
-                    >
-                      <Smile className="w-5 h-5" />
-                    </button>
-                    <button
-                      className="p-2 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                      disabled={isSubmitting}
-                    >
-                      <MapPin className="w-5 h-5" />
-                    </button>
                   </div>
 
                   <motion.button

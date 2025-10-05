@@ -29,6 +29,7 @@ import { ReactionButton } from "./Reactions";
 import { formatDateToAgo } from "../utils/ConvertDate";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 
 interface Comment {
   _id: number;
@@ -458,10 +459,13 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
               className="w-8 h-8 rounded-full"
             />
             <div className="flex-1">
-              <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
-                <div className="text-sm font-semibold text-gray-800 dark:text-white">
+              <div className="bg-gray-100 dark:bg-gray-700 px-3 pt-2 pb-3 rounded-lg">
+                <Link
+                  to={`/profile/${comment.user_id._id}`}
+                  className="text-sm font-semibold text-gray-800 dark:text-white hover:text-purple-500 dark:hover:text-purple-400 hover:underline transition-colors"
+                >
                   {comment.user_id.fullName}
-                </div>
+                </Link>
                 {isEditing ? (
                   <>
                     <input
@@ -672,7 +676,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
           exit={{ opacity: 0 }}
           open={isOpen}
           onClose={onClose}
-          className="relative z-50"
+          className="relative z-40"
         >
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
           <div className="fixed inset-0 flex items-center justify-center p-4 overflow-hidden scrollbar-hide">

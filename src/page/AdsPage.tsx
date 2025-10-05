@@ -5,8 +5,6 @@ import {
   BarChart3,
   Target,
   Plus,
-  TrendingUp,
-  Settings
 } from 'lucide-react';
 import Header from '../components/Header';
 import { useTheme } from '../contexts/ThemeContext';
@@ -52,11 +50,6 @@ const AdsPage: React.FC = () => {
                 Ad Management
               </h1>
             </div>
-          </div>
-          <div className="flex items-center space-x-2">
-            <button className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-              <Settings className="w-5 h-5" />
-            </button>
           </div>
         </div>
       </div>

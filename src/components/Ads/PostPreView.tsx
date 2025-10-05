@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { getPostsAvailableForAds } from "../../api/ads";
 import type { PostAvailableForAds } from "../../api/ads";
+import { useApp } from "../../contexts/AppContext";
 import {
   Check,
   Image as ImageIcon,
@@ -9,7 +10,6 @@ import {
   Eye,
   ChevronDown,
 } from "lucide-react";
-import { MediaZoomModal } from "./MediaZoomModal";
 
 interface PostPreviewProps {
   userId?: string;
@@ -33,11 +33,11 @@ const PostPreview: React.FC<PostPreviewProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleRows, setVisibleRows] = useState(3);
 
-  // Updated to store all media and current index
-  const [selectedMedia, setSelectedMedia] = useState<{
-    mediaList: { url: string; type: "image" | "video" }[];
-    currentIndex: number;
-  } | null>(null);
+  const { 
+    setMediaGallery, 
+    setCurrentMediaIndex, 
+    setShowMediaGallery 
+  } = useApp();
 
   const POSTS_PER_ROW = 3;
   const ROWS_TO_LOAD = 3;
@@ -86,7 +86,7 @@ const PostPreview: React.FC<PostPreviewProps> = ({
     setVisibleRows((prev) => prev + ROWS_TO_LOAD);
   };
 
-  // Updated to handle all media of a post
+  // Handle all media of a post
   const handleMediaClick = (post: Item, clickedMediaIndex: number = 0) => {
     const mediaList = post.media
       .filter((media) => media.type === "image" || media.type === "video")
@@ -99,43 +99,10 @@ const PostPreview: React.FC<PostPreviewProps> = ({
       }));
 
     if (mediaList.length > 0) {
-      setSelectedMedia({
-        mediaList,
-        currentIndex: Math.min(clickedMediaIndex, mediaList.length - 1),
-      });
+      setMediaGallery(mediaList);
+      setCurrentMediaIndex(Math.min(clickedMediaIndex, mediaList.length - 1));
+      setShowMediaGallery(true);
     }
-  };
-
-  const closeMediaModal = () => {
-    setSelectedMedia(null);
-  };
-
-  // Navigation functions for media modal
-  const goToNextMedia = () => {
-    if (!selectedMedia) return;
-    setSelectedMedia((prev) =>
-      prev
-        ? {
-            ...prev,
-            currentIndex: (prev.currentIndex + 1) % prev.mediaList.length,
-          }
-        : null
-    );
-  };
-
-  const goToPrevMedia = () => {
-    if (!selectedMedia) return;
-    setSelectedMedia((prev) =>
-      prev
-        ? {
-            ...prev,
-            currentIndex:
-              prev.currentIndex === 0
-                ? prev.mediaList.length - 1
-                : prev.currentIndex - 1,
-          }
-        : null
-    );
   };
 
   const gridCols = "grid grid-cols-1 sm:grid-cols-3";
@@ -253,7 +220,7 @@ const PostPreview: React.FC<PostPreviewProps> = ({
                         <ImageIcon className="w-10 h-10 text-gray-600 dark:text-gray-300" />
                       )}
 
-                      {/* View Media Button - Updated to pass whole post */}
+                      {/* View Media Button */}
                       {first && (
                         <button
                           onClick={(e) => {
@@ -334,25 +301,6 @@ const PostPreview: React.FC<PostPreviewProps> = ({
           </>
         )}
       </div>
-
-      {/* Media Modal với navigation */}
-      {selectedMedia && (
-        <div
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm"
-          style={{ marginTop: "0px" }}
-          onClick={closeMediaModal}
-        >
-          <MediaZoomModal
-            media={selectedMedia.mediaList[selectedMedia.currentIndex]}
-            onClose={closeMediaModal}
-            showNavigation={selectedMedia.mediaList.length > 1}
-            currentIndex={selectedMedia.currentIndex}
-            totalCount={selectedMedia.mediaList.length}
-            onNext={goToNextMedia}
-            onPrev={goToPrevMedia}
-          />
-        </div>
-      )}
     </>
   );
 };

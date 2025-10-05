@@ -7,7 +7,6 @@ import {
   Edit,
   Trash2,
   Flag,
-  Megaphone,
   BarChart3,
   Globe,
   Lock,
@@ -25,6 +24,7 @@ import {
   getUserReactionsForPosts,
   increasePostViewCount,
   reactToPost,
+  removePostReaction,
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
@@ -45,6 +45,7 @@ interface PostProps {
   post: PostType;
   onCommentClick?: () => void;
   onPostDeleted?: (postId: string) => void;
+  isPreview?: boolean;
 }
 
 // Function to get reaction icon
@@ -116,7 +117,12 @@ const getReactionIcon = (reactionType: string) => {
   }
 };
 
-const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
+const Post = ({
+  post,
+  onCommentClick,
+  onPostDeleted,
+  isPreview = false,
+}: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
   const [showSharePopup, setShowSharePopup] = useState(false);
   const [showReportPopup, setShowReportPopup] = useState(false);
@@ -207,11 +213,6 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
     }
   };
 
-  // Handle dropdown actions
-  const handleCreateCampaign = () => {
-    setShowDropdown(false);
-  };
-
   const handleEdit = () => {
     setSelectedPost(post);
     setShowEditPostPopup(true);
@@ -219,6 +220,7 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
   };
 
   const handleDelete = async () => {
+    if (isPreview) return;
     const result = await Swal.fire({
       title: "Are you sure?",
       text: "You won't be able to revert this!",
@@ -229,16 +231,38 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
     });
 
     if (result.isConfirmed) {
-      const res = await deletePost(post._id);
-      if (res.status === 200) {
-        toast.success("Post deleted successfully!");
-        onPostDeleted?.(post._id);
+      try {
+        const res = await deletePost(post._id);
+        if (res.status === 200) {
+          toast.success("Post deleted successfully!");
+          onPostDeleted?.(post._id);
+        }
+      } catch (error: any) {
+        // Xử lý lỗi khi bài đăng có quảng cáo đang hoạt động
+        if (
+          error.response?.status === 400 &&
+          error.response?.data?.hasActiveAds
+        ) {
+          await Swal.fire({
+            title: "Cannot Delete Post",
+            text: "This post has active ads. Please cancel the ads before deleting the post.",
+            icon: "error",
+            confirmButtonText: "OK",
+          });
+        } else {
+          toast.error(
+            error.response?.data?.message ||
+              "Failed to delete post. Please try again."
+          );
+        }
+      } finally {
+        setShowDropdown(false);
       }
-      setShowDropdown(false);
     }
   };
 
   const handleReport = () => {
+    if (isPreview) return;
     setShowDropdown(false);
     setShowReportPopup(true);
   };
@@ -253,12 +277,14 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
 
   // Handle media click - open gallery with all media
   const handleMediaClick = (clickedIndex: number) => {
+    if (isPreview) return;
     if (post.media && post.media.length > 0) {
       const mediaObjects = convertToMediaObjects(post.media);
       zoomMediaGallery(mediaObjects, clickedIndex);
     }
   };
   const handleSharedMediaClick = (clickedIndex: number) => {
+    if (isPreview) return;
     if (post.shared_post_id?.media && post.shared_post_id.media.length > 0) {
       const mediaObjects = convertToMediaObjects(post.shared_post_id.media);
       zoomMediaGallery(mediaObjects, clickedIndex);
@@ -409,25 +435,21 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
           {/* More Options Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <motion.button
-              onClick={() => setShowDropdown(!showDropdown)}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+              onClick={() => !isPreview && setShowDropdown(!showDropdown)}
+              whileHover={!isPreview ? { scale: 1.1 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
+              className={`text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors duration-200 p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 ${
+                isPreview ? "cursor-default opacity-50" : "cursor-pointer"
+              }`}
+              disabled={isPreview}
             >
               <MoreHorizontal className="w-5 h-5" />
             </motion.button>
 
-            {showDropdown && (
+            {showDropdown && !isPreview && (
               <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-2 z-50">
                 {isOwnPost ? (
                   <>
-                    <button
-                      onClick={handleCreateCampaign}
-                      className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
-                    >
-                      <Megaphone className="w-4 h-4" />
-                      <span>Create Campaign</span>
-                    </button>
                     <button
                       onClick={handleEdit}
                       className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2"
@@ -706,21 +728,21 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
             />
 
             <motion.button
-              onClick={onCommentClick}
-              whileHover={{ scale: 1.1, x: 2 }}
-              whileTap={{ scale: 0.9 }}
+              onClick={() => !isPreview && onCommentClick?.()}
+              whileHover={!isPreview ? { scale: 1.1, x: 2 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
               className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-blue-500 transition-all duration-300 text-sm"
+              disabled={isPreview}
             >
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Comment</span>
             </motion.button>
             <motion.button
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              whileTap={{ scale: 0.9 }}
+              whileHover={!isPreview ? { scale: 1.1, rotate: 5 } : {}}
+              whileTap={!isPreview ? { scale: 0.9 } : {}}
               className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-300 text-sm"
-              onClick={() => {
-                setShowSharePopup(true);
-              }}
+              onClick={() => !isPreview && setShowSharePopup(true)}
+              disabled={isPreview}
             >
               <Share2 className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Share</span>
@@ -761,21 +783,25 @@ const Post = ({ post, onCommentClick, onPostDeleted }: PostProps) => {
           </motion.div>
         )}
       </motion.div>
-      <SharePopup
-        isOpen={showSharePopup}
-        onClose={() => setShowSharePopup(false)}
-        shared_post_id={post._id}
-      />
-      <ReportPopup
-        isOpen={showReportPopup}
-        onClose={() => setShowReportPopup(false)}
-        postId={post._id}
-        postAuthor={{
-          _id: post.author._id,
-          username: post.author.username,
-          fullName: post.author.fullName,
-        }}
-      />
+      {!isPreview && (
+        <>
+          <SharePopup
+            isOpen={showSharePopup}
+            onClose={() => setShowSharePopup(false)}
+            shared_post_id={post._id}
+          />
+          <ReportPopup
+            isOpen={showReportPopup}
+            onClose={() => setShowReportPopup(false)}
+            postId={post._id}
+            postAuthor={{
+              _id: post.author._id,
+              username: post.author.username,
+              fullName: post.author.fullName,
+            }}
+          />
+        </>
+      )}
     </>
   );
 };

@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   ShieldBan,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   getGroupMembers,
   changeMemberRole,
@@ -77,7 +78,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     sort: "role,-postCount,name",
   });
 
-  // Modal states...
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [roleModalLoading, setRoleModalLoading] = useState(false);
   const [selectedMember, setSelectedMember] = useState<{
@@ -167,7 +167,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     setActualSearchTerm(searchTerm);
   };
 
-  // Effect for filters change (not search)
+  // Effect for filters change
   useEffect(() => {
     fetchMembers();
   }, [actualSearchTerm, filters, groupId]);
@@ -176,7 +176,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     fetchMembers();
   }, [groupId]);
 
-  // All the existing utility functions remain the same...
   const isGroupCreator = (userId: string) => {
     return creatorId === userId;
   };
@@ -265,7 +264,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
     setActualSearchTerm("");
   };
 
-  // All the existing handler functions remain the same...
   const handlePromoteMember = (
     userId: string,
     currentRole: string,
@@ -331,20 +329,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
       setBanModalLoading(false);
     }
   };
-
-  const handleSendMessage = useCallback(
-    (memberId: string, memberName: string) => {
-      console.log(`Send message to ${memberName} (${memberId})`);
-    },
-    []
-  );
-
-  const handleViewProfile = useCallback(
-    (memberId: string, memberName: string) => {
-      console.log(`View profile of ${memberName} (${memberId})`);
-    },
-    []
-  );
 
   const handleTransferCreator = useCallback(
     (memberId: string, memberName: string) => {
@@ -533,27 +517,27 @@ const MemberList: React.FC<AdminMemberListProps> = ({
       <div className="space-y-4">
         {/* Header with search and filters */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">
               Members ({members.length})
             </h3>
-            <div className="flex items-center space-x-2">
-              {/* Search Bar with Button */}
-              <div className="relative flex">
+            <div className="flex items-center gap-2">
+              {/* Search Bar */}
+              <div className="relative flex flex-1 sm:flex-initial">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
                     type="text"
-                    placeholder="Search members... (Press Enter)"
+                    placeholder="Search..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyPress={handleSearchKeyPress}
-                    className="pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-600 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm w-64"
+                    className="pl-10 pr-4 py-2 border border-gray-200 dark:border-gray-600 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-purple-500 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm w-full sm:w-48 md:w-64"
                   />
                 </div>
                 <button
                   onClick={handleSearchClick}
-                  className="px-3 py-2 bg-purple-500 text-white border border-purple-500 rounded-r-lg hover:bg-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors"
+                  className="px-3 py-2 bg-purple-500 text-white border border-purple-500 rounded-r-lg hover:bg-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors shrink-0"
                   title="Search"
                 >
                   <Search className="w-4 h-4" />
@@ -562,7 +546,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
 
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className={`p-2 rounded-lg transition-colors ${
+                className={`p-2 rounded-lg transition-colors shrink-0 ${
                   showFilters
                     ? "text-purple-500 bg-purple-100 dark:bg-purple-900/20"
                     : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -575,14 +559,14 @@ const MemberList: React.FC<AdminMemberListProps> = ({
 
           {/* Filters Panel */}
           {showFilters && (
-            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 space-y-4">
-              <div className="flex flex-wrap items-center gap-4">
+            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3 sm:p-4 space-y-3 sm:space-y-4">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4">
                 {/* Role Filter */}
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     Role:
                   </span>
-                  <div className="flex space-x-2">
+                  <div className="flex gap-2">
                     {["admin", "member"].map((role) => (
                       <button
                         key={role}
@@ -599,16 +583,16 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                   </div>
                 </div>
 
-                {/* Sort - Improved Design */}
-                <div className="flex items-center space-x-2">
+                {/* Sort */}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:flex-1">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                     Sort by:
                   </span>
-                  <div className="relative">
+                  <div className="relative flex-1 sm:flex-initial">
                     <select
                       value={filters.sort}
                       onChange={(e) => handleSortChange(e.target.value)}
-                      className="appearance-none pl-3 pr-8 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-600 text-gray-900 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent min-w-[200px]"
+                      className="appearance-none w-full sm:w-auto pl-3 pr-8 py-2 text-sm border border-gray-200 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-600 text-gray-900 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent sm:min-w-[200px]"
                     >
                       <option value="role,-postCount,name">
                         Role, Posts ↓, Name ↑
@@ -627,7 +611,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                 {/* Clear Filters */}
                 <button
                   onClick={clearFilters}
-                  className="px-3 py-1 text-xs font-medium text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
+                  className="px-3 py-1.5 sm:py-1 text-xs font-medium text-purple-600 hover:text-purple-700 dark:text-purple-400 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors w-full sm:w-auto"
                 >
                   Clear All
                 </button>
@@ -637,9 +621,9 @@ const MemberList: React.FC<AdminMemberListProps> = ({
 
           {/* Active Search Indicator */}
           {actualSearchTerm && (
-            <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
               <span>Searching for:</span>
-              <span className="bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300 px-2 py-1 rounded font-medium">
+              <span className="bg-purple-100 text-purple-700 dark:bg-purple-900/20 dark:text-purple-300 px-2 py-1 rounded font-medium break-all">
                 "{actualSearchTerm}"
               </span>
               <button
@@ -655,8 +639,8 @@ const MemberList: React.FC<AdminMemberListProps> = ({
           )}
         </div>
 
-        {/* Members List*/}
-         {members.length > 0 ? (
+        {/* Members List */}
+        {members.length > 0 ? (
           <div className="space-y-3">
             {members.map((member) => {
               const isCreator = isMemberCreator(member.user._id);
@@ -666,59 +650,76 @@ const MemberList: React.FC<AdminMemberListProps> = ({
               return (
                 <div
                   key={member._id}
-                  className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-700 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
                 >
-                  <div className="flex items-center space-x-4">
-                    <div className="relative">
+                  {/* Member Info */}
+                  <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                    <div className="relative shrink-0">
                       <Avatar
                         name={member.user.fullName || member.user.username}
                         size="md"
                         src={member.user.avatar_url}
                       />
                     </div>
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <h4 className="font-semibold text-gray-900 dark:text-white">
-                          {member.user.fullName}
-                        </h4>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <Link
+                          to={`/profile/${member.user._id}`}
+                          className="hover:underline"
+                        >
+                          <h4 className="font-semibold text-gray-900 dark:text-white truncate">
+                            {member.user.fullName}
+                          </h4>
+                        </Link>
+
                         {getRoleIcon(member.role, isCreator)}
                         {isCreator && (
-                          <span className="text-xs bg-purple-100 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400 px-2 py-0.5 rounded-full font-medium">
+                          <span className="text-xs bg-purple-100 text-purple-600 dark:bg-purple-900/20 dark:text-purple-400 px-2 py-0.5 rounded-full font-medium whitespace-nowrap">
                             Creator
                           </span>
                         )}
-                        {/* Show restriction indicator */}
-                        {member.restrict_post_until && new Date(member.restrict_post_until) > new Date() && (
-                          <span className="text-xs bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400 px-2 py-0.5 rounded-full font-medium">
-                            Restricted
-                          </span>
-                        )}
+                        {member.restrict_post_until &&
+                          new Date(member.restrict_post_until) > new Date() && (
+                            <span className="text-xs bg-orange-100 text-orange-600 dark:bg-orange-900/20 dark:text-orange-400 px-2 py-0.5 rounded-full font-medium whitespace-nowrap">
+                              Restricted
+                            </span>
+                          )}
                       </div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
                         @{member.user.username}
                       </p>
-                      <div className="flex items-center space-x-3 text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        <span>Joined {formatJoinDate(member.joined_at)}</span>
-                        <span>•</span>
-                        <span>{member.postCount} posts</span>
-                        <span>•</span>
-                        <span>{member.count_violations} violations</span>
-                        {/* Show restriction end date */}
-                        {member.restrict_post_until && new Date(member.restrict_post_until) > new Date() && (
-                          <>
-                            <span>•</span>
-                            <span className="text-orange-600 dark:text-orange-400">
-                              Restricted until {new Date(member.restrict_post_until).toLocaleDateString()}
-                            </span>
-                          </>
-                        )}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <span className="whitespace-nowrap">
+                          Joined {formatJoinDate(member.joined_at)}
+                        </span>
+                        <span className="hidden sm:inline">•</span>
+                        <span className="whitespace-nowrap">
+                          {member.postCount} posts
+                        </span>
+                        <span className="hidden sm:inline">•</span>
+                        <span className="whitespace-nowrap">
+                          {member.count_violations} violations
+                        </span>
+                        {member.restrict_post_until &&
+                          new Date(member.restrict_post_until) > new Date() && (
+                            <>
+                              <span className="hidden sm:inline">•</span>
+                              <span className="text-orange-600 dark:text-orange-400 whitespace-nowrap">
+                                Restricted until{" "}
+                                {new Date(
+                                  member.restrict_post_until
+                                ).toLocaleDateString()}
+                              </span>
+                            </>
+                          )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-3">
+                  {/* Actions */}
+                  <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${getRoleColor(
+                      className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${getRoleColor(
                         member.role,
                         isCreator
                       )}`}
@@ -726,7 +727,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                       {formatRole(member.role, isCreator)}
                     </span>
 
-                    <div className="flex items-center space-x-1">
+                    <div className="flex items-center gap-1">
                       {canManage ? (
                         <>
                           <button
@@ -745,8 +746,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                           >
                             <Crown className="w-4 h-4" />
                           </button>
-                          
-                          {/* Restrict button - Only for members */}
+
                           {isMember && (
                             <button
                               onClick={() =>
@@ -756,12 +756,15 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                                 )
                               }
                               className="p-2 text-gray-400 hover:text-orange-500 transition-colors"
-                              title={getRestrictTooltip(member.user._id, member.role)}
+                              title={getRestrictTooltip(
+                                member.user._id,
+                                member.role
+                              )}
                             >
                               <ShieldBan className="w-4 h-4" />
                             </button>
                           )}
-                          
+
                           <button
                             onClick={() =>
                               handleBanMember(
@@ -787,18 +790,20 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                           >
                             <Crown className="w-4 h-4" />
                           </button>
-                          
-                          {/* Disabled restrict button for non-members */}
+
                           {isMember && (
                             <button
                               disabled
                               className="p-2 text-gray-300 dark:text-gray-600 cursor-not-allowed"
-                              title={getRestrictTooltip(member.user._id, member.role)}
+                              title={getRestrictTooltip(
+                                member.user._id,
+                                member.role
+                              )}
                             >
                               <ShieldBan className="w-4 h-4" />
                             </button>
                           )}
-                          
+
                           <button
                             disabled
                             className="p-2 text-gray-300 dark:text-gray-600 cursor-not-allowed"
@@ -815,8 +820,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
                         currentUserId={currentUserId}
                         creatorId={creatorId}
                         memberRole={member.role}
-                        onSendMessage={handleSendMessage}
-                        onViewProfile={handleViewProfile}
                         onTransferCreator={handleTransferCreator}
                         onDemoteSelf={handleDemoteSelf}
                       />
@@ -828,7 +831,7 @@ const MemberList: React.FC<AdminMemberListProps> = ({
           </div>
         ) : (
           <div className="text-center py-8">
-            <p className="text-gray-500 dark:text-gray-400">
+            <p className="text-gray-500 dark:text-gray-400 px-4">
               {actualSearchTerm || filters.roles.length > 0
                 ? "No members found matching your criteria"
                 : "No members found"}
@@ -837,7 +840,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         )}
       </div>
 
-      {/* All existing modals + new restrict modal */}
       {showRoleModal && (
         <ChangeMemberRoleModal
           isOpen={true}
@@ -864,7 +866,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         memberName={selectedBanMember?.name || ""}
       />
 
-      {/* New Restrict Modal */}
       <RestrictMemberModal
         isOpen={showRestrictModal}
         onClose={() => {
