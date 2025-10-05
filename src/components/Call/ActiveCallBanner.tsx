@@ -42,9 +42,9 @@ const ActiveCallBanner: React.FC<ActiveCallBannerProps> = ({
                 : "Voice call"}{" "}
               is ongoing
             </p>
-            <p className="text-xs text-blue-100">
+            {/* <p className="text-xs text-blue-100">
               {duration ? `${duration}` : ""}
-            </p>
+            </p> */}
           </div>
         </div>
 

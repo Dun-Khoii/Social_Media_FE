@@ -4,7 +4,6 @@ export const useSettingGroup = () => {
   const [showSettingsGroup, setShowSettingsGroup] = useState(false);
 
   const handleOpenSettingsGroup = () => {
-    console.log("Opening settings group");
     setShowSettingsGroup(true);
   };
 

@@ -418,13 +418,8 @@ const GroupVideoCall = memo(
                 // If total participants (including local user) is more than 2, just leave call
                 // Otherwise end the call for everyone
                 if (remoteUsers.length > 1) {
-                  console.log("Remote users present, leaving call ", remoteUsers);
                   handleLeaveCall();
                 } else {
-                  console.log(
-                    "Remote users present, end call ",
-                    remoteUsers
-                  );
                   handleEndCall();
                 }
               }}

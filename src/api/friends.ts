@@ -53,6 +53,15 @@ export async function searchFriends(query: string) {
     throw error;
   }
 }
+export async function searchMyFriends(query: string) {
+  try {
+    const response = await api.get(`/friends/search/my-friends?query=${query}`);
+    return response;
+  } catch (error) {
+    console.error("Error searching friends:", error);
+    throw error;
+  }
+}
 export async function getFriendshipStatus(profileUserId: string) {
   return api.get(`/friendship/status/${profileUserId}`);
 }

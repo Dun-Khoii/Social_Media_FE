@@ -1,7 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import { validateEmail } from "../utils/validation";
-import { forgotPassword } from "../api";
 import { LoginData } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";

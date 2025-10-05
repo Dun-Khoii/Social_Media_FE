@@ -125,11 +125,6 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
         rejectedChannelId === channelId &&
         currentUserId !== rejectedBy
       ) {
-        // Show a toast notification that a user rejected the call
-        console.log(
-          `User ${rejectedBy} rejected the group call but call continues`
-        );
-
         // Find user info in participants array
         const rejectedUser = participants?.find((p) => p.userId === rejectedBy);
 

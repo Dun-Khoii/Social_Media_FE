@@ -43,8 +43,6 @@ export function useMessaging() {
   useEffect(() => {
     if (!user?._id) return;
 
-    console.log("Connecting to messaging socket for user:", user._id);
-
     // Sử dụng namespace riêng cho messaging
     const socket = io(`${API_BASE_URL}/messages`, {
       transports: ["websocket"],
@@ -53,14 +51,12 @@ export function useMessaging() {
     socketRef.current = socket;
 
     socket.on("connect", () => {
-      console.log("Messaging socket connected");
       setIsConnected(true);
       // Register user với messaging socket
       socket.emit("register_messaging", { userId: user._id });
     });
 
     socket.on("disconnect", () => {
-      console.log("Messaging socket disconnected");
       setIsConnected(false);
     });
 
@@ -71,13 +67,11 @@ export function useMessaging() {
 
     // Lắng nghe tin nhắn mới
     socket.on("receive_message", (message: Message) => {
-      console.log("Received new message:", message);
       setNewMessages((prev) => [...prev, message]);
     });
 
     // Lắng nghe xác nhận tin nhắn đã gửi
     socket.on("message_sent", (message: Message) => {
-      console.log("Message sent confirmation:", message);
       setSentMessages((prev) => [...prev, message]);
     });
 
@@ -88,7 +82,6 @@ export function useMessaging() {
     });
 
     return () => {
-      console.log("Disconnecting messaging socket");
       socket.disconnect();
     };
   }, [user?._id]);
@@ -97,7 +90,6 @@ export function useMessaging() {
   const sendMessage = useCallback(
     (payload: { channelId: string; content?: string; media?: File[] }) => {
       if (socketRef.current?.connected && user?._id) {
-        console.log("Sending message via socket:", payload);
         socketRef.current.emit("send_message", {
           from: user._id,
           ...payload,

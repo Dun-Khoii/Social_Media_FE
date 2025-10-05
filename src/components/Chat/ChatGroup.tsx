@@ -176,11 +176,6 @@ const ChatGroup: React.FC<ChatGroupProps> = ({
               activeCall.callType,
               selectedChat
             );
-            console.log(
-              "Joining existing call:",
-              activeCall.channelCallId,
-              activeCall.callType
-            );
           }}
           duration={callDuration}
           className="mt-0 mx-0 rounded-t-none z-50" // Thay đổi từ top-0 thành mt-0 và thêm z-10

@@ -8,8 +8,6 @@ export const generateTempToken = async (
   uid: string | number = 0
 ) => {
   try {
-    console.log(`🔑 Requesting token for channel: ${channelName}, uid: ${uid}`);
-
     const response = await fetch(`${API_BASE_URL}/api/v1/agora/token`, {
       method: "POST",
       headers: {
@@ -33,7 +31,6 @@ export const generateTempToken = async (
       throw new Error(`Token generation failed: ${data.message}`);
     }
 
-    console.log(`✅ Token generated successfully for channel: ${channelName}`);
     return data.data.token;
   } catch (error) {
     console.error("❌ Error generating token:", error);

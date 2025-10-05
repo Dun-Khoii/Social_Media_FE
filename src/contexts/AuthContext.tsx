@@ -25,7 +25,6 @@ import {
 } from "../api";
 import { UserSetting, UpdateUserSettingData } from "../api/types";
 import { toast } from "react-toastify";
-import { set } from "date-fns";
 
 interface AuthContextType {
   user: User | null;

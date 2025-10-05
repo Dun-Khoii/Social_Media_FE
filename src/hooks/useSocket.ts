@@ -20,12 +20,11 @@ export function useSocket(token: string, roomId: string) {
     socketRef.current = socket;
 
     socket.on("connect", () => {
-      console.log("Socket.IO connected");
       socket.emit("join_room", roomId);
     });
 
     socket.on("disconnect", () => {
-      console.log("Socket.IO disconnected");
+      return;
     });
 
     socket.on("connect_error", (err) => {

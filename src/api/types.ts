@@ -37,6 +37,8 @@ export interface User {
   updatedAt: string;
   cover_photo_url: string;
   twoFAEnabled: boolean;
+  gender?: string;
+  location?: string;
 }
 
 // Avatar and media upload types

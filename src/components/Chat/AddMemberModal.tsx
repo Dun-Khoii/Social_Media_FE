@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { X, Search, UserPlus } from "lucide-react";
 import Avatar from "../Avatar";
-import { searchFriends } from "../../api";
+import { searchFriends, searchMyFriends } from "../../api";
 import useDebounce from "../../hooks/useDebounce";
 
 interface AddMemberModalProps {
@@ -46,7 +46,7 @@ const AddMemberModal: React.FC<AddMemberModalProps> = ({
   const searchForFriends = async () => {
     setSearchLoading(true);
     try {
-      const response = await searchFriends(debouncedSearch);
+      const response = await searchMyFriends(debouncedSearch);
       if (response.status === 200) {
         // Filter out existing members
         const filteredFriends = response.data.filter(

@@ -207,11 +207,8 @@ export const useAgoraCall = ({
   // End call - kết thúc cho mọi người
   const endCall = useCallback(async () => {
     try {
-      console.log("Ending call for all participants");
-
       // Add a guard to prevent duplicate calls
       if (callState === CallState.ENDED) {
-        console.log("Call already ended, skipping duplicate endCall");
         return;
       }
 
@@ -230,8 +227,6 @@ export const useAgoraCall = ({
   // Leave call - chỉ tự rời đi
   const leaveCall = useCallback(async () => {
     try {
-      console.log("Leaving call without ending it for others");
-
       await cleanupCallResources();
 
       // KHÔNG gọi onCallEnd để không kết thúc cuộc gọi cho người khác
@@ -794,7 +789,6 @@ export const useAgoraCall = ({
   const joinExistingCall = useCallback(
     async (channelCallId: string, type: CallType) => {
       try {
-        console.log("Joining existing call in agora call:", channelCallId, type);
         setCallState(CallState.CALLING);
         setCallType(type);
         setIsVideoEnabled(type === CallType.VIDEO);

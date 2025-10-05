@@ -513,7 +513,6 @@ const SettingsGroup = ({
                                   onClick={async () => {
                                     const channelItem =
                                       await getChannelByUserId(member.userId._id);
-                                    console.log("channelItem", channelItem);
                                     setSelectedChat(channelItem.data);
                                     onClose();
                                     setActiveMenuMemberId(null);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Dialog, Tab } from "@headlessui/react";
+import { Dialog, Tab, Listbox } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -21,6 +21,7 @@ import {
   CheckCircle,
   Palette,
   HelpCircle,
+  ChevronDown,
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "./Avatar";
@@ -35,12 +36,27 @@ interface SettingsPopupProps {
   isOpen: boolean;
   onClose: () => void;
 }
+interface FormErrors {
+  fullName?: string;
+  email?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  phone?: string;
+  username?: string;
+}
 
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
+  const [errors, setErrors] = useState<FormErrors>({});
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
-  const { user, updateProfile, updateAvatar, show2FAModal, setShow2FAModal, changePassword } =
-    useAuth();
+  const {
+    user,
+    updateProfile,
+    updateAvatar,
+    show2FAModal,
+    setShow2FAModal,
+    changePassword,
+  } = useAuth();
   const [show2FADisableModal, setShow2FADisableModal] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -55,7 +71,32 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     val = val.slice(0, 12); // tự động cắt còn 12
     setAccountData((prev) => ({ ...prev, phone: val }));
   };
+  const validateForm = (): boolean => {
+    const newErrors: FormErrors = {};
 
+    if (!accountData.fullName.trim()) {
+      newErrors.fullName = "Full name is required";
+    } else if (
+      accountData.fullName.length < 3 ||
+      !/^[a-zA-Z\s]+$/.test(accountData.fullName)
+    ) {
+      newErrors.fullName =
+        "Full name must be at least 3 characters and contain only letters/spaces";
+    }
+
+    const age =
+      new Date().getFullYear() - parseInt(accountData.dateOfBirth.year);
+    if (age < 13) {
+      newErrors.dateOfBirth = "You must be at least 13 years old to register";
+    }
+
+    if (!accountData.gender) {
+      newErrors.gender = "Please select your gender";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
   // Sử dụng hook useUserSettings
   const { settings, loadSettings } = useUserSettings();
 
@@ -88,6 +129,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     fullName: user?.fullName || "",
     avatar_url: user?.avatar_url || "",
     bio: user?.bio || "",
+    gender: user?.gender || "",
+    dateOfBirth: {
+      day: new Date(user?.dateOfBirth || "").getDate().toString() || "1",
+      month: (new Date(user?.dateOfBirth || "").getMonth() || 0 + 1).toString(),
+      year: new Date(user?.dateOfBirth || "").getFullYear().toString() || "",
+    },
+    location: user?.location || "",
   });
 
   const [securityData, setSecurityData] = useState({
@@ -114,6 +162,15 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         fullName: user.fullName || "",
         avatar_url: user.avatar_url || "",
         bio: user.bio || "",
+        gender: user.gender || "",
+        dateOfBirth: {
+          day: new Date(user.dateOfBirth || "").getDate().toString() || "1",
+          month: (
+            new Date(user.dateOfBirth || "").getMonth() || 0 + 1
+          ).toString(),
+          year: new Date(user.dateOfBirth || "").getFullYear().toString() || "",
+        },
+        location: user.location || "",
       });
       // Privacy settings are now handled by the usePrivacySettings hook
     }
@@ -153,8 +210,15 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   };
 
   const handleSaveAccount = async () => {
-    setLoading(true);
     try {
+      setLoading(true);
+      if (!validateForm()) return;
+      const dob = `${accountData.dateOfBirth.year}-${String(
+        accountData.dateOfBirth.month
+      ).padStart(2, "0")}-${String(accountData.dateOfBirth.day).padStart(
+        2,
+        "0"
+      )}`;
       // Update profile with basic account data
       const profileData = {
         username: accountData.username,
@@ -162,6 +226,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         phone: accountData.phone,
         fullName: accountData.fullName,
         bio: accountData.bio,
+        gender: accountData.gender,
+        dateOfBirth: new Date(dob),
+        location: accountData.location,
       };
 
       await updateProfile(profileData);
@@ -318,6 +385,139 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           {phoneError && (
             <div className="text-xs text-red-500 mt-1">{phoneError}</div>
           )}
+        </div>
+        {/* Gender */}
+        <div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            Gender
+          </label>
+          <select
+            value={accountData.gender}
+            onChange={(e) =>
+              setAccountData((prev) => ({ ...prev, gender: e.target.value }))
+            }
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+          >
+            <option value="">Select gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            Location
+          </label>
+          <input
+            type="text"
+            value={accountData.location}
+            onChange={(e) =>
+              setAccountData((prev) => ({ ...prev, location: e.target.value }))
+            }
+            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
+            placeholder="Enter your location"
+          />
+        </div>
+        {/* Date of Birth */}
+        <div className="space-y-2 md:col-span-2">
+          <label className="block text-sm text-gray-500 relative">
+            Date of Birth
+            {errors.dateOfBirth && (
+              <div
+                className="absolute inset-y-0 right-0 pr-2 flex items-center"
+                title={errors.dateOfBirth}
+              >
+                <AlertCircle className="text-white bg-red-500 rounded-full w-5 h-5" />
+              </div>
+            )}
+          </label>
+          <div className="flex gap-3">
+            <Listbox
+              value={accountData.dateOfBirth.day}
+              onChange={(e) =>
+                setAccountData((prev) => ({
+                  ...prev,
+                  dateOfBirth: { ...prev.dateOfBirth, day: e },
+                }))
+              }
+            >
+              <div className="relative w-1/3">
+                <Listbox.Button className="w-full border px-3 py-2 rounded-lg bg-white dark:bg-gray-700 flex justify-between items-center">
+                  <span>{accountData.dateOfBirth.day || "Day"}</span>
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                </Listbox.Button>
+                <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg">
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <Listbox.Option
+                      key={i + 1}
+                      value={i + 1}
+                      className={({ active }) =>
+                        `cursor-pointer select-none px-4 py-2 ${
+                          active ? "bg-purple-500 text-white" : "text-gray-900"
+                        }`
+                      }
+                    >
+                      {i + 1}
+                    </Listbox.Option>
+                  ))}
+                </Listbox.Options>
+              </div>
+            </Listbox>
+            <select
+              name="month"
+              value={accountData.dateOfBirth.month}
+              onChange={(e) =>
+                setAccountData((prev) => ({
+                  ...prev,
+                  dateOfBirth: { ...prev.dateOfBirth, month: e.target.value },
+                }))
+              }
+              className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
+                errors.dateOfBirth ? "border-red-500" : "border-gray-300"
+              }`}
+            >
+              {[
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
+              ].map((m, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <select
+              name="year"
+              value={accountData.dateOfBirth.year}
+              onChange={(e) =>
+                setAccountData((prev) => ({
+                  ...prev,
+                  dateOfBirth: { ...prev.dateOfBirth, year: e.target.value },
+                }))
+              }
+              className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
+                errors.dateOfBirth ? "border-red-500" : "border-gray-300"
+              }`}
+            >
+              {Array.from({ length: 70 }, (_, i) => {
+                const y = new Date().getFullYear() - i;
+                return (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
         </div>
         <div className="md:col-span-2">
           <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
