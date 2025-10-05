@@ -177,6 +177,7 @@ const Post = ({
   }, []);
 
   const handleReactionChange = async (newReaction: string | null) => {
+    if (isPreview) return;
     try {
       const res = await reactToPost({
         post_id: post._id,
@@ -214,6 +215,7 @@ const Post = ({
   };
 
   const handleEdit = () => {
+    if (isPreview) return;
     setSelectedPost(post);
     setShowEditPostPopup(true);
     setShowDropdown(false);
