@@ -1,6 +1,4 @@
-// API base URL for backend calls
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL;
+import { api } from "../api";
 
 // Generate token from backend server
 export const generateTempToken = async (
@@ -8,24 +6,21 @@ export const generateTempToken = async (
   uid: string | number = 0
 ) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/agora/token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "ngrok-skip-browser-warning": "true",
-      },
-      body: JSON.stringify({
+    const response = await api.post(
+      `/agora/token`,
+      {
         channelName,
         uid,
         role: "publisher",
-      }),
-    });
+      },
+      { withCredentials: true }
+    );
 
-    if (!response.ok) {
+    if (!response.status || response.status !== 200) {
       throw new Error(`Token request failed: ${response.status}`);
     }
 
-    const data = await response.json();
+    const data = await response.data;
 
     if (!data.success) {
       throw new Error(`Token generation failed: ${data.message}`);

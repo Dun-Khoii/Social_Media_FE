@@ -36,7 +36,7 @@ export default function PrivateAudioCall({
               className="w-32 h-32 rounded-full object-cover shadow-xl"
             />
             <h2 className="text-xl font-semibold">{chatName}</h2>
-            <p className="text-sm text-gray-300">Đang trò chuyện</p>
+            <p className="text-sm text-gray-300">Calling</p>
 
             {/* Thời gian cuộc gọi */}
             {callDuration && (
@@ -47,13 +47,13 @@ export default function PrivateAudioCall({
 
             <div className="flex items-center space-x-2 text-sm">
               {isAudioEnabled ? <Mic size={16} /> : <MicOff size={16} />}
-              <span>{isAudioEnabled ? "Mic bật" : "Mic tắt"}</span>
+              <span>{isAudioEnabled ? "Mic On" : "Mic Off"}</span>
             </div>
           </>
         ) : (
           <>
             <Phone className="w-14 h-14 text-gray-400 animate-pulse" />
-            <p className="text-gray-300">Đang gọi {chatName}...</p>
+            <p className="text-gray-300">Calling {chatName}...</p>
           </>
         )}
       </div>
@@ -80,7 +80,7 @@ export default function PrivateAudioCall({
 
             {/* Tooltip */}
             <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-black/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
-              {isAudioEnabled ? "Tắt mic" : "Bật mic"}
+              {isAudioEnabled ? "Turn Off Mic" : "Turn On Mic"}
             </div>
           </motion.button>
 
@@ -95,7 +95,7 @@ export default function PrivateAudioCall({
 
             {/* Tooltip */}
             <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-red-900/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
-              Kết thúc
+              End Call
             </div>
           </motion.button>
         </div>

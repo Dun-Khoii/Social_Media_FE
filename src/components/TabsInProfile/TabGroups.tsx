@@ -34,6 +34,7 @@ const TabGroups = ({
                 <img
                   src={group.cover_url}
                   alt=""
+                  loading="lazy"
                   className="w-12 h-12 rounded-full"
                 />
                 {group.privacy == "Private" && (

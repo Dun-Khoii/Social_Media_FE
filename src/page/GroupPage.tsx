@@ -435,7 +435,7 @@ const GroupPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
       {/* Header */}
-           <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/70 dark:bg-gray-800/70 border-b border-white/20 dark:border-gray-700/50 shadow-lg">
+      <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/70 dark:bg-gray-800/70 border-b border-white/20 dark:border-gray-700/50 shadow-lg">
         <div className="max-w-4xl mx-auto px-4 lg:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <button
@@ -480,6 +480,7 @@ const GroupPage: React.FC = () => {
             <img
               src={groupInfo.coverImage}
               alt="Group cover"
+              loading="lazy"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
@@ -514,14 +515,15 @@ const GroupPage: React.FC = () => {
                 <p className="text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-2">
                   {groupInfo.description}
                 </p>
-                {groupInfo.description && groupInfo.description.length > 100 && (
-                  <button
-                    onClick={() => setActiveTab("about")}
-                    className="text-purple-500 hover:text-purple-600 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium mt-2 transition-colors"
-                  >
-                    Show more
-                  </button>
-                )}
+                {groupInfo.description &&
+                  groupInfo.description.length > 100 && (
+                    <button
+                      onClick={() => setActiveTab("about")}
+                      className="text-purple-500 hover:text-purple-600 dark:text-purple-400 dark:hover:text-purple-300 text-sm font-medium mt-2 transition-colors"
+                    >
+                      Show more
+                    </button>
+                  )}
               </div>
               <div className="flex space-x-3 flex-shrink-0">
                 {groupInfo.isJoined ? (

@@ -161,6 +161,7 @@ const ReportedPostList: React.FC<ReportedPostListProps> = ({ groupId }) => {
                 <img
                   src={post.user_id.avatar_url}
                   alt={post.user_id.fullName}
+                  loading="lazy"
                   className="w-10 h-10 rounded-full"
                 />
                 <div>
@@ -327,7 +328,7 @@ const ReportedPostList: React.FC<ReportedPostListProps> = ({ groupId }) => {
               >
                 Approve
               </button>
-              <button 
+              <button
                 className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-medium rounded-lg"
                 onClick={() => openDeleteModal(post)}
               >
@@ -347,7 +348,7 @@ const ReportedPostList: React.FC<ReportedPostListProps> = ({ groupId }) => {
         confirmText="Approve"
       />
 
-       {/* Delete Modal */}
+      {/* Delete Modal */}
       <DeleteReportedPostModal
         isOpen={confirmDeleteOpen}
         onClose={() => {

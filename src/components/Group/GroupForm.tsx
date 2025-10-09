@@ -149,7 +149,9 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
         {/* General error message */}
         {errors.general && (
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-            <p className="text-red-600 dark:text-red-400 text-sm">{errors.general}</p>
+            <p className="text-red-600 dark:text-red-400 text-sm">
+              {errors.general}
+            </p>
           </div>
         )}
 
@@ -160,18 +162,19 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               Group Cover Image *
             </label>
             <div className="relative">
-              <div 
+              <div
                 onClick={handleMediaClick}
                 className={`w-full h-48 bg-gray-100 dark:bg-gray-700 rounded-2xl flex items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors overflow-hidden border-2 border-dashed ${
-                  errors.media 
-                    ? 'border-red-300 dark:border-red-600' 
-                    : 'border-gray-300 dark:border-gray-600 hover:border-purple-400 dark:hover:border-purple-500'
+                  errors.media
+                    ? "border-red-300 dark:border-red-600"
+                    : "border-gray-300 dark:border-gray-600 hover:border-purple-400 dark:hover:border-purple-500"
                 }`}
               >
                 {mediaPreview ? (
-                  <img 
-                    src={mediaPreview} 
-                    alt="Cover preview" 
+                  <img
+                    src={mediaPreview}
+                    alt="Cover preview"
+                    loading="lazy"
                     className="w-full h-full object-cover rounded-2xl"
                   />
                 ) : (
@@ -186,7 +189,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
                   </div>
                 )}
               </div>
-              
+
               {/* Nút camera/upload */}
               <button
                 type="button"
@@ -209,7 +212,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
                 </button>
               )}
             </div>
-            
+
             {/* Input file ẩn */}
             <input
               ref={fileInputRef}
@@ -219,11 +222,13 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               disabled={loading}
               className="hidden"
             />
-            
+
             {errors.media && (
-              <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.media}</p>
+              <p className="text-red-500 dark:text-red-400 text-xs mt-1">
+                {errors.media}
+              </p>
             )}
-            
+
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
               Recommended size: 1200x630px • Max file size: 5MB
             </p>
@@ -239,19 +244,21 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                if (errors.name) setErrors({...errors, name: ''});
+                if (errors.name) setErrors({ ...errors, name: "" });
               }}
               placeholder="Enter group name"
               disabled={loading}
               className={`w-full p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 disabled:opacity-50 ${
-                errors.name 
-                  ? 'border-red-300 dark:border-red-600' 
-                  : 'border-gray-200 dark:border-gray-600'
+                errors.name
+                  ? "border-red-300 dark:border-red-600"
+                  : "border-gray-200 dark:border-gray-600"
               }`}
               required
             />
             {errors.name && (
-              <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.name}</p>
+              <p className="text-red-500 dark:text-red-400 text-xs mt-1">
+                {errors.name}
+              </p>
             )}
           </div>
 
@@ -264,20 +271,23 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
-                if (errors.description) setErrors({...errors, description: ''});
+                if (errors.description)
+                  setErrors({ ...errors, description: "" });
               }}
               placeholder="What is this group about..."
               rows={4}
               disabled={loading}
               className={`w-full p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 resize-none disabled:opacity-50 ${
-                errors.description 
-                  ? 'border-red-300 dark:border-red-600' 
-                  : 'border-gray-200 dark:border-gray-600'
+                errors.description
+                  ? "border-red-300 dark:border-red-600"
+                  : "border-gray-200 dark:border-gray-600"
               }`}
               required
             />
             {errors.description && (
-              <p className="text-red-500 dark:text-red-400 text-xs mt-1">{errors.description}</p>
+              <p className="text-red-500 dark:text-red-400 text-xs mt-1">
+                {errors.description}
+              </p>
             )}
           </div>
 
@@ -290,7 +300,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               <div
                 onClick={() => !loading && setPrivacy("public")}
                 className={`p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${
-                  loading ? 'opacity-50 cursor-not-allowed' : ''
+                  loading ? "opacity-50 cursor-not-allowed" : ""
                 } ${
                   privacy === "public"
                     ? "border-purple-500 bg-purple-50 dark:bg-purple-900/20"
@@ -314,7 +324,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               <div
                 onClick={() => !loading && setPrivacy("private")}
                 className={`p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${
-                  loading ? 'opacity-50 cursor-not-allowed' : ''
+                  loading ? "opacity-50 cursor-not-allowed" : ""
                 } ${
                   privacy === "private"
                     ? "border-purple-500 bg-purple-50 dark:bg-purple-900/20"

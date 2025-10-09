@@ -10,7 +10,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import Recommendations from "./Recommendations";
+import Recommendations from "./Game";
 import { useApp } from "../contexts/AppContext";
 import { useAuth } from "../contexts/AuthContext";
 

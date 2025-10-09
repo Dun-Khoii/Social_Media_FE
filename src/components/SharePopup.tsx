@@ -110,6 +110,7 @@ const SharePopup: React.FC<SharePopupProps> = ({
                   <img
                     src={user?.avatar_url}
                     alt="Avatar"
+                    loading="lazy"
                     className="w-12 h-12 rounded-full"
                   />
                   <div>

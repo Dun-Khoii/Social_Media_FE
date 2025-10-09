@@ -15,33 +15,73 @@ const reactions = [
   {
     label: "Like",
     type: "like",
-    icon: <img src={likeIcon} alt="Like" className="w-6 h-6 object-contain" />,
+    icon: (
+      <img
+        src={likeIcon}
+        alt="Like"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
   {
     label: "Love",
     type: "love",
-    icon: <img src={loveIcon} alt="Love" className="w-6 h-6 object-contain" />,
+    icon: (
+      <img
+        src={loveIcon}
+        alt="Love"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
   {
     label: "Haha",
     type: "haha",
-    icon: <img src={hahaIcon} alt="Haha" className="w-6 h-6 object-contain" />,
+    icon: (
+      <img
+        src={hahaIcon}
+        alt="Haha"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
   {
     label: "Wow",
     type: "wow",
-    icon: <img src={wowIcon} alt="Wow" className="w-6 h-6 object-contain" />,
+    icon: (
+      <img
+        src={wowIcon}
+        alt="Wow"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
   {
     label: "Sad",
     type: "sad",
-    icon: <img src={sadIcon} alt="Sad" className="w-6 h-6 object-contain" />,
+    icon: (
+      <img
+        src={sadIcon}
+        alt="Sad"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
+    ),
   },
   {
     label: "Angry",
     type: "angry",
     icon: (
-      <img src={angryIcon} alt="Angry" className="w-6 h-6 object-contain" />
+      <img
+        src={angryIcon}
+        alt="Angry"
+        loading="lazy"
+        className="w-6 h-6 object-contain"
+      />
     ),
   },
 ];

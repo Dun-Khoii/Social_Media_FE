@@ -144,6 +144,7 @@ const CreateStoryPage: React.FC = () => {
             onClick={() => navigate("/profile")}
             src={user?.avatar_url || "./asset/image.png"}
             alt="User Avatar"
+            loading="lazy"
             className="w-10 h-10 rounded-full object-cover cursor-pointer"
           />
           <p>{user?.fullName || "Unknown User"}</p>
@@ -180,7 +181,9 @@ const CreateStoryPage: React.FC = () => {
                     {option.value === "private" && (
                       <User2 className="w-4 h-4" />
                     )}
-                    {option.value === "friends" && <Users2 className="w-4 h-4" />}
+                    {option.value === "friends" && (
+                      <Users2 className="w-4 h-4" />
+                    )}
                     {option.value === "public" && <Globe className="w-4 h-4" />}
                     {option.label}
                   </span>
@@ -281,6 +284,7 @@ const CreateStoryPage: React.FC = () => {
                         <img
                           src={media.preview}
                           alt="Story preview"
+                          loading="lazy"
                           className="w-full h-48 object-cover rounded-lg"
                         />
                         <button
@@ -405,6 +409,7 @@ const CreateStoryPage: React.FC = () => {
                     <img
                       src={media.preview}
                       alt="Story background"
+                      loading="lazy"
                       className="w-full h-full object-contain"
                     />
                   )}
@@ -424,6 +429,7 @@ const CreateStoryPage: React.FC = () => {
                       <img
                         src={user?.avatar_url || "./asset/image.png"}
                         alt="User Avatar"
+                        loading="lazy"
                         className="w-10 h-10 rounded-full object-cover border-2 border-white dark:border-gray-800"
                       />
                       <div>

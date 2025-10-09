@@ -12,7 +12,7 @@ import {
 import { validateEmail } from "../utils/validation";
 import { register } from "../api";
 import TermsPopup from "./TermsPopup";
-import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 interface RegisterFormProps {
   onToggleMode: () => void;
@@ -59,6 +59,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsPopup, setShowTermsPopup] = useState(false);
+  const navigate = useNavigate();
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -77,7 +78,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
       newErrors.fullName = "Full name is required";
     } else if (
       formData.fullName.length < 3 ||
-      !/^[a-zA-Z\s]+$/.test(formData.fullName)
+      !/^[a-zA-ZÀ-ỹ\s]+$/.test(formData.fullName)
     ) {
       newErrors.fullName =
         "Full name must be at least 3 characters and contain only letters/spaces";
@@ -141,9 +142,12 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
         gender: formData.gender,
       });
       if (response.status === 201) {
-        toast.success(
-          "Registration successful! Check your email to verify your account."
-        );
+        navigate("/verification-pending", {
+          state: {
+            email: formData.email,
+            message: "Registration successful! Please verify your email to continue.",
+          },
+        });
         setFormData(defaultFormData);
         setAcceptedTerms(false);
         setErrors({});

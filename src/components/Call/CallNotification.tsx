@@ -50,6 +50,7 @@ const CallNotification: React.FC = () => {
                   ? incomingCall.chatInfo?.avatar || "/default-group-avatar.png"
                   : incomingCall.callerInfo.avatar
               }
+              loading="lazy"
               alt={
                 incomingCall.chatType === "group"
                   ? incomingCall.chatInfo?.name || "Group"
@@ -93,6 +94,7 @@ const CallNotification: React.FC = () => {
                             alt={
                               member.name || member.userId?.fullName || "User"
                             }
+                            loading="lazy"
                             className="border border-white dark:border-gray-700 w-6 h-6"
                           />
                         </div>

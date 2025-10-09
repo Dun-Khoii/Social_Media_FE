@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, MapPin, Users } from "lucide-react";
+import { Image, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import { useApp } from "../contexts/AppContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -26,6 +26,7 @@ const PostCreator: React.FC = () => {
             <img
               src={user?.avatar_url}
               alt="Avatar"
+              loading="lazy"
               className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover cursor-pointer hover:scale-105 transition-all duration-300"
               onClick={() => navigate(`/profile/${user?._id}`)}
             />
@@ -54,21 +55,6 @@ const PostCreator: React.FC = () => {
                   <Image className="w-4 h-4 sm:w-5 sm:h-5" />
                 </motion.div>
                 <span className="text-xs sm:text-sm font-medium">Image</span>
-              </motion.button>
-
-              <motion.button
-                onClick={handleCreatePost}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex items-center space-x-1 sm:space-x-2 text-gray-500 dark:text-gray-400 hover:text-purple-500 transition-all duration-300 whitespace-nowrap group"
-              >
-                <motion.div
-                  whileHover={{ rotate: 5 }}
-                  className="group-hover:text-red-500 transition-colors"
-                >
-                  <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
-                </motion.div>
-                <span className="text-xs sm:text-sm font-medium">Location</span>
               </motion.button>
 
               <motion.button

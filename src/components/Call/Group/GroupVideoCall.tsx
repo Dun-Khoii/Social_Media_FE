@@ -100,6 +100,7 @@ const RemoteUserDisplay = memo(
               <img
                 src={user.avatar}
                 alt=""
+                loading="lazy"
                 className="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg"
               />
               {user.audioTrack && (
@@ -181,6 +182,7 @@ const LocalUserDisplay = memo(
                 <img
                   src={user?.avatar_url || avatar}
                   alt=""
+                  loading="lazy"
                   className="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg"
                 />
                 {isAudioEnabled && (
@@ -300,7 +302,7 @@ const GroupVideoCall = memo(
           transition={{ delay: 0.3 }}
           className="absolute top-6 left-6 bg-black/50 backdrop-blur-md px-4 py-3 rounded-xl z-10 space-y-1"
         >
-          <img src={chatAvatar} alt="" className="w-12 h-12 rounded-full" />
+          <img src={chatAvatar} alt="" loading="lazy" className="w-12 h-12 rounded-full" />
           <div>
             <p className="text-white text-sm font-semibold">{chatName}</p>
             <p className="text-gray-300 text-xs">{callDuration}</p>

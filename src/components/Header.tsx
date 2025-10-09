@@ -228,9 +228,15 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                 ? "bg-purple-50/50 dark:bg-purple-900/20"
                                 : ""
                             }`}
-                            onClick={() =>
-                              markNotificationAsRead(notification._id)
-                            }
+                            onClick={() => {
+                              markNotificationAsRead(notification._id);
+                              if (
+                                notification.type === "post_reaction" ||
+                                notification.type === "comment_post"
+                              ) {
+                                navigate("/post/" + notification.related_id);
+                              }
+                            }}
                           >
                             <div className="flex items-start space-x-3">
                               <Avatar
@@ -292,9 +298,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 className="flex items-center space-x-1 p-1.5 hover:bg-white/50 dark:hover:bg-gray-800/50 rounded-lg transition-all duration-200 backdrop-blur-sm"
               >
                 <Avatar src={user?.avatar_url} alt={user?.fullName} size="sm" />
-                <motion.div
-                  transition={{ duration: 0.2 }}
-                >
+                <motion.div transition={{ duration: 0.2 }}>
                   <ChevronDown className="w-3 h-3 text-gray-600 dark:text-gray-400" />
                 </motion.div>
               </HeadlessMenu.Button>
@@ -331,7 +335,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                       {({ active }) => (
                         <motion.button
                           whileHover={{ x: 5 }}
-                          onClick={() => navigate("/profile")}
+                          onClick={() => navigate(`/profile/${user?._id}`)}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}

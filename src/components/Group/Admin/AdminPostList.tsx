@@ -186,7 +186,12 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                    <img src={post.user_id.avatar_url} alt={post.user_id.username} className="w-10 h-10 rounded-full" />
+                    <img
+                      src={post.user_id.avatar_url}
+                      alt={post.user_id.username}
+                      loading="lazy"
+                      className="w-10 h-10 rounded-full"
+                    />
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
@@ -263,7 +268,6 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
                 >
                   {post.content}
                 </p>
-
               </div>
 
               {/* Post Media*/}

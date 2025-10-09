@@ -205,5 +205,6 @@ export default {
       addUtilities(newUtilities);
       addComponents(newComponents);
     },
+    require("@tailwindcss/line-clamp"),
   ],
 };

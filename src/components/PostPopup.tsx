@@ -127,6 +127,7 @@ const PostPopup: React.FC<PostPopupProps> = ({
               <div className="flex items-center space-x-3 mb-4">
                 <img
                   src={user.avatar_url}
+                  loading="lazy"
                   className="w-10 h-10 rounded-full cursor-pointer hover:scale-110 transition-all duration-300"
                   onClick={() => {
                     setShowPostPopup(false);
@@ -200,6 +201,7 @@ const PostPopup: React.FC<PostPopupProps> = ({
                             <img
                               src={URL.createObjectURL(file)}
                               alt=""
+                              loading="lazy"
                               className="w-full h-full object-cover rounded-lg"
                             />
                           ) : (

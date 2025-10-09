@@ -16,6 +16,7 @@ function FilePreview({ selectedFiles, removeSelectedFile }) {
                   <img
                     src={URL.createObjectURL(file)}
                     alt={file.name}
+                    loading="lazy"
                     className="w-20 h-20 object-cover rounded-md border border-gray-200 dark:border-gray-600"
                   />
                   <button

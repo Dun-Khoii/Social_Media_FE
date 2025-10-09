@@ -457,6 +457,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
             <img
               src={comment.user_id.avatar_url}
               className="w-8 h-8 rounded-full"
+              loading="lazy"
             />
             <div className="flex-1">
               <div className="bg-gray-100 dark:bg-gray-700 px-3 pt-2 pb-3 rounded-lg">
@@ -509,6 +510,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                     <img
                       src={comment.media.url}
                       alt="Comment attachment"
+                      loading="lazy"
                       className="max-w-full h-auto max-h-64 rounded-lg object-cover cursor-pointer hover:opacity-90 transition-opacity"
                       onClick={() => window.open(comment.media!.url, "_blank")}
                     />
@@ -729,6 +731,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                   <img
                     src={user?.avatar_url}
                     title={user?.fullName || "Anonymous"}
+                    loading="lazy"
                     className="w-10 h-10 rounded-full object-cover"
                   />
                   <div className="flex-1">
@@ -737,6 +740,7 @@ const CommentPopup = ({ isOpen, onClose, post }: CommentPopupProps) => {
                         <img
                           src={imagePreview}
                           alt="Preview"
+                          loading="lazy"
                           className="max-w-xs max-h-32 rounded-lg object-cover"
                         />
                         <button

@@ -98,6 +98,7 @@ const Suggestions = () => {
               <img
                 src={suggestion.avatar_url}
                 alt={suggestion.fullName}
+                loading="lazy"
                 className="w-12 h-12 rounded-full object-cover"
               />
               <div>

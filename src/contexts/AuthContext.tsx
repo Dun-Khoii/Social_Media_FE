@@ -24,11 +24,10 @@ import {
   changePassword,
 } from "../api";
 import { UserSetting, UpdateUserSettingData } from "../api/types";
-import { toast } from "react-toastify";
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<any>;
   logout: () => Promise<void>;
   loading: boolean;
   updateUser: (userData: Partial<User>) => void;
@@ -66,7 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const token = TokenService.getAccessToken();
 
       if (!token) {
-        const res = await api.post("/refresh", {}, { withCredentials: true });
+        const res = await api.post("/refresh");
         if (res.status !== 200) {
           setUser(null);
           TokenService.clear();
@@ -116,6 +115,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const res = await loginApi({ email, password });
 
+      if (res.data.EmailVerified === false) {
+        return res.data;
+      }
+
       if (res.data.require2FA) {
         setPendingUser({ userId: res.data.userId });
         setShow2FAModal(true);
@@ -151,7 +154,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const handleUpdateProfile = async (data: UpdateProfileData) => {
     const response = await updateProfile(data);
     if (response.status === 200) {
-      updateUser(response.data);
+      updateUser(response.data.data);
     }
     return response;
   };

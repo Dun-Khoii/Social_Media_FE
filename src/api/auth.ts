@@ -72,6 +72,10 @@ export async function verifyEmail(token: string) {
   return api.get(`/user/verify-email?token=${token}`);
 }
 
+export async function resendVerificationEmail(email: string) {
+  return api.post("/user/resend-verification", { email });
+}
+
 export async function changePassword(data: ChangePasswordData) {
   return api.post("/user/change-password", data);
 }

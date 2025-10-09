@@ -33,7 +33,6 @@ const ChangePasswordPage = React.lazy(() => import("./page/changepassword"));
 const GroupManagementPage = React.lazy(
   () => import("./page/GroupManagementPage")
 );
-const FlutterEmbed = React.lazy(() => import("./page/GamePage"));
 const SearchResultsPage = React.lazy(() => import("./page/SearchResultsPage"));
 const ProfilePage = React.lazy(() => import("./page/ProfilePage"));
 const CreateStoryPage = React.lazy(() => import("./page/CreateStoryPage"));
@@ -50,7 +49,10 @@ function LayoutWithGlobalComponents({ children }) {
     location.pathname === "/login" ||
     location.pathname.startsWith("/admin") ||
     location.pathname === "/forgot-password" ||
-    location.pathname === "/reset-password";
+    location.pathname === "/reset-password" ||
+    location.pathname === "/resend-verification" ||
+    location.pathname === "/verification-pending" ||
+    location.pathname === "/verify-email";
   const {
     showPostPopup,
     setShowPostPopup,
@@ -128,6 +130,11 @@ import ResetPasswordPage from "./page/ResetPassword";
 import EditPostPopup from "./components/UpdatePost";
 import EmailVerificationSuccess from "./components/EmailVerificationSuccess";
 import DriveMad from "./page/Game/drive-mad";
+import ResendVerificationPage from "./page/ResendVerificationPage";
+import VerificationPendingPage from "./page/VerificationPendingPage";
+import StickHero from "./page/Game/stick-hero";
+import TheCube from "./page/Game/the-cube";
+import ColoronGame from "./page/Game/coloron-game";
 
 function AppContent() {
   return (
@@ -141,6 +148,14 @@ function AppContent() {
               element={<PublicRoute>{<AuthPage />}</PublicRoute>}
             />
             <Route
+              path="/resend-verification"
+              element={<ResendVerificationPage />}
+            />
+            <Route
+              path="/verification-pending"
+              element={<VerificationPendingPage />}
+            />
+            <Route
               path="/verify-email"
               element={
                 <PublicRoute>{<EmailVerificationSuccess />}</PublicRoute>
@@ -150,12 +165,11 @@ function AppContent() {
               path="/forgot-password"
               element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>}
             />
-            <Route
-              path="/reset-password"
-              element={<ResetPasswordPage />}
-            />
-            <Route path="/game" element={<FlutterEmbed />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/game/drive-mad" element={<DriveMad />} />
+            <Route path="/game/stick-hero" element={<StickHero />} />
+            <Route path="/game/the-cube" element={<TheCube />} />
+            <Route path="/game/coloron-game" element={<ColoronGame />} />
             <Route
               path="/"
               element={<PrivateRoute>{<HomePage />}</PrivateRoute>}

@@ -107,6 +107,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       if (endedChannelId === channelId) {
         // End the call for current user
         endCall();
+        setIsMinimized(false);
       }
     };
 
@@ -346,6 +347,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                   <img
                     src={chatAvatar}
                     alt={chatName}
+                    loading="lazy"
                     className="w-10 h-10 rounded-full"
                   />
                   {callState === CallState.CONNECTED && (

@@ -70,16 +70,12 @@ const StoryHeader = ({
             <Pause className="w-4 h-4" />
           )}
         </button>
-        {isViewingOwnStory ? (
+        {isViewingOwnStory && (
           <button
             onClick={() => handleDeleteStory(currentStory._id)}
             className="p-2 bg-red-500/80 text-white rounded-full hover:bg-red-500 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
-          </button>
-        ) : (
-          <button className="p-2 bg-black/30 text-white rounded-full hover:bg-black/50 transition-colors">
-            <MoreHorizontal className="w-4 h-4" />
           </button>
         )}
       </div>

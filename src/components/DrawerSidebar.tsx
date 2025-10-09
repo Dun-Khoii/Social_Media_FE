@@ -1,16 +1,9 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { 
-  X,
-  Home, 
-  Users, 
-  UserPlus, 
-  Settings,
-  BarChart3
-} from 'lucide-react';
-import Recommendations from './Recommendations';
-import { useApp } from '../contexts/AppContext';
+import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate, useLocation } from "react-router-dom";
+import { X, Home, Users, UserPlus, Settings, BarChart3 } from "lucide-react";
+import Recommendations from "./Game";
+import { useApp } from "../contexts/AppContext";
 
 interface DrawerSidebarProps {
   isOpen: boolean;
@@ -32,35 +25,35 @@ const DrawerSidebar: React.FC<DrawerSidebarProps> = ({ isOpen, onClose }) => {
   };
 
   const menuItems = [
-    { 
-      icon: Home, 
-      label: 'Stories', 
-      path: '/',
-      active: location.pathname === '/', 
+    {
+      icon: Home,
+      label: "Stories",
+      path: "/",
+      active: location.pathname === "/",
     },
-    { 
-      icon: Users, 
-      label: 'Group', 
-      path: '/group',
-      active: location.pathname.startsWith('/group'), 
-    },  
-    { 
-      icon: UserPlus, 
-      label: 'Profile', 
-      path: '/profile',
-      active: location.pathname === '/profile', 
+    {
+      icon: Users,
+      label: "Group",
+      path: "/group",
+      active: location.pathname.startsWith("/group"),
     },
-    { 
-      icon: BarChart3, 
-      label: 'Ads', 
-      path: '/ads',
-      active: location.pathname === '/ads', 
+    {
+      icon: UserPlus,
+      label: "Profile",
+      path: "/profile",
+      active: location.pathname === "/profile",
     },
-    { 
-      icon: Settings, 
-      label: 'Setting', 
+    {
+      icon: BarChart3,
+      label: "Ads",
+      path: "/ads",
+      active: location.pathname === "/ads",
+    },
+    {
+      icon: Settings,
+      label: "Setting",
       action: () => setShowSettingsPopup(true),
-      active: false, 
+      active: false,
     },
   ];
 

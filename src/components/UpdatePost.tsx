@@ -105,6 +105,7 @@ const EditPostPopup: React.FC<PostPopupProps> = ({ post, isOpen, onClose }) => {
               <div className="flex items-center space-x-3 mb-4">
                 <img
                   src={user.avatar_url}
+                  loading="lazy"
                   className="w-10 h-10 rounded-full cursor-pointer hover:scale-110 transition-all duration-300"
                   onClick={() => {
                     setShowPostPopup(false);
@@ -179,6 +180,7 @@ const EditPostPopup: React.FC<PostPopupProps> = ({ post, isOpen, onClose }) => {
                               src={file.url}
                               alt=""
                               className="w-full h-full object-cover rounded-lg"
+                              loading="lazy"
                             />
                           ) : (
                             <div className="text-center p-2">

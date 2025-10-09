@@ -613,6 +613,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                 <img
                   src={post.media[0].url}
                   alt="Post"
+                  loading="lazy"
                   className="object-contain max-h-[600px] w-auto hover:scale-105 transition-transform duration-200"
                 />
               ) : (
@@ -640,6 +641,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     <img
                       src={mediaItem.url}
                       alt={`Post ${idx}`}
+                      loading="lazy"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
@@ -667,6 +669,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                   <img
                     src={post.media[0].url}
                     alt="Post 0"
+                    loading="lazy"
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                   />
                 ) : (
@@ -688,6 +691,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     <img
                       src={post.media[1].url}
                       alt="Post 1"
+                      loading="lazy"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
@@ -708,6 +712,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     <img
                       src={post.media[2].url}
                       alt="Post 2"
+                      loading="lazy"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (
@@ -738,6 +743,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
                     <img
                       src={mediaItem.url}
                       alt={`Post ${idx}`}
+                      loading="lazy"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
                     />
                   ) : (

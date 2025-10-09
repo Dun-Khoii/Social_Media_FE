@@ -229,6 +229,7 @@ const SearchResultsPage = () => {
               <img
                 src={group.coverImage || "/asset/default-cover.jpg"}
                 alt={group.name}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>

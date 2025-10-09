@@ -87,6 +87,7 @@ const TwoFactorEnable = () => {
           {qr && (
             <img
               src={qr}
+              loading="lazy"
               alt="QR Code"
               className="w-48 my-4 rounded-lg shadow"
             />

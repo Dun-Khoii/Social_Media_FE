@@ -9,7 +9,7 @@ import { useInfinityScroll } from "../hooks/useInfinityScroll";
 import { useParams } from "react-router-dom";
 
 const MainFeed: React.FC = () => {
-  const { setSelectedPost, setShowCommentPopup, setLoading } = useApp();
+  const { setSelectedPost, setShowCommentPopup } = useApp();
   // const [posts, setPosts] = useState([]);
   const { postId } = useParams<{ postId?: string }>();
   const handleCommentClick = (post: PostType) => {

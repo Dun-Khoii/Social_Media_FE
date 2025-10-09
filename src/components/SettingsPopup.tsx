@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Dialog, Tab, Listbox } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -23,14 +23,15 @@ import {
   HelpCircle,
   ChevronDown,
 } from "lucide-react";
+import _ from "lodash";
 import { useTheme } from "../contexts/ThemeContext";
 import Avatar from "./Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import { useUserSettings } from "../hooks/useUserSettings";
 import { getSettingPrivacy, updateMultiPrivacySettings } from "../api";
 import TwoFADisable from "./2FA/2FADisable";
-import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { VIETNAM_PROVINCES } from "../constants/vietnamProvinces";
+import Swal from "sweetalert2";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -45,9 +46,36 @@ interface FormErrors {
   username?: string;
 }
 
+const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const genders = [
+  { label: "Male", value: "male" },
+  { label: "Female", value: "female" },
+  { label: "Other", value: "other" },
+];
+
+const locationOptions = [
+  ...VIETNAM_PROVINCES.map((province) => ({
+    value: province,
+    label: province,
+  })),
+];
+
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const [errors, setErrors] = useState<FormErrors>({});
-  const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const {
     user,
@@ -59,11 +87,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   } = useAuth();
   const [show2FADisableModal, setShow2FADisableModal] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [daysInMonth, setDaysInMonth] = useState(31);
+
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = e.target.value.replace(/\D/g, "");
 
     if (val.length > 12) {
-      setPhoneError("Số điện thoại không được quá 12 số");
+      setPhoneError("Phone number cannot exceed 12 digits");
     } else {
       setPhoneError("");
     }
@@ -78,14 +108,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       newErrors.fullName = "Full name is required";
     } else if (
       accountData.fullName.length < 3 ||
-      !/^[a-zA-Z\s]+$/.test(accountData.fullName)
+      !/^[a-zA-ZÀ-ỹ\s]+$/.test(accountData.fullName)
     ) {
       newErrors.fullName =
         "Full name must be at least 3 characters and contain only letters/spaces";
     }
 
-    const age =
-      new Date().getFullYear() - parseInt(accountData.dateOfBirth.year);
+    const age = new Date().getFullYear() - accountData.dateOfBirth.year;
     if (age < 13) {
       newErrors.dateOfBirth = "You must be at least 13 years old to register";
     }
@@ -131,13 +160,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     bio: user?.bio || "",
     gender: user?.gender || "",
     dateOfBirth: {
-      day: new Date(user?.dateOfBirth || "").getDate().toString() || "1",
-      month: (new Date(user?.dateOfBirth || "").getMonth() || 0 + 1).toString(),
-      year: new Date(user?.dateOfBirth || "").getFullYear().toString() || "",
+      day: new Date(user?.dateOfBirth || "").getDate() || 1,
+      month: new Date(user?.dateOfBirth || "").getMonth() || 1,
+      year: new Date(user?.dateOfBirth || "").getFullYear() || 2025,
     },
     location: user?.location || "",
   });
-
+  const [oldAccountData, setOldAccountData] = useState({ ...accountData });
   const [securityData, setSecurityData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -164,15 +193,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         bio: user.bio || "",
         gender: user.gender || "",
         dateOfBirth: {
-          day: new Date(user.dateOfBirth || "").getDate().toString() || "1",
-          month: (
-            new Date(user.dateOfBirth || "").getMonth() || 0 + 1
-          ).toString(),
-          year: new Date(user.dateOfBirth || "").getFullYear().toString() || "",
+          day: new Date(user.dateOfBirth || "").getDate() || 1,
+          month: new Date(user.dateOfBirth || "").getMonth() || 1,
+          year: new Date(user.dateOfBirth || "").getFullYear() || 2025,
         },
         location: user.location || "",
       });
-      // Privacy settings are now handled by the usePrivacySettings hook
+      setOldAccountData({ ...accountData });
     }
   }, [user, settings]);
   const handleChangePassword = async () => {
@@ -213,6 +240,15 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     try {
       setLoading(true);
       if (!validateForm()) return;
+      const result = await Swal.fire({
+        title: "Save Changes?",
+        text: "Do you want to save changes to your account information?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Save",
+        cancelButtonText: "Cancel",
+      });
+      if (!result.isConfirmed) return;
       const dob = `${accountData.dateOfBirth.year}-${String(
         accountData.dateOfBirth.month
       ).padStart(2, "0")}-${String(accountData.dateOfBirth.day).padStart(
@@ -293,6 +329,27 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       showMessage("error", "Có lỗi khi cập nhật");
     }
   };
+
+  // Cập nhật số ngày mỗi khi month hoặc year thay đổi
+  useEffect(() => {
+    const { month, year } = accountData.dateOfBirth;
+    if (!month || !year) return;
+
+    const days = new Date(year, month, 0).getDate();
+    setDaysInMonth(days);
+
+    if (accountData.dateOfBirth.day > days) {
+      setAccountData((prev) => ({
+        ...prev,
+        dateOfBirth: { ...prev.dateOfBirth, day: 1 },
+      }));
+    }
+  }, [accountData.dateOfBirth.month, accountData.dateOfBirth.year]);
+
+  const years = Array.from(
+    { length: 70 },
+    (_, i) => new Date().getFullYear() - i
+  );
 
   const renderAccountTab = () => (
     <div className="flex flex-col items-center gap-6">
@@ -391,32 +448,75 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
             Gender
           </label>
-          <select
+          <Listbox
             value={accountData.gender}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, gender: e.target.value }))
+            onChange={(value) =>
+              setAccountData((prev) => ({ ...prev, gender: value }))
             }
-            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           >
-            <option value="">Select gender</option>
-            <option value="male">Male</option>
-            <option value="female">Female</option>
-            <option value="other">Other</option>
-          </select>
+            <div className="relative w-full">
+              <Listbox.Button className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white flex justify-between items-center">
+                <span>
+                  {genders.find((g) => g.value === accountData.gender)?.label ||
+                    "Select gender"}
+                </span>
+                <ChevronDown className="w-5 h-5 text-gray-400" />
+              </Listbox.Button>
+              <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg z-10 scrollbar-thin">
+                {genders.map((g) => (
+                  <Listbox.Option
+                    key={g.value}
+                    value={g.value}
+                    className={({ active }) =>
+                      `cursor-pointer select-none px-4 py-2 ${
+                        active
+                          ? "bg-purple-500 text-white"
+                          : "text-gray-900 dark:text-white"
+                      }`
+                    }
+                  >
+                    {g.label}
+                  </Listbox.Option>
+                ))}
+              </Listbox.Options>
+            </div>
+          </Listbox>
         </div>
         <div>
           <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
             Location
           </label>
-          <input
-            type="text"
+          <Listbox
             value={accountData.location}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, location: e.target.value }))
+            onChange={(location) =>
+              setAccountData((prev) => ({
+                ...prev,
+                location: location,
+              }))
             }
-            className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
-            placeholder="Enter your location"
-          />
+          >
+            <div className="relative w-full">
+              <Listbox.Button className="w-full border px-3 py-2 rounded-lg bg-white dark:bg-gray-700 flex justify-between items-center">
+                <span>{accountData.location || "Location"}</span>
+                <ChevronDown className="w-5 h-5 text-gray-400" />
+              </Listbox.Button>
+              <Listbox.Options className="absolute z-50 mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg scrollbar-thin">
+                {locationOptions.map((location) => (
+                  <Listbox.Option
+                    key={location.value}
+                    value={location.value}
+                    className={({ active }) =>
+                      `cursor-pointer select-none px-4 py-2 ${
+                        active ? "bg-purple-500 text-white" : "text-gray-900"
+                      }`
+                    }
+                  >
+                    {location.label}
+                  </Listbox.Option>
+                ))}
+              </Listbox.Options>
+            </div>
+          </Listbox>
         </div>
         {/* Date of Birth */}
         <div className="space-y-2 md:col-span-2">
@@ -446,7 +546,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   <span>{accountData.dateOfBirth.day || "Day"}</span>
                   <ChevronDown className="w-5 h-5 text-gray-400" />
                 </Listbox.Button>
-                <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg">
+                <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg scrollbar-thin">
                   {Array.from({ length: 31 }, (_, i) => (
                     <Listbox.Option
                       key={i + 1}
@@ -463,60 +563,73 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 </Listbox.Options>
               </div>
             </Listbox>
-            <select
-              name="month"
+            {/* Month */}
+            <Listbox
               value={accountData.dateOfBirth.month}
-              onChange={(e) =>
+              onChange={(month) =>
                 setAccountData((prev) => ({
                   ...prev,
-                  dateOfBirth: { ...prev.dateOfBirth, month: e.target.value },
+                  dateOfBirth: { ...prev.dateOfBirth, month },
                 }))
               }
-              className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
-                errors.dateOfBirth ? "border-red-500" : "border-gray-300"
-              }`}
             >
-              {[
-                "January",
-                "February",
-                "March",
-                "April",
-                "May",
-                "June",
-                "July",
-                "August",
-                "September",
-                "October",
-                "November",
-                "December",
-              ].map((m, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {m}
-                </option>
-              ))}
-            </select>
-            <select
-              name="year"
+              <div className="relative w-1/3">
+                <Listbox.Button className="w-full border px-3 py-2 rounded-lg bg-white flex justify-between items-center">
+                  <span>
+                    {months[accountData.dateOfBirth.month - 1] || "Month"}
+                  </span>
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                </Listbox.Button>
+                <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white shadow-lg z-10 scrollbar-thin">
+                  {months.map((m, i) => (
+                    <Listbox.Option
+                      key={i + 1}
+                      value={i + 1}
+                      className={({ active }) =>
+                        `cursor-pointer select-none px-4 py-2 ${
+                          active ? "bg-purple-500 text-white" : "text-gray-900"
+                        }`
+                      }
+                    >
+                      {m}
+                    </Listbox.Option>
+                  ))}
+                </Listbox.Options>
+              </div>
+            </Listbox>
+
+            {/* Year */}
+            <Listbox
               value={accountData.dateOfBirth.year}
-              onChange={(e) =>
+              onChange={(year) =>
                 setAccountData((prev) => ({
                   ...prev,
-                  dateOfBirth: { ...prev.dateOfBirth, year: e.target.value },
+                  dateOfBirth: { ...prev.dateOfBirth, year },
                 }))
               }
-              className={`w-1/3 px-3 py-2 border rounded-lg text-sm border-gray-300 focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent ${
-                errors.dateOfBirth ? "border-red-500" : "border-gray-300"
-              }`}
             >
-              {Array.from({ length: 70 }, (_, i) => {
-                const y = new Date().getFullYear() - i;
-                return (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                );
-              })}
-            </select>
+              <div className="relative w-1/3">
+                <Listbox.Button className="w-full border px-3 py-2 rounded-lg bg-white flex justify-between items-center">
+                  <span>{accountData.dateOfBirth.year || "Year"}</span>
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                </Listbox.Button>
+                <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white shadow-lg z-10 scrollbar-thin">
+                  {years.map((y) => (
+                    <Listbox.Option
+                      key={y}
+                      value={y}
+                      className={({ active }) =>
+                        `cursor-pointer select-none px-4 py-2 ${
+                          active ? "bg-purple-500 text-white" : "text-gray-900"
+                        }`
+                      }
+                    >
+                      {y}
+                    </Listbox.Option>
+                  ))}
+                </Listbox.Options>
+              </div>
+            </Listbox>
           </div>
         </div>
         <div className="md:col-span-2">
@@ -1006,10 +1119,6 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         // Interface tab: nếu có lưu gì thì xử lý ở đây
         showMessage("success", "Interface settings updated!");
       }
-      // Sau khi lưu thành công, reload lại trang
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
     } catch (error) {
       showMessage("error", "Failed to save changes. Please try again.");
     } finally {
@@ -1113,7 +1222,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   </button>
                   <button
                     onClick={handleSave}
-                    disabled={loading}
+                    disabled={
+                      loading ||
+                      (activeTab === 0 &&
+                        _.isEqual(accountData, oldAccountData)) ||
+                      activeTab === 1
+                    }
                     className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (

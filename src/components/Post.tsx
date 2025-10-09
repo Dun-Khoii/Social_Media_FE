@@ -140,6 +140,8 @@ const Post = ({
   const { user } = useAuth();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { setShowEditPostPopup, setSelectedPost } = useApp();
+  const [expanded, setExpanded] = useState(false);
+  const [expandedShared, setExpandedShared] = useState(false);
   const isOwnPost = post.author._id === user?._id;
 
   useEffect(() => {
@@ -422,7 +424,9 @@ const Post = ({
                 </h3>
               </div>
               <p className="flex items-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 space-x-1">
-                <span>{formatDate(post.createdAt)}</span>
+                <Link to={`/post/${post._id}`} className="hover:underline">
+                  {formatDate(post.createdAt)}
+                </Link>
                 {post.type === "Public" ? (
                   <Globe className="w-4 h-4 text-gray-400" />
                 ) : post.type === "Friends" ? (
@@ -483,9 +487,21 @@ const Post = ({
 
         {/* Post Content */}
         <div className="mb-4">
-          <p className="text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words">
+          <p
+            className={`text-gray-900 dark:text-white text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words ${
+              !expanded ? "line-clamp-5" : ""
+            }`}
+          >
             {post.content}
           </p>
+          {post.content.split("\n").length > 5 || post.content.length > 200 ? (
+            <button
+              className="text-blue-500 mt-1 text-sm"
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Show less" : "Read more"}
+            </button>
+          ) : null}
         </div>
 
         {/* Shared Post Preview */}
@@ -517,9 +533,24 @@ const Post = ({
               </Link>
 
               {/* Content shared post */}
-              <p className="text-gray-800 dark:text-gray-200 text-sm whitespace-pre-wrap mb-2">
-                {post.shared_post_id?.content}
-              </p>
+              <div className="mb-4">
+                <p
+                  className={`text-gray-800 dark:text-gray-200 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words ${
+                    !expandedShared ? "line-clamp-5" : ""
+                  }`}
+                >
+                  {post.shared_post_id?.content}
+                </p>
+                {post.shared_post_id?.content.split("\n").length > 5 ||
+                post.shared_post_id?.content.length > 200 ? (
+                  <button
+                    className="text-blue-500 mt-1 text-sm"
+                    onClick={() => setExpandedShared(!expandedShared)}
+                  >
+                    {expandedShared ? "Show less" : "Read more"}
+                  </button>
+                ) : null}
+              </div>
 
               {/* Media shared post */}
               {post.shared_post_id?.media &&
@@ -562,7 +593,7 @@ const Post = ({
                               <img
                                 src={media.url}
                                 alt=""
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-contain"
                                 loading="lazy"
                               />
                             ) : media.type === "video" ? (
@@ -570,7 +601,7 @@ const Post = ({
                                 <video
                                   ref={index === 0 ? videoRef : null}
                                   src={media.url}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-contain"
                                   controls
                                   muted
                                   loop
@@ -638,7 +669,7 @@ const Post = ({
                     <img
                       src={media.url}
                       alt=""
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                       loading="lazy"
                     />
                   ) : media.type === "video" ? (
@@ -646,7 +677,7 @@ const Post = ({
                       <video
                         ref={index === 0 ? videoRef : null}
                         src={media.url}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                         controls
                         muted
                         loop

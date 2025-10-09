@@ -4,6 +4,7 @@ import { validateEmail } from "../utils/validation";
 import { LoginData } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import VerificationPrompt from "./VerificationPrompt";
 
 interface LoginFormProps {
   onToggleMode: () => void;
@@ -108,6 +109,7 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
+  const [showVerificationPopup, setShowVerificationPopup] = useState(false);
 
   // Helper functions
   const clearFieldError = useCallback((fieldName: string) => {
@@ -158,7 +160,16 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
 
     setIsLoading(true);
     try {
-      await login(formData.email, formData.password);
+      const res = await login(formData.email, formData.password);
+      if (res && res.EmailVerified === false) {
+        navigate("/verification-pending", {
+          state: {
+            email: formData.email,
+            message: "Please verify your email to continue.",
+          },
+        });
+        return;
+      }
     } catch (error: any) {
       console.error("Login error:", error);
       handleApiError(error, "Invalid login credentials");
@@ -174,7 +185,9 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
         <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">
           Login
         </h3>
-        <p className="text-gray-600 mt-1 text-sm">Access your DailyVibe account</p>
+        <p className="text-gray-600 mt-1 text-sm">
+          Access your DailyVibe account
+        </p>
       </div>
 
       {/* General Error Message */}

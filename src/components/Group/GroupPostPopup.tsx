@@ -215,6 +215,7 @@ const GroupPostPopup: React.FC<GroupPostPopupProps> = ({
                               <img
                                 src={URL.createObjectURL(file)}
                                 alt="Preview"
+                                loading="lazy"
                                 className="w-full h-full object-cover"
                               />
                             ) : file.type.startsWith("video/") ? (

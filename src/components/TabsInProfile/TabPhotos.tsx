@@ -26,6 +26,7 @@ const TabPhotos = ({
               <img
                 src={photo.url}
                 alt={`Photo from ${photo.post.user.fullName}`}
+                loading="lazy"
                 className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-200"
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-200"></div>

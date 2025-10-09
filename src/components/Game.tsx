@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Gamepad2 } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Recommendations: React.FC = () => {
@@ -10,28 +10,28 @@ const Recommendations: React.FC = () => {
       image: "/drive-mad/preview.png",
       url: "/game/drive-mad",
       icon: Gamepad2,
-      color: "from-blue-400 to-purple-500",
     },
     {
       id: 2,
-      title: "Valorant",
+      title: "The Cube",
+      url: "/game/the-cube",
+      image: "/the-cube/preview.jpg",
       icon: Gamepad2,
-      color: "from-red-400 to-pink-500",
-      genre: "FPS",
     },
     {
       id: 3,
-      title: "Minecraft",
+      title: "Coloron",
+      url: "/game/coloron-game",
+      icon: Gamepad2,
       image:
-        "https://images.pexels.com/photos/3165335/pexels-photo-3165335.jpeg?auto=compress&cs=tinysrgb&w=200",
-      genre: "Sandbox",
+        "/coloron-game/preview.webp",
     },
     {
       id: 4,
-      title: "Among Us",
+      title: "Stick Hero",
+      url: "/game/stick-hero",
+      image: "/stick-hero/preview.jpg",
       icon: Gamepad2,
-      color: "from-green-400 to-blue-500",
-      genre: "Social",
     },
   ];
 
@@ -55,16 +55,13 @@ const Recommendations: React.FC = () => {
               key={game.id}
               className="relative rounded-2xl overflow-hidden cursor-pointer group hover:scale-105 transition-transform duration-200 h-24"
             >
-              {game.image ? (
+              {game.image && (
                 <img
                   src={game.image}
                   alt={game.title}
                   className="w-full h-full object-cover"
+                  loading="lazy"
                 />
-              ) : (
-                <div
-                  className={`w-full h-full bg-gradient-to-br ${game.color}`}
-                ></div>
               )}
               <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                 <div className="text-center text-white">
@@ -72,7 +69,6 @@ const Recommendations: React.FC = () => {
                   <span className="text-sm font-medium block">
                     {game.title}
                   </span>
-                  <span className="text-xs opacity-80">{game.genre}</span>
                 </div>
               </div>
             </div>

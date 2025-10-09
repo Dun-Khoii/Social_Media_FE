@@ -216,6 +216,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
                 <img
                   src={previewImage || coverImage}
                   alt="Group cover"
+                  loading="lazy"
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;

@@ -106,6 +106,7 @@ const Stories: React.FC = () => {
                     src={story.stories[0].imageUrl}
                     alt={`${story.stories[0].userId.fullName}'s story`}
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                 )}
                 {story.stories[0].videoUrl && (
@@ -132,6 +133,7 @@ const Stories: React.FC = () => {
                   <img
                     src={story.user.avatar_url}
                     alt={story.user.fullName}
+                    loading="lazy"
                     className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-white object-cover"
                   />
                 </div>

@@ -193,6 +193,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 <img
                   src={user?.cover_photo_url}
                   alt="Cover"
+                  loading="lazy"
                   className="w-full h-full object-cover absolute inset-0"
                 />
                 <button

@@ -50,6 +50,7 @@ const MediaTab: React.FC<MediaTabProps> = ({ media }) => {
               <img
                 src={item.url}
                 alt={item.title}
+                loading="lazy"
                 className="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-200"
               />
             )}
@@ -78,7 +79,7 @@ const MediaTab: React.FC<MediaTabProps> = ({ media }) => {
 
       {/* Modal xem video lớn */}
       {selectedVideo && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
           onClick={handleBackdropClick}
           style={{ marginTop: 0 }}
@@ -107,6 +108,7 @@ const MediaTab: React.FC<MediaTabProps> = ({ media }) => {
             <img
               src={selectedImage}
               alt="Preview"
+              loading="lazy"
               className="max-w-full max-h-full rounded-xl object-contain"
               onClick={(e) => e.stopPropagation()}
             />

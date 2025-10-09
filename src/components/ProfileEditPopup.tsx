@@ -155,6 +155,7 @@ const ProfileEditPopup: React.FC<ProfileEditPopupProps> = ({
                 <img
                   src={coverPreview || user?.cover_photo_url}
                   alt="Cover preview"
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
               )}

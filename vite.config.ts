@@ -30,7 +30,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     hmr: {
-      host: "admin.dailyvibe.local",
+      host: "dailyvibe.local",
       protocol: "wss",
     },
   },

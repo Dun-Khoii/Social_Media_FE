@@ -230,6 +230,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                                       <img
                                         src={file.url}
                                         alt={`Hình ảnh ${mediaIndex + 1}`}
+                                        loading="lazy"
                                         className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                                         onClick={() =>
                                           window.open(file.url, "_blank")
