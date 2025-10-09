@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Globe, Lock } from "lucide-react";
 import { Post as PostType } from "../api/types";
 import Header from "../components/Header";
-import { searchFriends, searchPostQuery } from "../api";
+import { searchFriends, searchGroupsQuery, searchPostQuery } from "../api";
 import Avatar from "../components/Avatar";
 import { motion } from "framer-motion";
 import Post from "../components/Post";
@@ -15,9 +15,8 @@ const SearchResultsPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryFromUrl = searchParams.get("query");
-  const [query, setQuery] = useState(queryFromUrl || "");
   type TabType = "all" | "posts" | "users" | "groups";
-  const [activeTab, setActiveTab] = useState<TabType>("all");
+  const [activeTab, setActiveTab] = useState<TabType>("posts");
   const [isLoading, setIsLoading] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchResults, setSearchResults] = useState({
@@ -37,19 +36,19 @@ const SearchResultsPage = () => {
     setIsDrawerOpen(false);
   };
   useEffect(() => {
-    setQuery(queryFromUrl || "");
     if (queryFromUrl) {
       const fetchResults = async () => {
         setIsLoading(true);
         try {
-          const [resPost, resUser] = await Promise.all([
+          const [resPost, resUser, resGroup] = await Promise.all([
             searchPostQuery(queryFromUrl),
             searchFriends(queryFromUrl),
+            searchGroupsQuery(queryFromUrl),
           ]);
           setSearchResults({
             posts: resPost.data || [],
             users: resUser.data || [],
-            groups: [],
+            groups: resGroup.data || [],
           });
         } catch (error) {
           console.error("❌ Search error:", error);
@@ -68,14 +67,6 @@ const SearchResultsPage = () => {
   }, [queryFromUrl]);
 
   const tabs = [
-    {
-      id: "all",
-      label: "All",
-      count:
-        searchResults.posts.length +
-        searchResults.users.length +
-        searchResults.groups.length,
-    },
     { id: "posts", label: "Posts", count: searchResults.posts.length },
     { id: "users", label: "People", count: searchResults.users.length },
     { id: "groups", label: "Groups", count: searchResults.groups.length },
@@ -223,11 +214,12 @@ const SearchResultsPage = () => {
             key={group._id || group.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden"
+            onClick={() => navigate(`/group/${group._id}`)}
+            className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border cursor-pointer border-gray-200 dark:border-gray-700 overflow-hidden"
           >
             <div className="relative h-32">
               <img
-                src={group.coverImage || "/asset/default-cover.jpg"}
+                src={group.cover_url || "/asset/default-cover.jpg"}
                 alt={group.name}
                 loading="lazy"
                 className="w-full h-full object-cover"
@@ -236,15 +228,15 @@ const SearchResultsPage = () => {
               <div className="absolute bottom-3 left-3 text-white">
                 <div className="flex items-center space-x-2 mb-1">
                   <h3 className="font-bold text-lg">{group.name}</h3>
-                  {group.privacy === "private" ? (
+                  {group.privacy === "Private" ? (
                     <Lock className="w-4 h-4" />
                   ) : (
                     <Globe className="w-4 h-4" />
                   )}
                 </div>
                 <p className="text-sm text-white/80">
-                  {group.members_count || group.members || 0} members •{" "}
-                  {group.posts_count || group.posts || 0} posts
+                  {group.totalMembers || 0} members •{" "}
+                  {group.totalPosts || 0} posts
                 </p>
               </div>
             </div>
@@ -254,7 +246,7 @@ const SearchResultsPage = () => {
               </p>
               <div className="flex space-x-2">
                 <button
-                  onClick={() => navigate(`/groups/${group._id || group.id}`)}
+                  onClick={() => navigate(`/group/${group._id}`)}
                   className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
                 >
                   {group.isJoined ? "View Group" : "Join Group"}
@@ -276,57 +268,16 @@ const SearchResultsPage = () => {
       case "groups":
         return renderGroups();
       default:
-        return (
-          <div className="space-y-8">
-            {renderPosts()}
-
-            {searchResults.users.length > 0 && (
-              <div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-                  People ({searchResults.users.length})
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {searchResults.users.slice(0, 6).map((user: any) => (
-                    <motion.div
-                      key={user._id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-200 dark:border-gray-700"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <Avatar
-                          src={user.avatar_url}
-                          name={user.fullName}
-                          size="md"
-                        />
-                        <div>
-                          <Link
-                            to={`/profile/${user._id}`}
-                            className="font-medium text-gray-900 dark:text-white hover:text-purple-500 block"
-                          >
-                            {user.fullName}
-                          </Link>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            @{user.email?.split("@")[0] || user.username}
-                          </p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        );
+        return renderPosts();
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#431c66] to-[#a83279] transition-colors duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:to-gray-700 transition-colors duration-300">
       <DrawerSidebar isOpen={isDrawerOpen} onClose={handleDrawerClose} />
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 z-40 w-full bg-transparent px-4">
-        <div className="flex items-center justify-between max-w-screen-2xl mx-auto py-4">
+      <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
+        <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">
           <Header onMenuClick={handleMenuClick} />
         </div>
       </div>
@@ -335,16 +286,18 @@ const SearchResultsPage = () => {
       <div className="max-w-screen-2xl mx-auto pt-20 px-4 lg:px-8 relative h-full">
         <div className="grid lg:grid-cols-[280px_1fr] xl:grid-cols-[300px_1fr] gap-6">
           {/* Sidebar (desktop) */}
-          <div className="hidden lg:block sticky top-28 h-[calc(100vh-8rem)] rounded-2xl shadow-md overflow-hidden">
-            <Sidebar />
+          <div className="hidden lg:block sticky top-0 h-[calc(100vh-8rem)] rounded-2xl shadow-md overflow-hidden">
+            <div className="pt-2 lg:pt-4 w-full h-full">
+              <Sidebar />
+            </div>
           </div>
 
           {/* Main Content */}
-          <div className="bg-transparent overflow-y-auto">
-            <div className="mx-auto p-2 lg:p-4 space-y-4 sm:space-y-6">
-              <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
-                {/* Tabs */}
-                <div className="flex space-x-2 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
+          <div className="bg-transparent h-[calc(100vh-5rem)] relative">
+            <div className="mx-auto p-2 lg:p-4 pb-0 lg:pb-0 h-full">
+              <div className="bg-white dark:bg-gray-800 rounded-t-2xl shadow-sm border border-gray-200 dark:border-gray-700 h-full flex flex-col">
+                {/* Tabs - Fixed header */}
+                <div className="flex space-x-2 p-2 border-b border-gray-200 dark:border-gray-700 overflow-x-auto flex-shrink-0">
                   {tabs.map((tab) => (
                     <motion.button
                       key={tab.id}
@@ -371,8 +324,10 @@ const SearchResultsPage = () => {
                   ))}
                 </div>
 
-                {/* Tab content */}
-                <div className="p-4 lg:p-6">{renderTabContent()}</div>
+                {/* Tab content - Scrollable */}
+                <div className="p-4 lg:p-6 overflow-y-auto flex-1 scrollbar-thin">
+                  {renderTabContent()}
+                </div>
               </div>
             </div>
           </div>

@@ -87,7 +87,7 @@ export async function getMyGroups() {
   return api.get("/group/my-groups");
 }
 
-export async function getGroupByUserId(user_id){
+export async function getGroupByUserId(user_id) {
   return api.get(`/group/get-groups-by-id/${user_id}`);
 }
 
@@ -173,4 +173,8 @@ export async function getRestrictMembers(groupId: string) {
 
 export async function demoteOrTransferCreator(data: DemoteOrTransferData) {
   return api.post("/group/demote-or-transfer", data);
+}
+
+export async function searchGroupsQuery(query: string) {
+  return api.get(`/group/search?query=${encodeURIComponent(query)}`);
 }

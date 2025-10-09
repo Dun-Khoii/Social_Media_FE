@@ -18,13 +18,11 @@ import { Post as PostType } from "../api/types";
 import Avatar from "./Avatar";
 import { ReactionButton } from "./Reactions";
 import {
-  countCommentsOfPost,
   deletePost,
   getPostReactions,
   getUserReactionsForPosts,
   increasePostViewCount,
   reactToPost,
-  removePostReaction,
 } from "../api";
 import { formatDate } from "../utils/ConvertDate";
 import { Link } from "react-router-dom";
@@ -417,26 +415,29 @@ const Post = ({
                 size="md"
               />
             </div>
-            <div className="flex-grow">
-              <div className="flex items-center space-x-2 hover:underline">
-                <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
-                  {post.author.fullName}
-                </h3>
-              </div>
-              <p className="flex items-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 space-x-1">
-                <Link to={`/post/${post._id}`} className="hover:underline">
-                  {formatDate(post.createdAt)}
-                </Link>
-                {post.type === "Public" ? (
-                  <Globe className="w-4 h-4 text-gray-400" />
-                ) : post.type === "Friends" ? (
-                  <Users className="w-4 h-4 text-gray-400" />
-                ) : (
-                  <Lock className="w-4 h-4 text-gray-400" />
-                )}
-              </p>
-            </div>
           </Link>
+          <div className="flex-grow">
+            <div className="flex items-center space-x-2 hover:underline">
+              <Link
+                to={`/profile/${post.author._id}`}
+                className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base hover:underline"
+              >
+                {post.author.fullName}
+              </Link>
+            </div>
+            <p className="flex items-center text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5 space-x-1">
+              <Link to={`/post/${post._id}`} className="hover:underline">
+                {formatDate(post.createdAt)}
+              </Link>
+              {post.type === "Public" ? (
+                <Globe className="w-4 h-4 text-gray-400" />
+              ) : post.type === "Friends" ? (
+                <Users className="w-4 h-4 text-gray-400" />
+              ) : (
+                <Lock className="w-4 h-4 text-gray-400" />
+              )}
+            </p>
+          </div>
 
           {/* More Options Dropdown */}
           <div className="relative" ref={dropdownRef}>
@@ -556,80 +557,137 @@ const Post = ({
               {post.shared_post_id?.media &&
                 post.shared_post_id.media.length > 0 && (
                   <div className="mb-4">
-                    <div
-                      className={`grid gap-2 rounded-2xl overflow-hidden ${
-                        post.shared_post_id.media.length === 1
-                          ? "grid-cols-1"
-                          : post.shared_post_id.media.length === 2
-                          ? "grid-cols-2"
-                          : post.shared_post_id.media.length === 3
-                          ? "grid-cols-3"
-                          : "grid-cols-2"
-                      }`}
-                    >
-                      {post.shared_post_id.media
-                        .slice(0, 4)
-                        .map((media, index) => (
-                          <motion.div
-                            key={media._id}
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: index * 0.1 }}
-                            whileHover={{ scale: 1.02 }}
-                            className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer ${
-                              post.media!.length === 3 && index === 0
-                                ? "col-span-1"
-                                : ""
-                            }`}
-                            style={{
-                              aspectRatio:
-                                post.shared_post_id.media!.length === 1
-                                  ? "16/10"
-                                  : "1",
-                            }}
-                            onClick={() => handleSharedMediaClick(index)}
-                          >
-                            {media.type === "image" ? (
-                              <img
-                                src={media.url}
-                                alt=""
-                                className="w-full h-full object-contain"
-                                loading="lazy"
-                              />
-                            ) : media.type === "video" ? (
-                              <div className="relative w-full h-full">
-                                <video
-                                  ref={index === 0 ? videoRef : null}
+                    {post.shared_post_id.media.length === 3 ? (
+                      // 🔹 Layout riêng cho 3 ảnh: 2 trên, 1 dưới full
+                      <div className="grid gap-2 rounded-2xl overflow-hidden">
+                        <div className="grid grid-cols-2 gap-2">
+                          {post.shared_post_id.media
+                            .slice(0, 2)
+                            .map((media, index) => (
+                              <motion.div
+                                key={media._id}
+                                initial={{ opacity: 0, scale: 0.9 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ delay: index * 0.1 }}
+                                whileHover={{ scale: 1.03 }}
+                                className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                                style={{ aspectRatio: "1" }}
+                                onClick={() => handleSharedMediaClick(index)}
+                              >
+                                {media.type === "image" ? (
+                                  <img
+                                    src={media.url}
+                                    alt=""
+                                    className="w-full h-full object-cover"
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <video
+                                    src={media.url}
+                                    className="w-full h-full object-cover"
+                                    controls
+                                    muted
+                                    loop
+                                    playsInline
+                                    preload="metadata"
+                                  />
+                                )}
+                              </motion.div>
+                            ))}
+                        </div>
+
+                        {/* Ảnh thứ 3 (full chiều ngang) */}
+                        <motion.div
+                          key={post.shared_post_id.media[2]._id}
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.2 }}
+                          whileHover={{ scale: 1.03 }}
+                          className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                          style={{ aspectRatio: "16/9" }}
+                          onClick={() => handleSharedMediaClick(2)}
+                        >
+                          {post.shared_post_id.media[2].type === "image" ? (
+                            <img
+                              src={post.shared_post_id.media[2].url}
+                              alt=""
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <video
+                              src={post.shared_post_id.media[2].url}
+                              className="w-full h-full object-cover"
+                              controls
+                              muted
+                              loop
+                              playsInline
+                              preload="metadata"
+                            />
+                          )}
+                        </motion.div>
+                      </div>
+                    ) : (
+                      // 🔹 Layout mặc định (1, 2, >=4 ảnh)
+                      <div
+                        className={`grid gap-2 rounded-2xl overflow-hidden ${
+                          post.shared_post_id.media.length === 1
+                            ? "grid-cols-1"
+                            : post.shared_post_id.media.length === 2
+                            ? "grid-cols-2"
+                            : "grid-cols-2"
+                        }`}
+                      >
+                        {post.shared_post_id.media
+                          .slice(0, 4)
+                          .map((media, index) => (
+                            <motion.div
+                              key={media._id}
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ delay: index * 0.1 }}
+                              whileHover={{ scale: 1.02 }}
+                              className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                              style={{
+                                aspectRatio:
+                                  post.shared_post_id.media.length === 1
+                                    ? "16/10"
+                                    : "1",
+                              }}
+                              onClick={() => handleSharedMediaClick(index)}
+                            >
+                              {media.type === "image" ? (
+                                <img
                                   src={media.url}
-                                  className="w-full h-full object-contain"
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <video
+                                  src={media.url}
+                                  className="w-full h-full object-cover"
                                   controls
                                   muted
                                   loop
                                   playsInline
                                   preload="metadata"
                                 />
-                              </div>
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
-                                <span className="text-gray-600 dark:text-gray-400 text-sm text-center px-2">
-                                  {media.filename ||
-                                    `${media.type.toUpperCase()} File`}
-                                </span>
-                              </div>
-                            )}
-
-                            {/* Show count for multiple images */}
-                            {post.shared_post_id.media!.length > 4 &&
-                              index === 3 && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                  <span className="text-white text-lg font-bold">
-                                    +{post.shared_post_id.media!.length - 4}
-                                  </span>
-                                </div>
                               )}
-                          </motion.div>
-                        ))}
-                    </div>
+
+                              {/* Hiển thị overlay +N nếu có hơn 4 ảnh */}
+                              {post.shared_post_id.media.length > 4 &&
+                                index === 3 && (
+                                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                    <span className="text-white text-lg font-bold">
+                                      +{post.shared_post_id.media.length - 4}
+                                    </span>
+                                  </div>
+                                )}
+                            </motion.div>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 )}
             </div>
@@ -639,71 +697,128 @@ const Post = ({
         {/* Media Content */}
         {post.media && post.media.length > 0 && (
           <div className="mb-4">
-            <div
-              className={`grid gap-2 rounded-2xl overflow-hidden ${
-                post.media.length === 1
-                  ? "grid-cols-1"
-                  : post.media.length === 2
-                  ? "grid-cols-2"
-                  : post.media.length === 3
-                  ? "grid-cols-3"
-                  : "grid-cols-2"
-              }`}
-            >
-              {post.media.slice(0, 4).map((media, index) => (
+            {post.media.length === 3 ? (
+              // 🔹 Layout riêng cho 3 ảnh: 2 trên, 1 dưới full
+              <div className="grid gap-2 rounded-2xl overflow-hidden">
+                {/* Ảnh thứ 3 (full chiều ngang) */}
                 <motion.div
-                  key={media._id}
-                  initial={{ opacity: 0, scale: 0.8 }}
+                  key={post.media[0]._id}
+                  initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.1 }}
-                  whileHover={{ scale: 1.02 }}
-                  className={`relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer ${
-                    post.media!.length === 3 && index === 0 ? "col-span-1" : ""
-                  }`}
-                  style={{
-                    aspectRatio: post.media!.length === 1 ? "16/10" : "1",
-                  }}
-                  onClick={() => handleMediaClick(index)}
+                  transition={{ delay: 0.2 }}
+                  whileHover={{ scale: 1.03 }}
+                  className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                  style={{ aspectRatio: "16/9" }}
+                  onClick={() => handleMediaClick(0)}
                 >
-                  {media.type === "image" ? (
+                  {post.media[0].type === "image" ? (
                     <img
-                      src={media.url}
+                      src={post.media[0].url}
                       alt=""
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover"
                       loading="lazy"
                     />
-                  ) : media.type === "video" ? (
-                    <div className="relative w-full h-full">
-                      <video
-                        ref={index === 0 ? videoRef : null}
+                  ) : (
+                    <video
+                      src={post.media[0].url}
+                      className="w-full h-full object-cover"
+                      controls
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                    />
+                  )}
+                </motion.div>
+                <div className="grid grid-cols-2 gap-2">
+                  {post.media.slice(1, 3).map((media, index) => (
+                    <motion.div
+                      key={media._id}
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.1 }}
+                      whileHover={{ scale: 1.03 }}
+                      className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                      style={{ aspectRatio: "1" }}
+                      onClick={() => handleMediaClick(index)}
+                    >
+                      {media.type === "image" ? (
+                        <img
+                          src={media.url}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <video
+                          src={media.url}
+                          className="w-full h-full object-cover"
+                          controls
+                          muted
+                          loop
+                          playsInline
+                          preload="metadata"
+                        />
+                      )}
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              // 🔹 Layout mặc định (1, 2, >=4 ảnh)
+              <div
+                className={`grid gap-2 rounded-2xl overflow-hidden ${
+                  post.media.length === 1
+                    ? "grid-cols-1"
+                    : post.media.length === 2
+                    ? "grid-cols-2"
+                    : "grid-cols-2"
+                }`}
+              >
+                {post.media.slice(0, 4).map((media, index) => (
+                  <motion.div
+                    key={media._id}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.1 }}
+                    whileHover={{ scale: 1.02 }}
+                    className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                    style={{
+                      aspectRatio: post.media.length === 1 ? "16/10" : "1",
+                    }}
+                    onClick={() => handleMediaClick(index)}
+                  >
+                    {media.type === "image" ? (
+                      <img
                         src={media.url}
-                        className="w-full h-full object-contain"
+                        alt=""
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <video
+                        src={media.url}
+                        className="w-full h-full object-cover"
                         controls
                         muted
                         loop
                         playsInline
                         preload="metadata"
                       />
-                    </div>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-300 dark:bg-gray-600">
-                      <span className="text-gray-600 dark:text-gray-400 text-sm text-center px-2">
-                        {media.filename || `${media.type.toUpperCase()} File`}
-                      </span>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Show count for multiple images */}
-                  {post.media!.length > 4 && index === 3 && (
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                      <span className="text-white text-lg font-bold">
-                        +{post.media!.length - 4}
-                      </span>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-            </div>
+                    {/* Hiển thị overlay +N nếu có hơn 4 ảnh */}
+                    {post.media.length > 4 && index === 3 && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <span className="text-white text-lg font-bold">
+                          +{post.media.length - 4}
+                        </span>
+                      </div>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

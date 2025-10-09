@@ -392,6 +392,7 @@ export const useChatList = () => {
     searchInputValue,
     setSearchInputValue,
     friendSearchResults,
+    setFriendSearchResults,
     isSearchingFriends,
 
     fetchChatList,
