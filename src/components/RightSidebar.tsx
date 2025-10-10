@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Suggestions from "./Suggestions";
 import { Download } from "lucide-react";
-import { getUnfriendedUsers } from "../api";
 import { toast } from "react-toastify";
 
 const RightSidebar = () => {

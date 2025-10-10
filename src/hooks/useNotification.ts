@@ -55,10 +55,31 @@ export function useNotification() {
 
     // Lắng nghe notification mới
     socket.on("new_notification", (notification: Notification) => {
-      setNewNotifications((prev) => [notification, ...prev]);
-      if (!notification.is_read) {
-        setUnreadCount((prev) => prev + 1);
-      }
+      setNewNotifications((prev) => {
+        // Tìm notification cũ (nếu có)
+        const existing = prev.find((n) => n._id === notification._id);
+        const filtered = prev.filter((n) => n._id !== notification._id);
+        const next = [notification, ...filtered];
+
+        // Tính delta cho unreadCount
+        let delta = 0;
+        const prevUnread = !!existing && !existing.is_read;
+        const newUnread = !notification.is_read;
+
+        if (existing) {
+          if (prevUnread && !newUnread) delta = -1; // đã unread -> bây giờ read
+          else if (!prevUnread && newUnread) delta = 1; // read -> bây giờ unread
+        } else {
+          // mới đến
+          if (newUnread) delta = 1;
+        }
+
+        if (delta !== 0) {
+          setUnreadCount((c) => Math.max(0, c + delta));
+        }
+
+        return next;
+      });
     });
 
     // Lắng nghe cập nhật unread count

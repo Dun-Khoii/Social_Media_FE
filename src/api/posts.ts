@@ -129,10 +129,6 @@ export async function reactToPost(data: PostReactionData) {
   return api.post("/post/reaction", data);
 }
 
-export async function removePostReaction(postId: string) {
-  return api.delete("/post/reaction", { data: { post_id: postId } });
-}
-
 export async function getPostReactions(postId: string) {
   return api.get(`/post/reactions/${postId}`);
 }

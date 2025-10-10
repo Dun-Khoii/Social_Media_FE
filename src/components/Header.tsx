@@ -238,7 +238,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                               markNotificationAsRead(notification._id);
                               if (
                                 notification.type === "post_reaction" ||
-                                notification.type === "comment_post"
+                                notification.type === "comment_post" ||
+                                notification.type === "reply_comment"
                               ) {
                                 navigate("/post/" + notification.related_id);
                               }
@@ -261,7 +262,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                 </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                   {new Date(
-                                    notification.createdAt
+                                    notification.updatedAt
                                   ).toLocaleString("vi-VN")}
                                 </p>
                               </div>
