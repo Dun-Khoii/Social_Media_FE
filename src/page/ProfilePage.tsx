@@ -3,7 +3,6 @@ import Header from "../components/Header";
 import ProfileHeader from "../components/Profile/ProfileHeader";
 import ProfileTabs from "../components/Profile/ProfileTabs";
 import TabContent from "../components/Profile/TabContent";
-import ProfileSidebar from "../components/Profile/ProfileSidebar";
 import { useProfileData } from "../hooks/useProfileData";
 import { formatDate } from "../utils/ConvertDate";
 import { useAuth } from "../contexts/AuthContext";
@@ -28,8 +27,6 @@ const ProfilePage = () => {
     userVideos,
     countFriends,
     setUserPosts,
-    suggestions,
-    joinedGroups,
     groups,
     handleCommentClick,
     respondToFriendRequest,

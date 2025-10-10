@@ -13,6 +13,8 @@ import {
 import { updateGroup, UpdateGroupData, deleteGroup } from "../../../api/groups";
 import DeleteConfirmationModal from "../PopupNoti/DeleteConfirmationModal";
 import SuccessModal from "../PopupNoti/SuccessModal";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 interface GroupSettingsProps {
   group: {
@@ -57,13 +59,23 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
     if (file) {
       // Check file size (limit to 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert("File size must be less than 5MB");
+        Swal.fire({
+          icon: "error",
+          title: "File Too Large",
+          text: "Please select an image smaller than 5MB.",
+          showConfirmButton: true,
+        });
         return;
       }
 
       // Check file type
       if (!file.type.startsWith("image/")) {
-        alert("Please select an image file");
+        Swal.fire({
+          icon: "error",
+          title: "Invalid File Type",
+          text: "Please select an image file.",
+          showConfirmButton: true,
+        });
         return;
       }
 
@@ -120,7 +132,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
         errorMessage = error.response.data.error;
       }
 
-      alert(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -165,7 +177,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
         errorMessage = error.response.data.error;
       }
 
-      alert(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setDeleting(false);
     }

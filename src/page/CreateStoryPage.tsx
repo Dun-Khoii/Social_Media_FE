@@ -14,6 +14,8 @@ import {
 import { motion } from "framer-motion";
 import { useAuth } from "../contexts/AuthContext";
 import { createStory } from "../api/story";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 const CreateStoryPage: React.FC = () => {
   const navigate = useNavigate();
@@ -92,7 +94,12 @@ const CreateStoryPage: React.FC = () => {
     e.preventDefault();
 
     if (!storyText.trim()) {
-      alert("Please add some text to your story");
+      Swal.fire({
+        icon: "warning",
+        title: "Content Required",
+        text: "Please enter some content for your story.",
+        showConfirmButton: true,
+      });
       return;
     }
 
@@ -116,9 +123,15 @@ const CreateStoryPage: React.FC = () => {
         preview: null,
         type: null,
       });
-      alert("Story created successfully!");
+      toast.success("Story created successfully!");
+      navigate("/");
     } catch (error) {
-      alert("Failed to create story. Please try again.");
+      Swal.fire({
+        icon: "error",
+        title: "Creation Failed",
+        text: "Failed to create story. Please try again.",
+        showConfirmButton: true,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +154,7 @@ const CreateStoryPage: React.FC = () => {
         <div className="flex items-center space-x-3 mb-4 flex-shrink-0">
           {/* Avatar cá nhân */}
           <img
-            onClick={() => navigate("/profile")}
+            onClick={() => navigate(`/profile/${user?._id}`)}
             src={user?.avatar_url || "./asset/image.png"}
             alt="User Avatar"
             loading="lazy"

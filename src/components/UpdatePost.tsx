@@ -35,7 +35,6 @@ const privacyOptions = [
 ];
 
 const EditPostPopup: React.FC<PostPopupProps> = ({ post, isOpen, onClose }) => {
-    console.log(post);
   const [content, setContent] = useState(post.content);
   const [selectedPrivacy, setSelectedPrivacy] = useState(post.type);
   const [isSubmitting, setIsSubmitting] = useState(false);

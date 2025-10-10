@@ -10,6 +10,8 @@ import { AGORA_CONFIG, CallType, CallState } from "../config/agora.config";
 import { generateTempToken } from "../utils/agoraUtils";
 import { getUserById } from "../api";
 import { formatCallDuration } from "../utils/timeUtils";
+import Swal from "sweetalert2";
+import { toast } from "react-toastify";
 
 interface CallUser {
   uid: string;
@@ -521,7 +523,7 @@ export const useAgoraCall = ({
             error.message.includes("NOT_SUPPORTED")
           ) {
             errorMessage =
-              "Thiết bị hoặc trình duyệt không hỗ trợ gọi video/audio. Vui lòng kiểm tra lại trình duyệt, quyền truy cập thiết bị, và đảm bảo đang dùng HTTPS.";
+              "Your browser does not support audio/video calls. Please try another browser.";
           } else if (error.message.includes("Permission denied")) {
             errorMessage =
               "Camera/Microphone permission denied. Please allow access and try again.";
@@ -532,7 +534,7 @@ export const useAgoraCall = ({
           }
         }
 
-        alert(errorMessage);
+        toast.error(errorMessage);
         setCallState(CallState.ENDED);
 
         // Cleanup on error
@@ -597,21 +599,29 @@ export const useAgoraCall = ({
               error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes("Could not start video source")) {
-              alert(
-                "Camera đang được sử dụng bởi ứng dụng khác. Vui lòng đóng các ứng dụng video khác và thử lại."
-              );
+              Swal.fire({
+                icon: "error",
+                title: "Camera Busy",
+                text: "Camera is busy or being used by another application. Please close other applications and try again.",
+              });
             } else if (errorMessage.includes("Permission denied")) {
-              alert(
-                "Quyền truy cập camera bị từ chối. Vui lòng cho phép truy cập camera trong cài đặt trình duyệt."
-              );
+              Swal.fire({
+                icon: "error",
+                title: "Permission Denied",
+                text: "Camera access denied. Please allow camera access in your browser settings.",
+              });
             } else if (errorMessage.includes("No camera devices available")) {
-              alert(
-                "Không tìm thấy camera. Vui lòng kết nối camera và thử lại."
-              );
+              Swal.fire({
+                icon: "error",
+                title: "No Camera Found",
+                text: "No camera found. Please connect a camera and try again.",
+              });
             } else {
-              alert(
-                "Không thể khởi động camera. Vui lòng kiểm tra kết nối camera."
-              );
+              Swal.fire({
+                icon: "error",
+                title: "Camera Error",
+                text: "Failed to start camera. Please check your camera connection.",
+              });
             }
           }
         }

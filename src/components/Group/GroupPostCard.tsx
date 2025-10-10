@@ -393,7 +393,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
   // Increase view count when post comes into view
   useEffect(() => {
     if (!postRef.current || viewed) return;
-    console.log("Post data:", post);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -424,7 +423,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     zoomMediaGallery(mediaObjects, index);
   };
   if (isDeleted) return null;
-  console.log("Post author:", post.author);
 
   return (
     <div

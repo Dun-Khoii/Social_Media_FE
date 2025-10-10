@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Trash2, X } from "lucide-react";
+import Swal from "sweetalert2";
 
 interface DeleteConfirmationModalProps {
   isOpen: boolean;
@@ -26,7 +27,12 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
 
   const handleConfirm = async () => {
     if (confirmText !== itemName) {
-      alert(`Please enter the ${itemType} name correctly to confirm deletion.`);
+      Swal.fire({
+        icon: "error",
+        title: "Confirmation Required",
+        text: `Please enter the ${itemType} name correctly to confirm deletion.`,
+        showConfirmButton: true,
+      });
       return;
     }
 
@@ -65,7 +71,8 @@ const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
         {/* Content */}
         <div className="mb-6">
           <p className="text-gray-600 dark:text-gray-300 mb-4">
-            Are you sure you want to delete <strong>"{itemName}"</strong>? This action cannot be undone.
+            Are you sure you want to delete <strong>"{itemName}"</strong>? This
+            action cannot be undone.
           </p>
 
           {/* Deleted Items List */}

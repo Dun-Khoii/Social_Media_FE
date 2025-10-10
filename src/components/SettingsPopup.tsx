@@ -81,6 +81,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     user,
     updateProfile,
     updateAvatar,
+    updateUser,
     show2FAModal,
     setShow2FAModal,
     changePassword,
@@ -226,11 +227,61 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
 
     setLoading(true);
     try {
-      await updateAvatar({ file });
-      showMessage("success", "Avatar updated successfully!");
+      const validTypes = ["image/jpeg", "image/png", "image/webp"];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+
+      // 🔹 Kiểm tra loại file
+      if (!validTypes.includes(file.type)) {
+        await Swal.fire({
+          icon: "error",
+          title: "Invalid File Type",
+          text: "Only JPG, PNG, or WEBP images are allowed.",
+        });
+        return;
+      }
+
+      // 🔹 Kiểm tra dung lượng
+      if (file.size > maxSize) {
+        await Swal.fire({
+          icon: "error",
+          title: "File Too Large!",
+          text: `${file.name} exceeds the 10MB limit.`,
+        });
+        return;
+      }
+
+      // 🔹 Thông báo đang upload
+      Swal.fire({
+        title: "Uploading...",
+        text: "Please wait while your avatar is being uploaded.",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      // 🔹 Gọi API upload
+      const response = await updateAvatar({ file });
+
+      // 🔹 Thông báo kết quả
+      if (response.status === 200) {
+        Swal.fire({
+          icon: "success",
+          title: "Upload Successful!",
+          text: "Your avatar has been updated.",
+          timer: 1500,
+          showConfirmButton: false,
+        }).then(() => {
+          updateUser({ avatar_url: response.data.avatar_url });
+        });
+      } else {
+        throw new Error("Upload failed");
+      }
     } catch (error) {
-      console.error("Error updating avatar:", error);
-      showMessage("error", "Failed to update avatar. Please try again.");
+      console.error("Error uploading avatar:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Upload Failed",
+        text: "Something went wrong while uploading your avatar.",
+      });
     } finally {
       setLoading(false);
     }
@@ -547,7 +598,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   <ChevronDown className="w-5 h-5 text-gray-400" />
                 </Listbox.Button>
                 <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg scrollbar-thin">
-                  {Array.from({ length: 31 }, (_, i) => (
+                  {Array.from({ length: daysInMonth }, (_, i) => (
                     <Listbox.Option
                       key={i + 1}
                       value={i + 1}
@@ -1248,8 +1299,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         isOpen={show2FADisableModal}
         onClose={() => setShow2FADisableModal(false)}
         onSuccess={() => {
-          // Có thể refresh user data hoặc update UI
-          console.log("2FA đã được tắt thành công");
+          Swal.fire({
+            icon: "success",
+            title: "2FA Disabled",
+            text: "2FA has been disabled successfully.",
+            showConfirmButton: true,
+          });
         }}
       />
     </>

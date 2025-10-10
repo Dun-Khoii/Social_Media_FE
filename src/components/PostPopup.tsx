@@ -16,16 +16,35 @@ import { createPost } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import Swal from "sweetalert2";
 
 interface PostPopupProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const PostPopup: React.FC<PostPopupProps> = ({
-  isOpen,
-  onClose,
-}) => {
+const privacyOptions = [
+  {
+    id: "Public",
+    label: "Public",
+    icon: Globe,
+    description: "Everyone can see this post",
+  },
+  {
+    id: "Friends",
+    label: "Friends",
+    icon: Users,
+    description: "Only friends can see this post",
+  },
+  {
+    id: "Private",
+    label: "Private",
+    icon: Lock,
+    description: "Only you can see this post",
+  },
+];
+
+const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
   const [content, setContent] = useState("");
   const [selectedPrivacy, setSelectedPrivacy] = useState("Public");
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -33,27 +52,6 @@ const PostPopup: React.FC<PostPopupProps> = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const { setError, setShowPostPopup } = useApp();
-
-  const privacyOptions = [
-    {
-      id: "Public",
-      label: "Public",
-      icon: Globe,
-      description: "Everyone can see this post",
-    },
-    {
-      id: "Friends",
-      label: "Friends",
-      icon: Users,
-      description: "Only friends can see this post",
-    },
-    {
-      id: "Private",
-      label: "Private",
-      icon: Lock,
-      description: "Only you can see this post",
-    },
-  ];
 
   const handleSubmit = async () => {
     if (content.trim() && !isSubmitting) {
@@ -65,11 +63,13 @@ const PostPopup: React.FC<PostPopupProps> = ({
           media: attachments.length > 0 ? attachments : undefined,
         });
 
-        // Reset form and close popup
-        setContent("");
-        setAttachments([]);
-        setSelectedPrivacy("Public");
-        onClose();
+        if (res.status !== 201) {
+          toast.error("Failed to create post. Please try again.");
+          setError("Cannot create post. Please try again.");
+          return;
+        }
+
+        handleClose();
         toast.success("Post created successfully!");
       } catch (error) {
         console.error("Error creating post:", error);
@@ -82,7 +82,36 @@ const PostPopup: React.FC<PostPopupProps> = ({
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
+    const maxSize = 10 * 1024 * 1024; // 10MB
+
+    const validFiles = files.filter((file) => {
+      if (file.type.startsWith("image/") && file.size > maxSize) {
+        Swal.fire({
+          icon: "error",
+          title: "File Too Large!",
+          text: `${file.name} exceeds the 10MB limit.`,
+        });
+        return false;
+      } else if (file.type.startsWith("video/") && file.size > maxSize * 10) {
+        Swal.fire({
+          icon: "error",
+          title: "File Too Large!",
+          text: `${file.name} exceeds the 100MB limit.`,
+        });
+        return false;
+      }
+      return true;
+    });
+
+    if (validFiles.length === 0) return;
     setAttachments((prev) => [...prev, ...files]);
+  };
+
+  const handleClose = () => {
+    setContent("");
+    setAttachments([]);
+    setSelectedPrivacy("Public");
+    onClose();
   };
 
   const removeAttachment = (index: number) => {
@@ -99,7 +128,7 @@ const PostPopup: React.FC<PostPopupProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-40 overflow-y-auto"
-          onClose={onClose}
+          onClose={handleClose}
         >
           <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
             <Dialog.Overlay className="fixed inset-0 transition-opacity bg-purple-900 bg-opacity-50" />
@@ -116,7 +145,7 @@ const PostPopup: React.FC<PostPopupProps> = ({
                   Create Post
                 </h3>
                 <button
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                 >
                   <X className="w-5 h-5" />

@@ -2,101 +2,158 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import {
   getFriendsList,
   getIncomingFriendRequests,
-  getUnfriendedUsers,
   getUserImages,
-  getUserMediaStats,
-  getUserPosts,
   getUserVideos,
   MediaItem,
-  MediaStatsResponse,
   respondFriendRequest,
   User,
   Post as PostType,
-  getPostById,
-  getMyGroups,
   getUserById,
   getPostsByUserId,
   getGroupByUserId,
-  countFriends,
   getCountFriends,
 } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { useApp } from "../contexts/AppContext";
 
+// 🎯 Types
+interface PrivacyFlags {
+  canViewPosts: boolean;
+  canViewPhotos: boolean;
+  canViewVideos: boolean;
+  canViewFriends: boolean;
+  canViewGroups: boolean;
+}
+
+interface TabLoadingState {
+  [key: string]: boolean;
+}
+
+type TabType = "posts" | "photos" | "videos" | "friends" | "invites" | "groups";
+
+// 🎯 Constants
+const DEFAULT_PRIVACY_FLAGS: PrivacyFlags = {
+  canViewPosts: true,
+  canViewPhotos: true,
+  canViewVideos: true,
+  canViewFriends: true,
+  canViewGroups: true,
+};
+
+const INITIAL_TAB_LOADING: TabLoadingState = {
+  posts: false,
+  photos: false,
+  videos: false,
+  friends: false,
+  invites: false,
+  groups: false,
+};
+
 export const useProfileData = (
-  userId?: string,
+  userId: string,
   isOwnProfile: boolean = true
 ) => {
   const { user: currentUser } = useAuth();
   const { setSelectedPost, setShowCommentPopup } = useApp();
 
-  // 🔍 Track if initial load is complete
-  const initialLoadRef = useRef(false);
+  // 🔍 Refs for tracking
   const fetchedUserIdRef = useRef<string | undefined>(undefined);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const handleCommentClick = (post: PostType) => {
-    setSelectedPost(post);
-    setShowCommentPopup(true);
-  };
-
-  const [activeTab, setActiveTab] = useState("posts");
+  // 🎯 Core state
+  const [activeTab, setActiveTab] = useState<TabType>("posts");
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [privacyFlags, setPrivacyFlags] = useState<PrivacyFlags>(
+    DEFAULT_PRIVACY_FLAGS
+  );
 
-  // State for API data
+  // 🎯 Content state
   const [friends, setFriends] = useState<User[]>([]);
   const [friendRequests, setFriendRequests] = useState<any[]>([]);
   const [userPosts, setUserPosts] = useState<PostType[]>([]);
   const [userPhotos, setUserPhotos] = useState<MediaItem[]>([]);
   const [userVideos, setUserVideos] = useState<MediaItem[]>([]);
-  const [userGroups, setUserGroups] = useState<any[]>([]);
-  const [mediaStats, setMediaStats] = useState<MediaStatsResponse | null>(null);
   const [countFriends, setCountFriends] = useState<number>(0);
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [joinedGroups, setJoinedGroups] = useState([]);
   const [groups, setGroups] = useState([]);
-  const [privacyFlags, setPrivacyFlags] = useState({
-    canViewPosts: false,
-    canViewPhotos: false,
-    canViewVideos: false,
-    canViewFriends: false,
-    canViewGroups: false,
-  });
 
-  // Loading states for each tab
-  const [tabLoading, setTabLoading] = useState<{ [key: string]: boolean }>({
-    posts: false,
-    photos: false,
-    videos: false,
-    friends: false,
-    invites: false,
-    groups: false,
-  });
-
-  // Track which tabs have been loaded
+  // 🎯 Loading states
+  const [tabLoading, setTabLoading] =
+    useState<TabLoadingState>(INITIAL_TAB_LOADING);
   const [loadedTabs, setLoadedTabs] = useState<Set<string>>(new Set());
 
+  // 🎯 Helper: Check tab permission
+  const canAccessTab = useCallback(
+    (tab: TabType): boolean => {
+      if (isOwnProfile) return true;
+
+      const permissionMap: Record<TabType, keyof PrivacyFlags> = {
+        posts: "canViewPosts",
+        photos: "canViewPhotos",
+        videos: "canViewVideos",
+        friends: "canViewFriends",
+        groups: "canViewGroups",
+        invites: "canViewFriends", // Invites use same permission as friends
+      };
+
+      return privacyFlags[permissionMap[tab]] ?? false;
+    },
+    [isOwnProfile, privacyFlags]
+  );
+
+  // 🎯 Action handlers
+  const handleCommentClick = useCallback(
+    (post: PostType) => {
+      setSelectedPost(post);
+      setShowCommentPopup(true);
+    },
+    [setSelectedPost, setShowCommentPopup]
+  );
+
+  const respondToFriendRequest = useCallback(
+    async (requestUserId: string, action: "accept" | "decline") => {
+      try {
+        await respondFriendRequest(requestUserId, { action });
+
+        // Update local state optimistically
+        setFriendRequests((prev) =>
+          prev.filter((request) => request.user_id_1 !== requestUserId)
+        );
+
+        // Refresh friends list if accepted
+        if (action === "accept" && currentUser?._id) {
+          const friendsResponse = await getFriendsList(currentUser._id);
+          if (friendsResponse.status === 200) {
+            setFriends(friendsResponse.data || []);
+            setCountFriends((prev) => prev + 1);
+          }
+        }
+
+        return { success: true };
+      } catch (error) {
+        console.error(`Error ${action}ing friend request:`, error);
+        throw error;
+      }
+    },
+    [currentUser?._id]
+  );
+
+  // 🎯 Fetch user profile
   const fetchUserProfile = useCallback(async () => {
-    // if (fetchedUserIdRef.current === userId) {
-    //   return;
-    // }
+    // Prevent duplicate fetches
+    if (fetchedUserIdRef.current === userId) return;
 
     try {
       setLoading(true);
       setError(null);
-      let userData;
-      let flags = {
-        canViewPosts: true,
-        canViewPhotos: true,
-        canViewVideos: true,
-        canViewFriends: true,
-        canViewGroups: true,
-      };
+
+      let userData: User | null = null;
+      let flags = DEFAULT_PRIVACY_FLAGS;
+
       if (isOwnProfile) {
-        userData = currentUser;
+        userData = currentUser || null;
       } else {
-        // Gọi API getProfileWithPrivacy
         if (!userId) {
           throw new Error("User ID is required to fetch profile");
         }
@@ -110,57 +167,62 @@ export const useProfileData = (
           canViewGroups: response.data.canViewGroups,
         };
       }
+
       if (!userData) {
         throw new Error("User not found");
       }
+
+      const resCountFriends = await getCountFriends(userId);
+      setCountFriends(resCountFriends.data || 0);
 
       setUser(userData);
       setPrivacyFlags(flags);
       fetchedUserIdRef.current = userId;
     } catch (error: any) {
       setError(error.response?.data?.message || "Failed to load profile");
+      console.error("Error fetching user profile:", error);
     } finally {
       setLoading(false);
     }
-  }, [userId, isOwnProfile, currentUser?._id]);
+  }, [userId, isOwnProfile, currentUser]);
 
-  // ✅ Fetch tab-specific data - memoized properly
+  // 🎯 Fetch tab-specific data
   const fetchTabData = useCallback(
-    async (tab: string) => {
-      if (!user?._id) return;
-      if (loadedTabs.has(tab)) return;
+    async (tab: TabType) => {
+      if (!user?._id || loadedTabs.has(tab) || !canAccessTab(tab)) return;
 
-      // Kiểm tra quyền trước khi gọi API
-      if (!isOwnProfile) {
-        if (tab === "posts" && !privacyFlags.canViewPosts) return;
-        if (tab === "photos" && !privacyFlags.canViewPhotos) return;
-        if (tab === "videos" && !privacyFlags.canViewVideos) return;
-        if (tab === "friends" && !privacyFlags.canViewFriends) return;
-        if (tab === "groups" && !privacyFlags.canViewGroups) return;
+      // Cancel previous request if exists
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
+      abortControllerRef.current = new AbortController();
 
       setTabLoading((prev) => ({ ...prev, [tab]: true }));
 
       try {
         const targetUserId = userId || currentUser?._id;
+        if (!targetUserId) throw new Error("No user ID available");
 
         switch (tab) {
-          case "posts":
-            const postsResponse = await getPostsByUserId(targetUserId);
-            setUserPosts(postsResponse.data || []);
+          case "posts": {
+            const response = await getPostsByUserId(targetUserId);
+            setUserPosts(response.data || []);
             break;
+          }
 
-          case "photos":
-            const photosResponse = await getUserImages(targetUserId);
-            setUserPhotos(photosResponse.data.data || []);
+          case "photos": {
+            const response = await getUserImages(targetUserId);
+            setUserPhotos(response.data.data || []);
             break;
+          }
 
-          case "videos":
-            const videosResponse = await getUserVideos(targetUserId);
-            setUserVideos(videosResponse.data.data || []);
+          case "videos": {
+            const response = await getUserVideos(targetUserId);
+            setUserVideos(response.data.data || []);
             break;
+          }
 
-          case "friends":
+          case "friends": {
             if (isOwnProfile) {
               const [friendsRes, requestsRes] = await Promise.all([
                 getFriendsList(currentUser?._id),
@@ -173,121 +235,88 @@ export const useProfileData = (
               setFriends(friendsRes.data || []);
             }
             break;
+          }
 
-          case "groups":
-            const groupsResponse = await getGroupByUserId(targetUserId);
-            setGroups(groupsResponse.data.groups || []);
+          case "groups": {
+            const response = await getGroupByUserId(targetUserId);
+            setGroups(response.data.groups || []);
             break;
-
-          default:
-            break;
+          }
         }
 
         setLoadedTabs((prev) => new Set([...prev, tab]));
       } catch (error: any) {
-        console.error(`❌ Error fetching ${tab} data:`, error);
+        if (error.name !== "AbortError") {
+          console.error(`Error fetching ${tab} data:`, error);
+        }
       } finally {
         setTabLoading((prev) => ({ ...prev, [tab]: false }));
+        abortControllerRef.current = null;
       }
     },
-    [user?._id, userId, isOwnProfile, currentUser?._id, privacyFlags, loadedTabs]
+    [
+      user?._id,
+      userId,
+      isOwnProfile,
+      currentUser?._id,
+      loadedTabs,
+      canAccessTab,
+    ]
   );
 
-  const loadSidebarData = useCallback(async () => {
-    if (!user?._id || !isOwnProfile) return;
+  // 🎯 Handle tab change
+  const handleTabChange = useCallback(
+    (tab: TabType) => {
+      setActiveTab(tab);
+      if (user?._id && !loadedTabs.has(tab) && canAccessTab(tab)) {
+        fetchTabData(tab);
+      }
+    },
+    [user?._id, loadedTabs, canAccessTab, fetchTabData]
+  );
 
-    try {
-      const [suggestionsRes, joinedGroupsRes, countFriendsRes] =
-        await Promise.all([
-          getUnfriendedUsers(),
-          getMyGroups(),
-          getCountFriends(user?._id),
-        ]);
-      setSuggestions(suggestionsRes.data || []);
-      setJoinedGroups(joinedGroupsRes.data || []);
-      setCountFriends(countFriendsRes.data || 0);
-    } catch (error) {
-      console.error("❌ Error loading sidebar data:", error);
-    }
-  }, [user?._id, isOwnProfile]);
+  // 🎯 Effects
 
-  // ✅ Initial user profile load - only once per userId change
-  useEffect(() => {
-    fetchUserProfile();
-  }, [userId, isOwnProfile]);
-
-  // ✅ Load posts when user changes - only once
-  useEffect(() => {
-    if (user?._id && !loadedTabs.has("posts")) {
-      fetchTabData("posts");
-    }
-  }, [user?._id]);
-
-  // ✅ Load sidebar data when user loads - only once
-  useEffect(() => {
-    if (user?._id && isOwnProfile) {
-      loadSidebarData();
-    }
-  }, [user?._id, isOwnProfile]);
-
-  // ✅ Handle tab change - clear loaded tabs when user changes
+  // Reset state when userId changes
   useEffect(() => {
     setLoadedTabs(new Set());
     setActiveTab("posts");
+    fetchedUserIdRef.current = undefined;
   }, [userId]);
 
-  // ✅ Handle tab change
-  const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
+  // Fetch user profile
+  useEffect(() => {
+    fetchUserProfile();
+  }, [fetchUserProfile]);
 
-    // Load data for new tab if not already loaded
-    if (user?._id && !loadedTabs.has(tab)) {
-      fetchTabData(tab);
+  // Auto-load posts tab
+  useEffect(() => {
+    if (user?._id && !loadedTabs.has("posts") && canAccessTab("posts")) {
+      fetchTabData("posts");
     }
-  };
+  }, [user?._id, loadedTabs, canAccessTab, fetchTabData]);
 
-  // ✅ Respond to friend request function
-  const respondToFriendRequest = async (
-    userId: string,
-    action: "accept" | "decline"
-  ) => {
-    try {
-      await respondFriendRequest(userId, { action });
-      alert(
-        action === "accept"
-          ? "Friend request accepted successfully"
-          : "Friend request declined successfully"
-      );
-
-      // Update local state
-      setFriendRequests((prev) =>
-        prev.filter((request) => request.user_id_1 !== userId)
-      );
-
-      // If accepted, optionally refresh friends list
-      if (action === "accept") {
-        const friendsResponse = await getFriendsList(currentUser?._id);
-        if (friendsResponse.status === 200) {
-          setFriends(friendsResponse.data);
-        }
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
-    } catch (error) {
-      console.error(`Error ${action}ing friend request:`, error);
-      alert(`Failed to ${action} friend request. Please try again.`);
-    }
-  };
+    };
+  }, []);
 
   return {
     // User data
     userId,
     user,
     error,
+    privacyFlags,
 
     // Tab management
     activeTab,
-    setActiveTab,
     handleTabChange,
     tabLoading,
+    canAccessTab,
 
     // Content data
     friends,
@@ -296,13 +325,7 @@ export const useProfileData = (
     setUserPosts,
     userPhotos,
     userVideos,
-    userGroups,
-    mediaStats,
-    suggestions,
     countFriends,
-
-    // Mock data (for features not yet implemented)
-    joinedGroups,
     groups,
 
     // Loading states
@@ -311,6 +334,5 @@ export const useProfileData = (
     // Actions
     handleCommentClick,
     respondToFriendRequest,
-    privacyFlags,
   };
 };

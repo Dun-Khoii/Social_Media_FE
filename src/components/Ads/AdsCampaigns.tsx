@@ -121,8 +121,6 @@ const AdsCampaigns: React.FC = () => {
       setShowEditConfirmModal(false);
       setSelectedCampaign(null);
       setPendingEditData(null);
-
-      console.log("Campaign updated successfully");
     } catch (error) {
       console.error("Error updating campaign:", error);
       setError("Failed to update campaign");
@@ -160,8 +158,6 @@ const AdsCampaigns: React.FC = () => {
       // Close modal and reset states
       setShowDeleteModal(false);
       setSelectedCampaign(null);
-
-      console.log("Campaign deleted successfully");
     } catch (error) {
       console.error("Error deleting campaign:", error);
       setError("Failed to delete campaign");
@@ -232,12 +228,6 @@ const AdsCampaigns: React.FC = () => {
       setShowConfirmModal(false);
       setSelectedCampaign(null);
       setPendingAction(null);
-
-      console.log(
-        `Campaign ${
-          pendingAction === "pause" ? "paused" : "resumed"
-        } successfully`
-      );
     } catch (error) {
       console.error("Error updating campaign status:", error);
     } finally {

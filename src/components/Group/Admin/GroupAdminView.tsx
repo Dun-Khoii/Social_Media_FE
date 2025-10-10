@@ -8,6 +8,7 @@ import ReportedPostList from "./ReportedPostList";
 import MemberList from "./MemberList";
 import GroupSettings from "./GroupSettings";
 import { useAuth } from "../../../contexts/AuthContext";
+import { toast } from "react-toastify";
 
 // Make all props optional since we'll get them from context
 interface GroupAdminViewProps {
@@ -29,7 +30,6 @@ interface GroupAdminViewProps {
 type TabId = "members" | "requests" | "posts" | "settings" | "reported";
 
 const GroupAdminView: React.FC<GroupAdminViewProps> = (props = {}) => {
-
   // Get context from parent route if props not provided
   const outletContext = useOutletContext<{
     group: any;
@@ -51,7 +51,9 @@ const GroupAdminView: React.FC<GroupAdminViewProps> = (props = {}) => {
       <div className="flex items-center justify-center p-8">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading group data...</p>
+          <p className="text-gray-600 dark:text-gray-400">
+            Loading group data...
+          </p>
         </div>
       </div>
     );
@@ -96,7 +98,7 @@ const GroupAdminView: React.FC<GroupAdminViewProps> = (props = {}) => {
         }
       } catch (error) {
         console.error("Failed to save group settings:", error);
-        alert("Failed to save group settings. Please try again.");
+        toast.error("Failed to save group settings. Please try again.");
       }
     },
     [group.id, onRefreshGroup]
@@ -104,8 +106,6 @@ const GroupAdminView: React.FC<GroupAdminViewProps> = (props = {}) => {
 
   // Handle back to group - called when admin demotes themselves
   const handleBackToGroup = useCallback(() => {
-    console.log("Admin demoted themselves, returning to main group view");
-
     // Refresh group data to update user's role
     if (onRefreshGroup) {
       onRefreshGroup();

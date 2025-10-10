@@ -7,10 +7,7 @@ import SelectedPostPreview from "./SelectedPostPreview";
 import TermsConfirmationModal from "./Modal/TermsConfirmationModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { createAd } from "../../api/ads";
-import {
-  createCheckoutSession,
-  paymentHelpers,
-} from "../../api/payment";
+import { createCheckoutSession, paymentHelpers } from "../../api/payment";
 
 type Step = 1 | 2;
 type PaymentMethod = "stripe" | "momo";
@@ -244,7 +241,6 @@ const CreateAd: React.FC = () => {
         target_views: targetViews,
       };
 
-      console.log("Creating ad with data:", adData);
       const adResponse = await createAd(adData);
 
       if (!adResponse.data?.success || !adResponse.data?.data?._id) {
@@ -252,7 +248,6 @@ const CreateAd: React.FC = () => {
       }
 
       const adsId = adResponse.data.data._id;
-      console.log("Ad created with ID:", adsId);
 
       // Step 2: Create checkout session with selected payment method
       const checkoutData = {
@@ -275,8 +270,6 @@ const CreateAd: React.FC = () => {
         );
       }
 
-      // Step 3: Redirect to checkout
-      console.log("Redirecting to checkout:", checkoutResponse.data.data.url);
       paymentHelpers.redirectToCheckout(checkoutResponse.data.data.url);
     } catch (error: any) {
       console.error("Payment error:", error);
@@ -300,14 +293,24 @@ const CreateAd: React.FC = () => {
         {/* Header Section */}
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-4 mb-6 relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-purple-400/5 via-blue-400/5 to-indigo-400/5"></div>
-          
+
           <div className="relative z-10">
             {/* Title Section */}
             <div className="text-center mb-4">
               <div className="flex items-center justify-center gap-2 mb-2">
                 <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  <svg
+                    className="w-4 h-4 text-white"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                    />
                   </svg>
                 </div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
@@ -322,31 +325,41 @@ const CreateAd: React.FC = () => {
             {/* Step Indicator */}
             <div className="flex items-center justify-center gap-2">
               <div className="flex items-center gap-1">
-                <div className={`w-6 h-6 rounded-full text-xs font-medium flex items-center justify-center ${
-                  currentStep >= 1
-                    ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white"
-                    : "bg-gray-200 dark:bg-gray-600 text-gray-500"
-                }`}>
+                <div
+                  className={`w-6 h-6 rounded-full text-xs font-medium flex items-center justify-center ${
+                    currentStep >= 1
+                      ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white"
+                      : "bg-gray-200 dark:bg-gray-600 text-gray-500"
+                  }`}
+                >
                   1
                 </div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">Select</span>
+                <span className="text-xs text-gray-600 dark:text-gray-400">
+                  Select
+                </span>
               </div>
 
               <div className="w-8 h-0.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
-                <div className={`h-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-500 ${
-                  currentStep >= 2 ? "w-full" : "w-0"
-                }`}></div>
+                <div
+                  className={`h-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-500 ${
+                    currentStep >= 2 ? "w-full" : "w-0"
+                  }`}
+                ></div>
               </div>
 
               <div className="flex items-center gap-1">
-                <div className={`w-6 h-6 rounded-full text-xs font-medium flex items-center justify-center ${
-                  currentStep >= 2
-                    ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white"
-                    : "bg-gray-200 dark:bg-gray-600 text-gray-500"
-                }`}>
+                <div
+                  className={`w-6 h-6 rounded-full text-xs font-medium flex items-center justify-center ${
+                    currentStep >= 2
+                      ? "bg-gradient-to-r from-purple-500 to-blue-500 text-white"
+                      : "bg-gray-200 dark:bg-gray-600 text-gray-500"
+                  }`}
+                >
                   2
                 </div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">Configure</span>
+                <span className="text-xs text-gray-600 dark:text-gray-400">
+                  Configure
+                </span>
               </div>
             </div>
           </div>
@@ -1083,7 +1096,11 @@ const CreateAd: React.FC = () => {
                     </p>
                     <p className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent mb-2 leading-tight break-words">
                       {paymentMethod === "stripe"
-                        ? `$${currentPrice >= 1000 ? (currentPrice / 1000).toFixed(1) + 'K' : currentPrice}`
+                        ? `$${
+                            currentPrice >= 1000
+                              ? (currentPrice / 1000).toFixed(1) + "K"
+                              : currentPrice
+                          }`
                         : (() => {
                             const vnd = priceInVND;
                             if (vnd >= 1000000) {

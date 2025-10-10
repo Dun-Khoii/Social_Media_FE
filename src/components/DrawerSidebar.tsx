@@ -2,8 +2,9 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { X, Home, Users, UserPlus, Settings, BarChart3 } from "lucide-react";
-import Recommendations from "./Game";
+import Game from "./Game";
 import { useApp } from "../contexts/AppContext";
+import { useAuth } from "../contexts/AuthContext";
 
 interface DrawerSidebarProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ const DrawerSidebar: React.FC<DrawerSidebarProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { setShowSettingsPopup } = useApp();
+  const { user } = useAuth();
 
   const handleNavigation = (path: string, action?: () => void) => {
     if (action) {
@@ -27,31 +29,31 @@ const DrawerSidebar: React.FC<DrawerSidebarProps> = ({ isOpen, onClose }) => {
   const menuItems = [
     {
       icon: Home,
-      label: "Stories",
+      label: "Dashboard",
       path: "/",
       active: location.pathname === "/",
     },
     {
       icon: Users,
-      label: "Group",
+      label: "Groups",
       path: "/group",
       active: location.pathname.startsWith("/group"),
     },
     {
       icon: UserPlus,
       label: "Profile",
-      path: "/profile",
-      active: location.pathname === "/profile",
+      path: `/profile/${user?._id}`,
+      active: location.pathname === `/profile/${user?._id}`,
     },
     {
       icon: BarChart3,
-      label: "Ads",
+      label: "Ad Management",
       path: "/ads",
       active: location.pathname === "/ads",
     },
     {
       icon: Settings,
-      label: "Setting",
+      label: "Settings",
       action: () => setShowSettingsPopup(true),
       active: false,
     },
@@ -158,7 +160,7 @@ const DrawerSidebar: React.FC<DrawerSidebarProps> = ({ isOpen, onClose }) => {
                   transition={{ delay: 0.5 }}
                   className="mt-8 flex-1"
                 >
-                  <Recommendations />
+                  <Game />
                 </motion.div>
               </div>
             </div>

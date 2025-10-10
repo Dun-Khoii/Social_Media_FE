@@ -43,7 +43,6 @@ export async function getStoryById(storyId: string) {
 }
 
 export async function reactToStory(storyId: string, type: string) {
-  console.log("Reacting to story:", storyId, type);
   const response = await api.post(`/stories/${storyId}/reactions`, { type });
   return response.data;
 }

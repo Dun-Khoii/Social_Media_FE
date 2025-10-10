@@ -50,9 +50,6 @@ const TabContent: React.FC<TabContentProps> = ({
     setUserPosts((prev) => prev.filter((post) => post._id !== postId));
   };
 
-  // if (activeTab === "posts" && !privacyFlags?.canViewPosts) {
-  //   return <div>You do not have permission to view this person's post.</div>;
-  // }
   // kiểm tra quyền cho từng tab
   if (activeTab === "posts" && !privacyFlags.canViewPosts) {
     return (

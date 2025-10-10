@@ -1,8 +1,9 @@
-import { Send, UserMinus } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { cancelFriendRequest, User } from "../../api";
 import { motion } from "framer-motion";
 import Avatar from "../Avatar";
 import { Link } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const TabFriends = ({
   loading,
@@ -15,10 +16,10 @@ const TabFriends = ({
     // Call API to unfriend user
     try {
       await cancelFriendRequest({ user_id: userId });
-      alert("Unfriended successfully");
+      toast.success("Unfriended successfully");
     } catch (error) {
       console.error("Error unfriending user:", error);
-      alert("Failed to unfriend user");
+      toast.error("Failed to unfriend user");
     }
   };
   return (

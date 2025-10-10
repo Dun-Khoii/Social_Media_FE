@@ -15,6 +15,7 @@ import {
   banUser,
   type GroupPost,
 } from "../../../api/groupPosts";
+import { toast } from "react-toastify";
 
 interface AdminPostListProps {
   groupId: string;
@@ -78,7 +79,7 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
       onPostsChange?.();
     } catch (err: any) {
       console.error("Error approving post:", err);
-      alert(err.response?.data?.message || "Failed to approve post");
+      toast.error(err.response?.data?.message || "Failed to approve post");
     } finally {
       setProcessingPostId(null);
     }
@@ -97,7 +98,7 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
       onPostsChange?.();
     } catch (err: any) {
       console.error("Error rejecting post:", err);
-      alert(err.response?.data?.message || "Failed to reject post");
+      toast.error(err.response?.data?.message || "Failed to reject post");
     } finally {
       setProcessingPostId(null);
     }
@@ -110,15 +111,11 @@ const AdminPostList: React.FC<AdminPostListProps> = ({
   ) => {
     try {
       await banUser(groupId, userId, type);
-      console.log(
-        `Người dùng "${username}" đã bị ban ${
-          type === "permanent" ? "vĩnh viễn" : "3 ngày"
-        }`
-      );
+      toast.success(`${username} has been banned successfully`);
       setBanMenuPostId(null);
     } catch (err: any) {
       console.error("Error banning user:", err);
-      alert(err.response?.data?.message || "Failed to ban user");
+      toast.error(err.response?.data?.message || "Failed to ban user");
     }
   };
 

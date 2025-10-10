@@ -1,10 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import {
-  Edit3,
   MapPin,
   Calendar,
   Camera,
-  Settings,
   UserMinus,
   UserPlus,
   Send,
@@ -19,9 +17,9 @@ import {
   getFriendshipStatus,
 } from "../../api/friends";
 import Avatar from "../Avatar";
-import { updateAvatar, User } from "../../api";
-import ProfileEditPopup from "../ProfileEditPopup";
-import { useApp } from "../../contexts/AppContext";
+import { updateAvatar, updateCoverPhoto, User } from "../../api";
+import Swal from "sweetalert2";
+import { useAuth } from "../../contexts/AuthContext";
 
 interface ProfileHeaderProps {
   user: User | null;
@@ -44,12 +42,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   userInfo,
   isOwnProfile,
 }) => {
-  const { showSettingsPopup, setShowSettingsPopup, setShowEditPopup } =
-    useApp();
   const [friendStatus, setFriendStatus] = useState<string>("none");
   const [friendshipId, setFriendshipId] = useState<string | null>(null);
   const [showRespondDropdown, setShowRespondDropdown] = useState(false);
   const respondDropdownRef = useRef<HTMLDivElement>(null);
+  const { updateUser } = useAuth();
 
   useEffect(() => {
     if (!user || isOwnProfile) return;
@@ -85,31 +82,82 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     };
   }, [showRespondDropdown]);
 
-  const handleOpenEditPopup = () => {
-    setShowEditPopup(true);
-  };
-
   const handleAvatarUpload = () => {
-    // Tạo một input ẩn để chọn file
+    // Tạo input ẩn để chọn file
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = "image/*";
-    fileInput.onchange = async (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        try {
-          // Xử lý upload avatar
-          const response = await updateAvatar({ file });
+    fileInput.accept = "image/jpeg,image/png,image/webp";
 
-          // Reload trang sau khi upload thành công
-          if (response.status === 200) {
-            window.location.reload();
-          }
-        } catch (error) {
-          console.error("Lỗi khi tải lên ảnh đại diện:", error);
+    fileInput.onchange = async (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
+      if (!file) return;
+
+      const validTypes = ["image/jpeg", "image/png", "image/webp"];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+
+      // 🔹 Kiểm tra loại file
+      if (!validTypes.includes(file.type)) {
+        await Swal.fire({
+          icon: "error",
+          title: "Invalid File Type",
+          text: "Only JPG, PNG, or WEBP images are allowed.",
+        });
+        target.value = ""; // reset input để chọn lại file cũ nếu cần
+        return;
+      }
+
+      // 🔹 Kiểm tra dung lượng
+      if (file.size > maxSize) {
+        await Swal.fire({
+          icon: "error",
+          title: "File Too Large!",
+          text: `${file.name} exceeds the 10MB limit.`,
+        });
+        target.value = "";
+        return;
+      }
+
+      try {
+        // 🔹 Thông báo đang upload
+        Swal.fire({
+          title: "Uploading...",
+          text: "Please wait while your avatar is being uploaded.",
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
+        // 🔹 Gọi API upload
+        const response = await updateAvatar({ file });
+
+        // 🔹 Thông báo kết quả
+        if (response.status === 200) {
+          Swal.fire({
+            icon: "success",
+            title: "Upload Successful!",
+            text: "Your avatar has been updated.",
+            timer: 1500,
+            showConfirmButton: false,
+          }).then(() => {
+            updateUser({ avatar_url: response.data.avatar_url });
+            if (user && isOwnProfile) {
+              user.avatar_url = response.data.avatar_url;
+            }
+          });
+        } else {
+          throw new Error("Upload failed");
         }
+      } catch (error) {
+        console.error("Error uploading avatar:", error);
+        Swal.fire({
+          icon: "error",
+          title: "Upload Failed",
+          text: "Something went wrong while uploading your avatar.",
+        });
       }
     };
+
+    // Gọi chọn file
     fileInput.click();
   };
 
@@ -117,24 +165,77 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     // Tạo một input ẩn để chọn file
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = "image/*";
-    fileInput.onchange = async (e: any) => {
-      const file = e.target.files[0];
-      if (file) {
-        try {
-          // Xử lý upload cover photo
-          const { updateCoverPhoto } = await import("../../api");
-          const response = await updateCoverPhoto({ file });
+    fileInput.accept = "image/jpeg,image/png,image/webp";
 
-          // Reload trang sau khi upload thành công
-          if (response.status === 200) {
-            window.location.reload();
-          }
-        } catch (error) {
-          console.error("Lỗi khi tải lên ảnh bìa:", error);
+    fileInput.onchange = async (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
+      if (!file) return;
+
+      const validTypes = ["image/jpeg", "image/png", "image/webp"];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+
+      // 🔹 Kiểm tra loại file
+      if (!validTypes.includes(file.type)) {
+        await Swal.fire({
+          icon: "error",
+          title: "Invalid File Type",
+          text: "Only JPG, PNG, or WEBP images are allowed.",
+        });
+        target.value = ""; // reset input để chọn lại file cũ nếu cần
+        return;
+      }
+
+      // 🔹 Kiểm tra dung lượng
+      if (file.size > maxSize) {
+        await Swal.fire({
+          icon: "error",
+          title: "File Too Large!",
+          text: `${file.name} exceeds the 10MB limit.`,
+        });
+        target.value = "";
+        return;
+      }
+
+      try {
+        // 🔹 Thông báo đang upload
+        Swal.fire({
+          title: "Uploading...",
+          text: "Please wait while your cover photo is being uploaded.",
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
+        // 🔹 Gọi API upload
+        const response = await updateCoverPhoto({ file });
+
+        // 🔹 Thông báo kết quả
+        if (response.status === 200) {
+          Swal.fire({
+            icon: "success",
+            title: "Upload Successful!",
+            text: "Your cover photo has been updated.",
+            timer: 1500,
+            showConfirmButton: false,
+          }).then(() => {
+            updateUser({ cover_photo_url: response.data.cover_photo_url });
+            if (user && isOwnProfile) {
+              user.cover_photo_url = response.data.cover_photo_url;
+            }
+          });
+        } else {
+          throw new Error("Upload failed");
         }
+      } catch (error) {
+        console.error("Error uploading cover photo:", error);
+        Swal.fire({
+          icon: "error",
+          title: "Upload Failed",
+          text: "Something went wrong while uploading your cover photo.",
+        });
       }
     };
+    // Gọi chọn file
     fileInput.click();
   };
 
@@ -153,8 +254,19 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   const handleCancelFriendRequest = async () => {
     if (!user) return;
     try {
-      await cancelFriendRequest({ user_id: user._id });
-      setFriendStatus("none");
+      const result = await Swal.fire({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, unfriend!",
+        cancelButtonText: "Cancel",
+      });
+
+      if (result.isConfirmed) {
+        await cancelFriendRequest({ user_id: user._id });
+        setFriendStatus("none");
+      }
     } catch (error) {
       console.error("Error canceling friend request:", error);
     }
@@ -184,9 +296,9 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   };
   return (
     <>
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
         {/* Cover Photo with Blur Overlay */}
-        <div className="relative h-72 md:h-96 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden">
+        <div className="relative h-72 md:h-96 bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 overflow-hidden rounded-t-2xl">
           <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]">
             {user?.cover_photo_url ? (
               <>
@@ -196,12 +308,14 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                   loading="lazy"
                   className="w-full h-full object-cover absolute inset-0"
                 />
-                <button
-                  onClick={handleCoverPhotoUpload}
-                  className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors"
-                >
-                  <Camera className="w-5 h-5" />
-                </button>
+                {isOwnProfile && (
+                  <button
+                    onClick={handleCoverPhotoUpload}
+                    className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors"
+                  >
+                    <Camera className="w-5 h-5" />
+                  </button>
+                )}
               </>
             ) : (
               <div className="absolute inset-0">
@@ -211,12 +325,14 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                 </div>
                 <div className="absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full animate-pulse"></div>
                 <div className="absolute bottom-4 left-4 w-2 h-2 bg-white/40 rounded-full animate-pulse delay-1000"></div>
-                <button
-                  onClick={handleCoverPhotoUpload}
-                  className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors"
-                >
-                  <Camera className="w-5 h-5" />
-                </button>
+                {isOwnProfile && (
+                  <button
+                    onClick={handleCoverPhotoUpload}
+                    className="absolute top-4 right-4 p-2 bg-black/20 text-white rounded-lg hover:bg-black/40 transition-colors"
+                  >
+                    <Camera className="w-5 h-5" />
+                  </button>
+                )}
               </div>
             )}
           </div>

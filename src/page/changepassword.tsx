@@ -11,6 +11,7 @@ import {
 import { motion } from 'framer-motion';
 import Header from '../components/Header';
 import { useTheme } from '../contexts/ThemeContext';
+import { toast } from 'react-toastify';
 
 const ChangePasswordPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -79,7 +80,7 @@ const ChangePasswordPage: React.FC = () => {
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       // Show success message and redirect
-      alert('Mật khẩu đã được thay đổi thành công!');
+      toast.success("Password changed successfully!");
       navigate('/profile');
     } catch (error) {
       setErrors({ general: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
