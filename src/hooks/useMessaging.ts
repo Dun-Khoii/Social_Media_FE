@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { io, Socket } from "socket.io-client";
 import { useAuth } from "../contexts/AuthContext";
+import { uploadMultipleToMinio } from "../api/upload";
 
 // Cập nhật interface Message để phù hợp với model từ backend
 interface Message {
@@ -29,8 +30,7 @@ interface Message {
 interface MessageError {
   message: string;
 }
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export function useMessaging() {
   const socketRef = useRef<Socket | null>(null);
@@ -88,12 +88,26 @@ export function useMessaging() {
 
   // Cập nhật sendMessage để sử dụng channelId thay vì to
   const sendMessage = useCallback(
-    (payload: { channelId: string; content?: string; media?: File[] }) => {
+    async (payload: {
+      channelId: string;
+      content?: string;
+      media?: File[];
+    }) => {
       if (socketRef.current?.connected && user?._id) {
+        let uploaded;
+        if (payload.media && payload.media.length > 0) {
+          const urls = await uploadMultipleToMinio(payload.media, "messages");
+          uploaded = urls.map((url, i) => ({
+            url,
+            media_type: payload.media[i].type.startsWith("video")
+              ? "video"
+              : "image",
+          }));
+        }
         socketRef.current.emit("send_message", {
           from: user._id,
           ...payload,
-          media: payload.media || [], // Đảm bảo media luôn là array
+          media: uploaded || [], // Đảm bảo media luôn là array
         });
         return true;
       }

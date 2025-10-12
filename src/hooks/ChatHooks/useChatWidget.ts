@@ -119,23 +119,6 @@ export const useChatWidget = () => {
     }
   }, [newMessages, clearNewMessages, chatList, conversation]);
 
-  const handleSearchFriends = useCallback(
-    async (query: string) => {
-      await searchFriends(query)
-        .then((response) => {
-          chatList.setFriendSearchResults(response.data);
-        })
-        .catch((error) => {
-          console.error("Error searching friends:", error);
-        });
-    },
-    [searchFriends]
-  );
-
-  useEffect(() => {
-    handleSearchFriends(chatList.searchInputValue);
-  }, [chatList.searchInputValue]);
-
   return {
     // Widget state
     isOpen,

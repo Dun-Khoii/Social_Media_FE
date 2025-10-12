@@ -32,7 +32,7 @@ const PekodaLogo: React.FC<PekodaLogoProps> = ({
       {/* Pekoda Logo Image with enhanced visibility */}
       <div className="relative">
         <img
-          src="/logo.png"
+          src="/logo.webp"
           alt="DailyVibe Logo"
           loading="lazy"
           className={`${sizeClasses[size]} rounded-full shadow-md ring-2 ring-white/50 backdrop-blur-sm object-contain`}

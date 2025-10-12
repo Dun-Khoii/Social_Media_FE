@@ -1,5 +1,6 @@
 import axios from "axios";
 import api from "./axios";
+import { uploadMultipleToMinio } from "./upload";
 
 export interface CreatePostData {
   content: string;
@@ -25,66 +26,98 @@ export interface SharePostData {
 
 // Post CRUD operations
 export async function createPost(data: CreatePostData) {
-  const formData = new FormData();
-  formData.append("content", data.content);
-  if (data.privacy) formData.append("privacy", data.privacy);
-  if (data.media) {
-    data.media.forEach((file) => formData.append("media", file));
+  let uploaded;
+  if (data.media && data.media.length > 0) {
+    const urls = await uploadMultipleToMinio(data.media, "posts");
+    uploaded = urls.map((url, i) => ({
+      url,
+      media_type: data.media[i].type.startsWith("video") ? "video" : "image",
+    }));
   }
-  return api.post("/post", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+  return api.post("/post", {
+    content: data.content,
+    type: data.privacy,
+    media: uploaded,
   });
 }
+export async function getClientIP(): Promise<string> {
+  try {
+    const res = await axios.get("https://api.ipify.org?format=json", {
+      timeout: 5000, // Timeout sau 5s
+    });
+    return res.data.ip;
+  } catch (error) {
+    console.error("Failed to get client IP:", error);
+    throw new Error("Unable to retrieve client IP");
+  }
+}
 
-export async function getClientIP() {
-  const res = await axios.get("https://api.ipify.org?format=json");
-  return res.data.ip; // ví dụ "123.45.67.89"
+interface LocationParams {
+  lat?: number;
+  lng?: number;
+  page: number;
+  limit: number;
+}
+
+async function fetchPosts(params: LocationParams, clientIP?: string) {
+  const config: any = { params };
+
+  if (clientIP) {
+    config.headers = { "X-Client-IP": clientIP };
+  }
+
+  return await api.get("/post/recommend", config);
 }
 
 export async function getAllPosts(page: number, limit: number) {
-  return new Promise((resolve, reject) => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
+  // Thử lấy vị trí GPS trước
+  const location = await getGeolocation();
 
-          try {
-            const res = await api.get("/post/recommend", {
-              params: { lat, lng, page, limit },
-            });
-            resolve(res);
-          } catch (err) {
-            reject(err);
-          }
-        },
-        async () => {
-          try {
-            const ip = await getClientIP();
-            const res = await api.get("/post/recommend", {
-              headers: { "X-Client-IP": ip },
-              params: { page, limit },
-            });
-            resolve(res);
-          } catch (err) {
-            reject(err);
-          }
-        }
-      );
-    } else {
-      (async () => {
-        try {
-          const ip = await getClientIP();
-          const res = await api.get("/post/recommend", {
-            headers: { "X-Client-IP": ip },
-            params: { page, limit },
-          });
-          resolve(res);
-        } catch (err) {
-          reject(err);
-        }
-      })();
+  if (location) {
+    return fetchPosts({
+      lat: location.lat,
+      lng: location.lng,
+      page,
+      limit,
+    });
+  }
+
+  // Fallback: dùng IP
+  try {
+    const ip = await getClientIP();
+    return fetchPosts({ page, limit }, ip);
+  } catch (error) {
+    // Fallback cuối: không có location info
+    console.warn("Using default location (no geo/IP available)");
+    return fetchPosts({ page, limit });
+  }
+}
+
+// Helper function để xử lý geolocation
+function getGeolocation(): Promise<{ lat: number; lng: number } | null> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve(null);
+      return;
     }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (error) => {
+        console.warn("Geolocation failed:", error.message);
+        resolve(null); // Không reject, trả về null để fallback
+      },
+      {
+        timeout: 10000, // 10s timeout
+        maximumAge: 300000, // Cache 5 phút
+        enableHighAccuracy: false, // Nhanh hơn, ít chính xác hơn
+      }
+    );
   });
 }
 
@@ -92,7 +125,11 @@ export async function getUserPosts() {
   return api.get(`/post`);
 }
 
-export async function getPostsByUserId(userId: string, page: number, limit: number) {
+export async function getPostsByUserId(
+  userId: string,
+  page: number,
+  limit: number
+) {
   return api.get(`/post/user/${userId}`, { params: { page, limit } });
 }
 

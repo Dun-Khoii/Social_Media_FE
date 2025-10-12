@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadOneToMinio } from "./upload";
 
 export interface CreateGroupData {
   name: string;
@@ -59,24 +60,21 @@ export interface DemoteOrTransferData {
 
 // Group CRUD operations
 export async function createGroup(data: CreateGroupData) {
-  const formData = new FormData();
+  const payload: Record<string, any> = {};
 
-  formData.append("name", data.name);
+  payload.name = data.name;
   if (data.description) {
-    formData.append("description", data.description);
+    payload.description = data.description;
   }
-  formData.append(
-    "privacy",
-    data.privacy.charAt(0).toUpperCase() + data.privacy.slice(1)
-  );
+  payload.privacy =
+    data.privacy.charAt(0).toUpperCase() + data.privacy.slice(1);
 
   if (data.media && data.media.length > 0) {
-    formData.append("media", data.media[0]); // Chỉ lấy file đầu tiên
+    const coverUrl = await uploadOneToMinio(data.media[0], "cover-groups");
+    if (coverUrl) payload.cover_url = coverUrl;
   }
 
-  return api.post("/group", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  return api.post("/group", payload);
 }
 
 export async function getAllGroups() {
@@ -96,20 +94,21 @@ export async function getGroupDetail(groupId: string) {
 }
 
 export async function updateGroup(groupId: string, data: UpdateGroupData) {
-  const formData = new FormData();
+  const payload: Record<string, any> = {};
 
-  if (data.name) formData.append("name", data.name);
-  if (data.description) formData.append("description", data.description);
-  if (data.privacy) formData.append("privacy", data.privacy);
+  if (data.name) payload.name = data.name;
+  if (data.description) payload.description = data.description;
+  if (data.privacy) payload.privacy = data.privacy;
   if (data.post_approval !== undefined)
-    formData.append("post_approval", data.post_approval.toString());
+    payload.post_approval = data.post_approval;
 
+  // Upload media nếu có
   if (data.media && data.media.length > 0) {
-    formData.append("media", data.media[0]);
+    const coverUrl = await uploadOneToMinio(data.media[0], "avatars");
+    if (coverUrl) payload.cover_url = coverUrl;
   }
-  return api.put(`/group/update/${groupId}`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+
+  return api.put(`/group/update/${groupId}`, payload);
 }
 
 export async function deleteGroup(groupId: string) {

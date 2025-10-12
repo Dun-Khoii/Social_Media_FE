@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadMultipleToMinio } from "./upload";
 
 export interface CreateCommentData {
   post_id: string;
@@ -25,16 +26,19 @@ export interface CommentReactionData {
 
 // Comment CRUD operations
 export async function createComment(data: CreateCommentData) {
-  const formData = new FormData();
-  formData.append("post_id", data.post_id);
-  formData.append("content", data.content);
-  if (data.parent_comment_id)
-    formData.append("parent_comment_id", data.parent_comment_id);
-  if (data.media) {
-    data.media.forEach((file) => formData.append("media", file));
+  let uploaded;
+  if (data.media && data.media.length > 0) {
+    const urls = await uploadMultipleToMinio(data.media, "posts");
+    uploaded = urls.map((url, i) => ({
+      url,
+      media_type: data.media[i].type.startsWith("video") ? "video" : "image",
+    }));
   }
-  return api.post("/comment", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+  return api.post("/comment", {
+    post_id: data.post_id,
+    content: data.content,
+    parent_comment_id: data.parent_comment_id,
+    media: uploaded,
   });
 }
 

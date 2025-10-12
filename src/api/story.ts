@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadOneToMinio } from "./upload";
 
 export interface StoryType {
   storyText: string;
@@ -10,20 +11,18 @@ export interface StoryType {
 }
 
 export async function createStory(data: StoryType): Promise<StoryType> {
-  const formData = new FormData();
-  formData.append("storyText", data.storyText);
-  formData.append("backgroundColor", data.backgroundColor);
-  formData.append("textColor", data.textColor);
-  formData.append("privacy", data.privacy);
+  const payload: Record<string, any> = {};
+  if (data.storyText) payload.storyText = data.storyText;
+  if (data.backgroundColor) payload.backgroundColor = data.backgroundColor;
+  if (data.textColor) payload.textColor = data.textColor;
+  if (data.privacy) payload.privacy = data.privacy;
   if (data.imageUrl) {
-    formData.append("image", data.imageUrl);
+    payload.image = await uploadOneToMinio(data.imageUrl, "stories");
   }
   if (data.videoUrl) {
-    formData.append("video", data.videoUrl);
+    payload.video = await uploadOneToMinio(data.videoUrl, "stories");
   }
-  const response = await api.post("/stories", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  const response = await api.post("/stories", payload);
   return response.data;
 }
 

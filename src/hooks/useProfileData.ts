@@ -118,7 +118,7 @@ export const useProfileData = (
 
         // Update local state optimistically
         setFriendRequests((prev) =>
-          prev.filter((request) => request.user_id_1 !== requestUserId)
+          prev.filter((request) => request._id !== requestUserId)
         );
 
         // Refresh friends list if accepted

@@ -215,7 +215,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                         )}
                       </div>
                     </div>
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-700 scrollbar-track-transparent">
                       {newNotifications.length === 0 ? (
                         <div className="p-8 text-center">
                           <p className="text-gray-500 dark:text-gray-400">
@@ -246,6 +246,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                             }}
                           >
                             <div className="flex items-start space-x-3">
+                              {notification.type !== "system" && (
                               <Avatar
                                 src={
                                   notification.from_user?.avatar_url ||
@@ -255,7 +256,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                   notification.from_user?.fullName || "System"
                                 }
                                 size="sm"
-                              />
+                              />)}
                               <div className="flex-1">
                                 <p className="text-sm text-gray-900 dark:text-white">
                                   {notification.content}

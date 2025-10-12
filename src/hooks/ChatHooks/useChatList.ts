@@ -47,7 +47,7 @@ interface ChatItem {
   members?: Member[];
   lastMessageTime?: string;
   lastActive?: string | null;
-  isDelete?: boolean;
+  is_deleted?: boolean;
 }
 
 export const useChatList = () => {
@@ -145,7 +145,7 @@ export const useChatList = () => {
   // Friend search effect (single debounce)
   useEffect(() => {
     const searchInFriends = async () => {
-      if (!searchQuery.trim()) {
+      if (!searchQuery.trim() || searchQuery === "") {
         setFriendSearchResults([]);
         lastSearchQuery.current = "";
         return;
@@ -186,7 +186,7 @@ export const useChatList = () => {
     return () => {
       if (searchAbortController.current) searchAbortController.current.abort();
     };
-  }, [searchQuery, recentChats]);
+  }, [searchQuery]);
 
   // Auto fetch on mount
   useEffect(() => {
@@ -308,7 +308,7 @@ export const useChatList = () => {
       if (response?.success) {
         setRecentChats((prevChats) =>
           prevChats.map((chat) =>
-            chat.channelId === channelId ? { ...chat, isDelete: false } : chat
+            chat.channelId === channelId ? { ...chat, is_deleted: false } : chat
           )
         );
       }

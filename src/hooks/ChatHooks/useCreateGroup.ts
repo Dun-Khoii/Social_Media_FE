@@ -47,7 +47,11 @@ export const useCreateGroup = () => {
       selectedMembers.forEach((member) => {
         formData.append("memberIds", member._id);
       });
-      const response = await createGroupChannel(formData);
+      const response = await createGroupChannel({
+        name: groupName,
+        memberIds: selectedMembers.map((m) => m._id),
+        avatar: groupAvatarFile as File,
+      });
 
       if (response.success) {
         // Reset form

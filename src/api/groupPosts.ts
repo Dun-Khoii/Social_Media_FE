@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadMultipleToMinio } from "./upload";
 
 export interface CreateGroupPostData {
   group_id: string;
@@ -59,14 +60,18 @@ export interface ReportGroupPostData {
 
 // Group Post CRUD operations
 export async function createGroupPost(data: CreateGroupPostData) {
-  const formData = new FormData();
-  formData.append("group_id", data.group_id);
-  formData.append("content", data.content);
-  if (data.media) {
-    data.media.forEach((file) => formData.append("media", file));
+  let uploaded;
+  if (data.media && data.media.length > 0) {
+    const urls = await uploadMultipleToMinio(data.media, "posts");
+    uploaded = urls.map((url, i) => ({
+      url,
+      media_type: data.media[i].type.startsWith("video") ? "video" : "image",
+    }));
   }
-  return api.post("/group-post", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+  return api.post("/group-post", {
+    group_id: data.group_id,
+    content: data.content,
+    media: uploaded,
   });
 }
 

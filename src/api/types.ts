@@ -32,7 +32,7 @@ export interface User {
   EmailVerified: boolean;
   PhoneVerified: boolean;
   isBlocked: boolean;
-  isDeleted: boolean;
+  is_deleted: boolean;
   createdAt: string;
   updatedAt: string;
   cover_photo_url: string;

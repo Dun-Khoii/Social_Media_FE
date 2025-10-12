@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadOneToMinio } from "./upload";
 
 export interface createChatChannel {
   userAId: string;
@@ -7,7 +8,7 @@ export interface createChatChannel {
 
 export interface createGroupChannel {
   name: string;
-  avatar?: string;
+  avatar?: File;
   memberIds: string[];
 }
 
@@ -49,9 +50,16 @@ export async function creatChannelPrivate(data: createChatChannel) {
 }
 
 // Create group channel
-export async function createGroupChannel(data: FormData) {
+export async function createGroupChannel(data: createGroupChannel) {
   try {
-    const res = await api.post("/channels/group", data);
+    const payload: Record<string, any> = {};
+    payload.name = data.name;
+    payload.memberIds = data.memberIds;
+    if (data.avatar) {
+      const resImg = await uploadOneToMinio(data.avatar, "channels");
+      payload.url = resImg;
+    }
+    const res = await api.post("/channels/group", payload);
     return res.data;
   } catch (error) {
     console.error("Error creating group channel:", error);
@@ -120,13 +128,8 @@ export async function updateGroupChannelName(
 export async function updateGroupChannelAvatar(channelId: string, file: File) {
   try {
     // If data is a File, use FormData to send it
-    const formData = new FormData();
-    formData.append("avatar", file);
-    const response = await api.put(`/channels/${channelId}/avatar`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const resUrl = await uploadOneToMinio(file, "channels");
+    const response = await api.put(`/channels/${channelId}/avatar`, { url: resUrl });
     return response.data;
   } catch (error) {
     console.error("Error updating group avatar:", error);

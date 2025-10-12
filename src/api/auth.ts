@@ -1,4 +1,5 @@
 import api from "./axios";
+import { uploadOneToMinio } from "./upload";
 
 export interface RegisterData {
   email: string;
@@ -104,27 +105,13 @@ export async function updateProfile(data: UpdateProfileData) {
 }
 
 export async function updateAvatar(data: UpdateAvatarData) {
-  const formData = new FormData();
-  formData.append("file", data.file); // Đổi từ "avatar" thành "file" theo API mới
-
-  // Sử dụng endpoint đã xác nhận từ BE
-  return api.post("/user/avatar", formData, {
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
+  const res = await uploadOneToMinio(data.file, "avatars");
+  return api.post("/user/avatar", { url: res });
 }
 
 export async function updateCoverPhoto(data: UpdateCoverPhotoData) {
-  const formData = new FormData();
-  formData.append("file", data.file); // Đổi tên field để phù hợp với BE
-
-  return api.post("/user/background", formData, {
-    // Đổi method và đường dẫn
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
-  });
+  const res = await uploadOneToMinio(data.file, "coverphotos");
+  return api.post("/user/background", { url: res });
 }
 
 export async function deleteAccount(password: string) {

@@ -72,6 +72,11 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
         handleClose();
         toast.success("Post created successfully!");
       } catch (error) {
+        Swal.fire({
+          icon: "error",
+          title: "Failed to create post",
+          text: "Please try again.",
+        });
         console.error("Error creating post:", error);
         setError("Cannot create post. Please try again.");
       } finally {

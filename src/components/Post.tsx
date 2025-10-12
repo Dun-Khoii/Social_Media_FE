@@ -403,7 +403,7 @@ const Post = ({
           </motion.div>
         )}
         {/* Post Header */}
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between mb-4 space-x-2">
           <Link
             to={`/profile/${post.author._id}`}
             className="flex items-start space-x-3"
