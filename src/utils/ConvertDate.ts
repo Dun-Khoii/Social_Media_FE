@@ -7,9 +7,9 @@ export const formatDate = (dateString: string) => {
   const diffInMinutes = Math.floor(diffMs / (1000 * 60));
   const diffInHours = Math.floor(diffMs / (1000 * 60 * 60));
 
-  if (diffInMinutes < 1) return "Vừa xong";
-  if (diffInMinutes < 60) return `${diffInMinutes} phút trước`;
-  if (diffInHours < 24) return `${diffInHours} giờ trước`;
+  if (diffInMinutes < 1) return "Now";
+  if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
+  if (diffInHours < 24) return `${diffInHours} hours ago`;
 
   const yesterday = new Date();
   yesterday.setDate(now.getDate() - 1);
@@ -18,14 +18,14 @@ export const formatDate = (dateString: string) => {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear()
   ) {
-    return `Hôm qua lúc ${date.toLocaleTimeString("vi-VN", {
+    return `Yesterday at ${date.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
   }
 
   // Hiển thị ngày + giờ đầy đủ
-  return date.toLocaleString("vi-VN", {
+  return date.toLocaleString("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

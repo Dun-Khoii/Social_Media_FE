@@ -96,7 +96,7 @@ const GroupManagementPage: React.FC = () => {
                   url: item.url,
                   type: item.type,
                 })) || [],
-              time: new Date(post.created_at).toLocaleString(),
+              time: new Date(post.createdAt).toLocaleString(),
               likes: Math.floor(Math.random() * 100),
               shares: Math.floor(Math.random() * 10),
               reactions: post.reactions || [],

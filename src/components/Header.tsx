@@ -1,17 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  Search,
-  Bell,
-  ChevronDown,
-  User,
-  Settings,
-  LogOut,
-  BarChart3,
-  Moon,
-  Sun,
-  Menu,
-} from "lucide-react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Search, Bell, ChevronDown, User, Settings, LogOut, BarChart3, Moon, Sun, Menu } from "lucide-react";
 import { Menu as HeadlessMenu } from "@headlessui/react";
 import { motion, AnimatePresence } from "framer-motion";
 import PekodaLogo from "./PekodaLogo";
@@ -21,6 +10,7 @@ import Avatar from "./Avatar";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotification } from "../hooks/useNotification";
 import SettingsPopup from "./SettingsPopup";
+import Swal from "sweetalert2";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -34,6 +24,15 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   const { user, logout } = useAuth();
   const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
+  const location = useLocation();
+
+  const handleHomeClick = () => {
+    if (location.pathname === "/") {
+      window.location.reload();
+    } else {
+      navigate("/");
+    }
+  };
 
   useEffect(() => {
     const q = searchParams.get("query");
@@ -44,21 +43,47 @@ const Header = ({ onMenuClick }: HeaderProps) => {
     event.preventDefault();
 
     if (searchQuery.trim()) {
-      const searchUrl = `/search?query=${encodeURIComponent(
-        searchQuery.trim()
-      )}`;
+      const searchUrl = `/search?query=${encodeURIComponent(searchQuery.trim())}`;
 
       navigate(searchUrl);
     }
   };
+  const handleLogout = async () => {
+    try {
+      const res = await Swal.fire({
+        icon: "warning",
+        title: "Logout",
+        text: "Are you sure you want to log out?",
+        showCancelButton: true,
+        confirmButtonText: "Yes, log out",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        reverseButtons: true,
+      });
+
+      if (res.isConfirmed) {
+        await logout();
+        Swal.fire({
+          icon: "success",
+          title: "Logged out",
+          text: "You have been logged out successfully.",
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      }
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Something went wrong while logging out.",
+      });
+      console.error(error);
+    }
+  };
+
   // Sử dụng useNotification hook để quản lý thông báo real-time
-  const {
-    newNotifications,
-    unreadCount,
-    markNotificationAsRead,
-    markAllAsRead,
-    isConnected,
-  } = useNotification();
+  const { newNotifications, unreadCount, markNotificationAsRead, markAllAsRead, isConnected } = useNotification();
 
   return (
     <motion.header
@@ -86,14 +111,11 @@ const Header = ({ onMenuClick }: HeaderProps) => {
 
             <motion.div
               className="cursor-pointer flex items-center space-x-2"
-              onClick={() => navigate("/")}
+              onClick={handleHomeClick}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              <motion.div
-                whileHover={{ rotate: 5 }}
-                transition={{ type: "spring", stiffness: 300 }}
-              >
+              <motion.div whileHover={{ rotate: 5 }} transition={{ type: "spring", stiffness: 300 }}>
                 <PekodaLogo size="sm" showText={false} />
               </motion.div>
               <span className="text-base hidden md:block md:text-lg font-bold text-gray-900 dark:text-white font-poppins">
@@ -197,11 +219,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                       <div className="flex items-center justify-between">
                         <h3 className="text-lg font-bold text-gray-900 dark:text-white font-poppins">
                           Notifications
-                          {isConnected && (
-                            <span className="ml-2 text-xs text-green-500">
-                              ●
-                            </span>
-                          )}
+                          {isConnected && <span className="ml-2 text-xs text-green-500">●</span>}
                         </h3>
                         {unreadCount > 0 && (
                           <motion.button
@@ -218,9 +236,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                     <div className="max-h-96 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-700 scrollbar-track-transparent">
                       {newNotifications.length === 0 ? (
                         <div className="p-8 text-center">
-                          <p className="text-gray-500 dark:text-gray-400">
-                            No new notifications
-                          </p>
+                          <p className="text-gray-500 dark:text-gray-400">No new notifications</p>
                         </div>
                       ) : (
                         newNotifications.map((notification) => (
@@ -230,9 +246,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                               backgroundColor: "rgba(147, 51, 234, 0.05)",
                             }}
                             className={`p-4 transition-colors cursor-pointer ${
-                              !notification.is_read
-                                ? "bg-purple-50/50 dark:bg-purple-900/20"
-                                : ""
+                              !notification.is_read ? "bg-purple-50/50 dark:bg-purple-900/20" : ""
                             }`}
                             onClick={() => {
                               markNotificationAsRead(notification._id);
@@ -247,24 +261,16 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                           >
                             <div className="flex items-start space-x-3">
                               {notification.type !== "system" && (
-                              <Avatar
-                                src={
-                                  notification.from_user?.avatar_url ||
-                                  notification.user_id?.avatar_url
-                                }
-                                name={
-                                  notification.from_user?.fullName || "System"
-                                }
-                                size="sm"
-                              />)}
+                                <Avatar
+                                  src={notification.from_user?.avatar_url || notification.user_id?.avatar_url}
+                                  name={notification.from_user?.fullName || "System"}
+                                  size="sm"
+                                />
+                              )}
                               <div className="flex-1">
-                                <p className="text-sm text-gray-900 dark:text-white">
-                                  {notification.content}
-                                </p>
+                                <p className="text-sm text-gray-900 dark:text-white">{notification.content}</p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                  {new Date(
-                                    notification.updatedAt
-                                  ).toLocaleString("vi-VN")}
+                                  {new Date(notification.updatedAt).toLocaleString("vi-VN")}
                                 </p>
                               </div>
                               {!notification.is_read && (
@@ -325,11 +331,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 >
                   <div className="p-4 border-b border-white/20 dark:border-gray-700/50 bg-gradient-to-r from-purple-500/10 to-pink-500/10">
                     <div className="flex items-center space-x-3">
-                      <Avatar
-                        src={user?.avatar_url}
-                        alt={user?.fullName}
-                        size="md"
-                      />
+                      <Avatar src={user?.avatar_url} alt={user?.fullName} size="md" />
                       <div>
                         <h4 className="font-semibold text-gray-900 dark:text-white max-w-[130px] truncate">
                           {user?.fullName}
@@ -349,9 +351,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                           }`}
                         >
                           <User className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">
-                            My profile
-                          </span>
+                          <span className="text-gray-900 dark:text-white">My profile</span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -366,9 +366,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                           }`}
                         >
                           <BarChart3 className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">
-                            Ad Management
-                          </span>
+                          <span className="text-gray-900 dark:text-white">Ad Management</span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -383,9 +381,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                           }`}
                         >
                           <Settings className="w-5 h-5 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">
-                            Setting
-                          </span>
+                          <span className="text-gray-900 dark:text-white">Setting</span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -396,15 +392,13 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                       {({ active }) => (
                         <motion.button
                           whileHover={{ x: 5 }}
-                          onClick={logout}
+                          onClick={handleLogout}
                           className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-all duration-200 ${
                             active ? "bg-white/50 dark:bg-gray-700/50" : ""
                           }`}
                         >
                           <LogOut className="w-5 h-5 text-red-500" />
-                          <span className="text-red-600 dark:text-red-400">
-                            Log out
-                          </span>
+                          <span className="text-red-600 dark:text-red-400">Log out</span>
                         </motion.button>
                       )}
                     </HeadlessMenu.Item>
@@ -417,18 +411,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
       </div>
 
       {/* Click outside to close notifications */}
-      {showNotifications && (
-        <div
-          className="fixed inset-0 z-30"
-          onClick={() => setShowNotifications(false)}
-        />
-      )}
-      {showSettingsPopup && (
-        <SettingsPopup
-          isOpen={showSettingsPopup}
-          onClose={() => setShowSettingsPopup(false)}
-        />
-      )}
+      {showNotifications && <div className="fixed inset-0 z-30" onClick={() => setShowNotifications(false)} />}
+      {showSettingsPopup && <SettingsPopup isOpen={showSettingsPopup} onClose={() => setShowSettingsPopup(false)} />}
     </motion.header>
   );
 };
