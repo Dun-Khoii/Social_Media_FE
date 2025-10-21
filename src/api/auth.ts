@@ -7,6 +7,7 @@ export interface RegisterData {
   password: string;
   gender: string;
   dateOfBirth: Date; // YYYY-MM-DD
+  location: string;
 }
 
 export interface LoginData {

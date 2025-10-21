@@ -1,10 +1,10 @@
-import React, { useState, useCallback } from "react";
-import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
-import { validateEmail } from "../utils/validation";
-import { LoginData } from "../api";
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import { LoginData } from "../api";
 import { useAuth } from "../contexts/AuthContext";
-import VerificationPrompt from "./VerificationPrompt";
+import { validateEmail } from "../utils/validation";
 
 interface LoginFormProps {
   onToggleMode: () => void;
@@ -50,18 +50,13 @@ const InputField = React.memo(
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   }) => {
     const getInputClassName = (hasError: boolean, extraClasses = "") => {
-      const errorClasses = hasError
-        ? FIELD_CLASSES.error
-        : FIELD_CLASSES.normal;
+      const errorClasses = hasError ? FIELD_CLASSES.error : FIELD_CLASSES.normal;
       return `${FIELD_CLASSES.base} ${errorClasses} ${FIELD_CLASSES.focus} ${extraClasses}`;
     };
 
     return (
       <div className="space-y-1">
-        <label
-          htmlFor={name}
-          className="block text-xs sm:text-sm font-medium text-gray-700"
-        >
+        <label htmlFor={name} className="block text-xs sm:text-sm font-medium text-gray-700">
           {label}
         </label>
         <div className="relative">
@@ -74,26 +69,13 @@ const InputField = React.memo(
             name={name}
             value={value}
             onChange={onChange}
-            className={getInputClassName(
-              !!error,
-              rightElement
-                ? "pl-8 sm:pl-10 pr-8 sm:pr-10"
-                : "pl-8 sm:pl-10 pr-3"
-            )}
+            className={getInputClassName(!!error, rightElement ? "pl-8 sm:pl-10 pr-8 sm:pr-10" : "pl-8 sm:pl-10 pr-3")}
             placeholder={placeholder}
-            autoComplete={
-              name === "email"
-                ? "email"
-                : name === "password"
-                ? "current-password"
-                : "off"
-            }
+            autoComplete={name === "email" ? "email" : name === "password" ? "current-password" : "off"}
           />
           {rightElement}
         </div>
-        {error && (
-          <p className="text-xs text-red-600 animate-slide-up">{error}</p>
-        )}
+        {error && <p className="text-xs text-red-600 animate-slide-up">{error}</p>}
       </div>
     );
   }
@@ -171,6 +153,11 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
         return;
       }
     } catch (error: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Login Failed",
+        text: error.response?.data?.message || "Invalid login credentials",
+      });
       console.error("Login error:", error);
       handleApiError(error, "Invalid login credentials");
     } finally {
@@ -182,12 +169,8 @@ const LoginForm = ({ onToggleMode }: LoginFormProps) => {
     <form onSubmit={handleSubmit} className="space-y-3 font-sans">
       {/* Header */}
       <div className="text-center mb-4">
-        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">
-          Login
-        </h3>
-        <p className="text-gray-600 mt-1 text-sm">
-          Access your DailyVibe account
-        </p>
+        <h3 className="text-lg sm:text-xl font-semibold text-gray-900 font-poppins">Login</h3>
+        <p className="text-gray-600 mt-1 text-sm">Access your DailyVibe account</p>
       </div>
 
       {/* General Error Message */}
