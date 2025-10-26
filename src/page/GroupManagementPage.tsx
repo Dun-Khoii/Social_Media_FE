@@ -128,6 +128,7 @@ const GroupManagementPage: React.FC = () => {
     coverImage: group.cover_url,
     lastActivity: group.lastActivity,
     unreadPosts: group.unreadPosts || 0,
+    isJoined: group.isJoined ?? true,
   }));
 
   const adminCount = mappedGroups.filter(

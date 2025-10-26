@@ -108,8 +108,7 @@ const JoinRequestList: React.FC<JoinRequestListProps> = ({
   };
 
   const handleViewProfile = (userId: string) => {
-    // TODO: Navigate to user profile or open profile modal
-    console.log('View profile:', userId);
+    window.open(`/profile/${userId}`);
   };
 
   const formatRequestDate = (dateString: string) => {
@@ -126,12 +125,6 @@ const JoinRequestList: React.FC<JoinRequestListProps> = ({
     
     return date.toLocaleDateString();
   };
-
-  // Mock function for mutual friends - replace with real API call
-  // const getMutualFriendsCount = (userId: string) => {
-  //   // TODO: Implement API call to get mutual friends count
-  //   return Math.floor(Math.random() * 10);
-  // };
 
   if (loading) {
     return (

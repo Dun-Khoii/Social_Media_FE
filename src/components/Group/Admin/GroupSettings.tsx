@@ -13,6 +13,7 @@ import {
 import { updateGroup, UpdateGroupData, deleteGroup } from "../../../api/groups";
 import DeleteConfirmationModal from "../PopupNoti/DeleteConfirmationModal";
 import SuccessModal from "../PopupNoti/SuccessModal";
+import ImageCropModal from "../../ImageCropModal";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 
@@ -23,7 +24,7 @@ interface GroupSettingsProps {
     description: string;
     coverImage: string;
     privacy?: "Public" | "Private";
-    post_approval?: boolean;
+    postApproval?: boolean;
   };
   onSave?: (updatedGroup: any) => void;
   onDelete?: () => void;
@@ -39,9 +40,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
   const [description, setDescription] = useState(group.description);
   const [coverImage, setCoverImage] = useState(group.coverImage);
   const [privacy, setPrivacy] = useState(group.privacy || "Public");
-  const [postApproval, setPostApproval] = useState(
-    group.post_approval || false
-  );
+  const [postApproval, setPostApproval] = useState(group.postApproval || false);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -54,6 +53,9 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
   const [successTitle, setSuccessTitle] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [tempImageSrc, setTempImageSrc] = useState<string | null>(null);
+
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -65,6 +67,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
           text: "Please select an image smaller than 5MB.",
           showConfirmButton: true,
         });
+        event.target.value = "";
         return;
       }
 
@@ -76,18 +79,33 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
           text: "Please select an image file.",
           showConfirmButton: true,
         });
+        event.target.value = "";
         return;
       }
-
-      setSelectedFile(file);
-
       const reader = new FileReader();
       reader.onload = (e) => {
         const result = e.target?.result as string;
-        setPreviewImage(result);
+        setTempImageSrc(result);
+        setShowCropModal(true);
       };
       reader.readAsDataURL(file);
+      event.target.value = "";
     }
+  };
+  const handleCropComplete = (croppedBlob: Blob) => {
+    // Convert blob to file
+    const file = new File([croppedBlob], "cover-image.jpg", {
+      type: "image/jpeg",
+    });
+    setSelectedFile(file);
+
+    // Create preview URL
+    const previewUrl = URL.createObjectURL(croppedBlob);
+    setPreviewImage(previewUrl);
+  };
+  const handleCropModalClose = () => {
+    setShowCropModal(false);
+    setTempImageSrc(null);
   };
 
   const handleSave = async () => {
@@ -101,12 +119,20 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
         post_approval: postApproval,
       };
 
-      // Chỉ thêm media nếu có file mới được chọn
       if (selectedFile) {
         updateData.media = [selectedFile];
       }
 
       const response = await updateGroup(group.id.toString(), updateData);
+
+      const newCoverImage =
+        response.data.group.coverImage ||
+        response.data.group.cover_url ||
+        response.data.group.cover_image;
+
+      if (newCoverImage) {
+        setCoverImage(newCoverImage);
+      }
 
       if (onSave) {
         onSave(response.data.group);
@@ -116,7 +142,6 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
       setPreviewImage(null);
       setSelectedFile(null);
 
-      // Show success modal instead of alert
       setSuccessTitle("Update Successful");
       setSuccessMessage("Group settings have been updated successfully!");
       setShowSuccessModal(true);
@@ -143,7 +168,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
     setDescription(group.description);
     setCoverImage(group.coverImage);
     setPrivacy(group.privacy || "Public");
-    setPostApproval(group.post_approval || false);
+    setPostApproval(group.postApproval || false);
     setPreviewImage(null);
     setSelectedFile(null);
     setIsEditing(false);
@@ -170,7 +195,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
       let errorMessage = "Failed to delete group. Please try again.";
 
       if (error.response?.status === 403) {
-        errorMessage = "You don't have permission to delete this group.";
+        errorMessage = "Only the group creator can delete the group.";
       } else if (error.response?.status === 404) {
         errorMessage = "Group not found.";
       } else if (error.response?.data?.error) {
@@ -224,7 +249,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
               Cover Image
             </label>
             <div className="relative">
-              <div className="w-full h-32 bg-gray-200 dark:bg-gray-700 rounded-xl overflow-hidden">
+              <div className="w-full h-72 bg-gray-200 dark:bg-gray-700 rounded-xl overflow-hidden">
                 <img
                   src={previewImage || coverImage}
                   alt="Group cover"
@@ -464,7 +489,15 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({
           )}
         </div>
       </div>
-
+      {tempImageSrc && (
+        <ImageCropModal
+          isOpen={showCropModal}
+          imageSrc={tempImageSrc}
+          onClose={handleCropModalClose}
+          onCropComplete={handleCropComplete}
+          aspectRatio={16 / 5.5}
+        />
+      )}
       {/* Delete Confirmation Modal */}
       <DeleteConfirmationModal
         isOpen={showDeleteModal}

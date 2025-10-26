@@ -423,7 +423,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     zoomMediaGallery(mediaObjects, index);
   };
   if (isDeleted) return null;
-
   return (
     <div
       ref={postRef}

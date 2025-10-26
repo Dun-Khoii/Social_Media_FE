@@ -379,13 +379,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         action: "transfer_creator",
         new_creator_id: selectedTransferMember.id,
       });
-      await fetchMembers();
-      console.log(
-        `Successfully transferred creator role to ${selectedTransferMember.id}`
-      );
-
-      setShowTransferModal(false);
-      setSelectedTransferMember(null);
     } catch (error) {
       console.error("Failed to transfer creator role:", error);
       throw error;

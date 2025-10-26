@@ -11,6 +11,7 @@ import {
   Newspaper,
   Crown,
   Home,
+  Flag,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import MediaTab from "../components/Group/Tabs/MediaTab";
@@ -18,12 +19,18 @@ import MembersTab from "../components/Group/Tabs/MembersTab";
 import PostsTab from "../components/Group/Tabs/PostsTab";
 import AboutTab from "../components/Group/Tabs/AboutTab";
 import { useTheme } from "../contexts/ThemeContext";
-import { getGroupDetail, leaveGroup, requestJoinGroup } from "../api/groups";
+import {
+  getGroupDetail,
+  leaveGroup,
+  requestJoinGroup,
+  reportGroup,
+} from "../api/groups";
 import { getAllPostsInGroup } from "../api/groupPosts";
 import { getGroupPostCommentCount } from "../api/comments";
 import GroupCommentPopup from "../components/Group/GroupCommentPopup";
 import LeaveGroupModal from "../components/Group/PopupNoti/LeaveGroupModal";
 import JoinGroupModal from "../components/Group/PopupNoti/JoinGroupModal";
+import ReportGroupModal from "../components/Group/PopupNoti/ReportGroupModal";
 
 const GroupPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -48,6 +55,9 @@ const GroupPage: React.FC = () => {
 
   const [selectedGroupPost, setSelectedGroupPost] = useState<any>(null);
   const [showGroupCommentPopup, setShowGroupCommentPopup] = useState(false);
+
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
 
   const currentUser = user
     ? {
@@ -294,6 +304,26 @@ const GroupPage: React.FC = () => {
     setShowGroupCommentPopup(true);
   };
 
+  //Handle report group
+  const handleReportGroup = async (reportType: string, reason: string) => {
+    if (!groupId || reportLoading) return;
+
+    setReportLoading(true);
+
+    try {
+      await reportGroup({
+        group_id: groupId,
+        reportType: reportType as any,
+        reason: reason,
+      });
+      
+    } catch (error: any) {
+      throw error;
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
   const allGroupMedia = groupPosts.flatMap((post) =>
     (post.media || []).map((item: any, idx: number) => ({
       id: `${post.id}_${idx}`,
@@ -359,7 +389,7 @@ const GroupPage: React.FC = () => {
   if (isAdminRoute) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:via-gray-800 dark:to-white/50 transition-all duration-300">
-        {/* Header for Admin View - Updated with blur effect */}
+        {/* Header for Admin View*/}
         <div className="sticky top-0 z-50 backdrop-blur-xl bg-white/70 dark:bg-gray-800/70 border-b border-white/20 dark:border-gray-700/50 px-4 lg:px-6 py-4 shadow-lg">
           <div className="max-w-4xl mx-auto flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -439,7 +469,7 @@ const GroupPage: React.FC = () => {
         <div className="max-w-4xl mx-auto px-4 lg:px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <button
-              onClick={() => navigate("/home")}
+              onClick={() => navigate("/")}
               className="p-2 text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
               title="Home"
             >
@@ -457,8 +487,15 @@ const GroupPage: React.FC = () => {
               {groupInfo?.name}
             </h1>
           </div>
-          <div className="flex items-center">
-            {/* Update Admin Panel Button */}
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => setShowReportModal(true)}
+              className="p-2 text-gray-700 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors"
+              title="Report Group"
+            >
+              <Flag className="w-5 h-5" />
+            </button>
+            {/* Admin Panel Button */}
             {groupInfo?.isAdmin && (
               <button
                 onClick={() => navigate("admin")}
@@ -476,7 +513,7 @@ const GroupPage: React.FC = () => {
         {/* Group Cover & Info */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden mb-6">
           {/* Cover Image */}
-          <div className="relative h-48 md:h-64">
+          <div className="relative h-48 md:h-72">
             <img
               src={groupInfo.coverImage}
               alt="Group cover"
@@ -600,6 +637,15 @@ const GroupPage: React.FC = () => {
         onClose={() => setShowLeaveModal(false)}
         onConfirm={handleLeaveGroup}
         loading={leaveLoading}
+        groupName={groupInfo?.name || ""}
+      />
+
+      {/* Report Group Modal */}
+      <ReportGroupModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        onConfirm={handleReportGroup}
+        loading={reportLoading}
         groupName={groupInfo?.name || ""}
       />
     </div>
