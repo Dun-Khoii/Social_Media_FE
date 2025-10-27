@@ -37,6 +37,7 @@ import wowIcon from "../../icons/wow.png";
 import sadIcon from "../../icons/sad.png";
 import angryIcon from "../../icons/angry.png";
 import { formatDate } from "../../utils/ConvertDate";
+import PostPopup from "../PostPopup";
 
 type GroupPost = {
   id: string;
@@ -423,7 +424,7 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
     zoomMediaGallery(mediaObjects, index);
   };
   if (isDeleted) return null;
-
+  console.log("Rendering GroupPostCard for post ID:", post);
   return (
     <div
       ref={postRef}

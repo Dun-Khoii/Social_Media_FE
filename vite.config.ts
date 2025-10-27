@@ -26,12 +26,12 @@ export default defineConfig({
     include: ["react", "react-dom"],
     exclude: ["lucide-react"],
   },
-  server: {
-    host: true,
-    port: 5173,
-    hmr: {
-      host: "dailyvibe.local",
-      protocol: "wss",
-    },
-  },
+  // server: {
+  //   host: true,
+  //   port: 5173,
+  //   hmr: {
+  //     host: "dailyvibe.local",
+  //     protocol: "wss",
+  //   },
+  // },
 });

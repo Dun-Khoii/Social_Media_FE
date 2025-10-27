@@ -1,13 +1,13 @@
+import { motion } from "framer-motion";
+import { ArrowLeft, Phone, Video, X } from "lucide-react";
 import React from "react";
-import { ArrowLeft, Phone, Video, X, MoreVertical } from "lucide-react";
-import MessageInput from "./MessageInput";
-import Avatar from "../Avatar";
+import { Link } from "react-router-dom";
+import { CallType } from "../../config/agora.config";
+import { useAuth } from "../../contexts/AuthContext";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { Message } from "../../hooks/ChatHooks/useConversation";
-import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import { CallType } from "../../config/agora.config";
+import Avatar from "../Avatar";
+import MessageInput from "./MessageInput";
 
 interface ChatPrivateProps {
   selectedChat: ChatItem;
@@ -49,13 +49,11 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
   handleFileChange,
   removeSelectedFile,
   fileInputRef,
-  startCall
+  startCall,
 }) => {
   const { user } = useAuth();
   // Get other user from members (for private chat)
-  const otherUser = selectedChat.members?.find(
-    (member: any) => member.userId._id !== user?._id
-  )?.userId;
+  const otherUser = selectedChat.members?.find((member: any) => member.userId._id !== user?._id)?.userId;
 
   return (
     <>
@@ -63,10 +61,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
       <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-3 text-white">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <button
-              onClick={handleBackToList}
-              className="p-1 hover:bg-white/20 rounded-lg transition-colors"
-            >
+            <button onClick={handleBackToList} className="p-1 hover:bg-white/20 rounded-lg transition-colors">
               <ArrowLeft className="w-4 h-4" />
             </button>
 
@@ -82,12 +77,8 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
             </Link>
 
             <div className="flex-1">
-              <h3 className="font-semibold text-sm">
-                {selectedChat.name || otherUser?.fullName || "Unknown User"}
-              </h3>
-              <p className="text-xs text-white/80">
-                {selectedChat.isOnline ? "Online" : selectedChat.lastActive}
-              </p>
+              <h3 className="font-semibold text-sm">{selectedChat.name || otherUser?.fullName || "Unknown User"}</h3>
+              <p className="text-xs text-white/80">{selectedChat.isOnline ? "Online" : selectedChat.lastActive}</p>
             </div>
           </div>
 
@@ -145,9 +136,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
           <div className="flex justify-center items-center h-full">
             <div className="flex flex-col items-center gap-2">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Message loading...
-              </p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Message loading...</p>
             </div>
           </div>
         ) : (
@@ -157,9 +146,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
               <div className="flex justify-center py-4">
                 <div className="flex items-center gap-2">
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
-                  <p className="text-xs text-gray-500">
-                    Loading more messages...
-                  </p>
+                  <p className="text-xs text-gray-500">Loading more messages...</p>
                 </div>
               </div>
             )}
@@ -170,9 +157,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                   const isConsecutive =
                     index > 0 &&
                     messages[index - 1].sender === msg.sender &&
-                    new Date(messages[index - 1].time).getTime() -
-                      new Date(msg.time).getTime() <
-                      300000; // 5 minutes
+                    new Date(messages[index - 1].time).getTime() - new Date(msg.time).getTime() < 300000; // 5 minutes
 
                   return (
                     <motion.div
@@ -180,9 +165,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2 }}
-                      className={`flex ${
-                        msg.sender === "me" ? "justify-end" : "justify-start"
-                      }`}
+                      className={`flex ${msg.sender === "me" ? "justify-end" : "justify-start"}`}
                     >
                       <div
                         className={`flex ${
@@ -200,9 +183,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                           </div>
                         )}
 
-                        {msg.sender !== "me" && isConsecutive && (
-                          <div className="w-6" />
-                        )}
+                        {msg.sender !== "me" && isConsecutive && <div className="w-6" />}
 
                         <div className="flex flex-col">
                           {/* Message bubble */}
@@ -214,27 +195,20 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                             }`}
                           >
                             {/* Text content */}
-                            {msg.text && (
-                              <p className="whitespace-pre-wrap">{msg.text}</p>
-                            )}
+                            {msg.text && <p className="whitespace-pre-wrap break-all">{msg.text}</p>}
 
                             {/* Media content */}
                             {msg.media && msg.media.length > 0 && (
                               <div className="mt-2 space-y-2">
                                 {msg.media.map((file, mediaIndex) => (
-                                  <div
-                                    key={mediaIndex}
-                                    className="rounded-lg overflow-hidden"
-                                  >
+                                  <div key={mediaIndex} className="rounded-lg overflow-hidden">
                                     {file.type.startsWith("image") ? (
                                       <img
                                         src={file.url}
                                         alt={`Hình ảnh ${mediaIndex + 1}`}
                                         loading="lazy"
                                         className="max-w-full h-auto rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
-                                        onClick={() =>
-                                          window.open(file.url, "_blank")
-                                        }
+                                        onClick={() => window.open(file.url, "_blank")}
                                       />
                                     ) : (
                                       <video
@@ -255,9 +229,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                           {/* Timestamp */}
                           <p
                             className={`text-xs mt-1 px-1 ${
-                              msg.sender === "me"
-                                ? "text-right text-gray-500"
-                                : "text-left text-gray-500"
+                              msg.sender === "me" ? "text-right text-gray-500" : "text-left text-gray-500"
                             }`}
                           >
                             {msg.time}
@@ -281,9 +253,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
                   {selectedChat.name || otherUser?.fullName || "Unknown User"}
                 </h3>
                 <p className="text-gray-500 dark:text-gray-400 mb-4">
-                  You and{" "}
-                  {selectedChat.name || otherUser?.fullName || "this person"}{" "}
-                  are connected on Social Media
+                  You and {selectedChat.name || otherUser?.fullName || "this person"} are connected on Social Media
                 </p>
                 <p className="text-sm text-gray-400 dark:text-gray-500">
                   Start with a message to start the conversation.
@@ -304,9 +274,7 @@ const ChatPrivate: React.FC<ChatPrivateProps> = ({
         removeSelectedFile={removeSelectedFile}
         handleSendMessage={handleSendMessage}
         fileInputRef={fileInputRef}
-        placeholder={`Nhắn tin cho ${
-          selectedChat.name || otherUser?.fullName || "người này"
-        }...`}
+        placeholder={`Nhắn tin cho ${selectedChat.name || otherUser?.fullName || "người này"}...`}
       />
     </>
   );

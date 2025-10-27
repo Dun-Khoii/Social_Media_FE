@@ -1,10 +1,10 @@
+import { motion } from "framer-motion";
+import { CheckCircle, Loader2, Mail, Send } from "lucide-react";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, ArrowLeft, Send, Loader2, CheckCircle } from "lucide-react";
-import { motion } from "framer-motion";
+import { forgotPassword } from "../api";
 import PekodaLogo from "../components/PekodaLogo";
 import { validateEmail } from "../utils/validation";
-import { forgotPassword } from "../api";
 
 const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
@@ -60,12 +60,9 @@ const ForgotPasswordPage: React.FC = () => {
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-8 h-8 text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 font-poppins">
-              Email Sent!
-            </h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4 font-poppins">Email Sent!</h2>
             <p className="text-gray-600 mb-6 leading-relaxed">
-              We have sent password reset instructions to{" "}
-              <strong>{email}</strong>. Please check your inbox.
+              We have sent password reset instructions to <strong>{email}</strong>. Please check your inbox.
             </p>
             <div className="space-y-3">
               <button
@@ -117,18 +114,10 @@ const ForgotPasswordPage: React.FC = () => {
           {/* Header */}
           <div className="bg-gradient-to-r from-[#431c66] via-[#6a0dad] to-[#a83279] p-6 text-center relative">
             <div className="mb-4">
-              <PekodaLogo
-                size="md"
-                showText={false}
-                className="animate-pulse-slow"
-              />
+              <PekodaLogo size="md" showText={false} className="animate-pulse-slow" />
             </div>
-            <h1 className="text-2xl font-bold text-white mb-2 font-poppins">
-              Forgot Password?
-            </h1>
-            <p className="text-white/90 text-sm">
-              Enter your email to receive password reset instructions
-            </p>
+            <h1 className="text-2xl font-bold text-white mb-2 font-poppins">Forgot Password?</h1>
+            <p className="text-white/90 text-sm">Enter your email to receive password reset instructions</p>
           </div>
 
           {/* Form */}
@@ -141,10 +130,7 @@ const ForgotPasswordPage: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium text-gray-700 mb-2"
-                >
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                   Email Address
                 </label>
                 <div className="relative">
@@ -157,9 +143,7 @@ const ForgotPasswordPage: React.FC = () => {
                     value={email}
                     onChange={handleChange}
                     className={`block w-full pl-10 pr-3 py-3 border rounded-xl shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6a0dad] focus:border-transparent transition-all duration-200 ease-in-out hover:shadow-md ${
-                      error
-                        ? "border-red-300 bg-red-50 focus:ring-red-500"
-                        : "border-gray-300 focus:ring-[#6a0dad]"
+                      error ? "border-red-300 bg-red-50 focus:ring-red-500" : "border-gray-300 focus:ring-[#6a0dad]"
                     }`}
                     placeholder="Enter your email"
                     disabled={isLoading}

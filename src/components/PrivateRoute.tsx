@@ -7,11 +7,7 @@ interface PrivateRouteProps {
 const PrivateRoute = ({ children }: PrivateRouteProps) => {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return null;
-  }
-
-  if (!user) {
+  if (!loading && !user) {
     return (window.location.href = "/login");
   }
 

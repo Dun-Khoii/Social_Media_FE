@@ -8,11 +8,7 @@ interface PublicRouteProps {
 const PublicRoute = ({ children }: PublicRouteProps) => {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return null;
-  }
-
-  if (user) {
+  if (!loading && user) {
     return <Navigate to="/" replace />;
   }
 

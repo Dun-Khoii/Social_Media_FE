@@ -99,7 +99,7 @@ export function useMessaging() {
           const urls = await uploadMultipleToMinio(payload.media, "messages");
           uploaded = urls.map((url, i) => ({
             url,
-            media_type: payload.media[i].type.startsWith("video")
+            type: payload.media[i].type.startsWith("video")
               ? "video"
               : "image",
           }));

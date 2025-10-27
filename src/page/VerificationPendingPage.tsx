@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Mail, CheckCircle, ArrowLeft, RefreshCw } from "lucide-react";
-import VerificationPrompt from "../components/VerificationPrompt";
 
 interface LocationState {
   email?: string;

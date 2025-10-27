@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "com.social_media_app",
+      "package_name": "com.social_media_app",
+      "sha256_cert_fingerprints": [
+        "B2:B7:E6:37:9C:33:09:08:7B:B9:20:D5:87:3B:52:AC:9C:3D:B3:0D:6A:32:8D:53:47:1C:A2:71:AC:8E:71:45"
+      ]
+    }
+  }
+]
