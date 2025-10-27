@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Globe, Lock } from "lucide-react";
+import { motion } from "framer-motion";
 import { Post as PostType } from "../api/types";
 import Header from "../components/Header";
 import { searchFriends, searchGroupsQuery, searchPostQuery } from "../api";
 import Avatar from "../components/Avatar";
-import { motion } from "framer-motion";
 import Post from "../components/Post";
 import { useApp } from "../contexts/AppContext";
 import Sidebar from "../components/Sidebar";
 import DrawerSidebar from "../components/DrawerSidebar";
+import GroupCard from "../components/Group/GroupCardGrid";
+
 const SearchResultsPage = () => {
   const { setSelectedPost, setShowCommentPopup } = useApp();
   const navigate = useNavigate();
@@ -24,10 +25,12 @@ const SearchResultsPage = () => {
     users: [],
     groups: [],
   });
+
   const handleCommentClick = (post: PostType) => {
     setSelectedPost(post);
     setShowCommentPopup(true);
   };
+
   const handleMenuClick = () => {
     setIsDrawerOpen(true);
   };
@@ -35,6 +38,7 @@ const SearchResultsPage = () => {
   const handleDrawerClose = () => {
     setIsDrawerOpen(false);
   };
+
   useEffect(() => {
     if (queryFromUrl) {
       const fetchResults = async () => {
@@ -52,7 +56,6 @@ const SearchResultsPage = () => {
           });
         } catch (error) {
           console.error("❌ Search error:", error);
-          // Set empty results on error
           setSearchResults({
             posts: [],
             users: [],
@@ -71,6 +74,23 @@ const SearchResultsPage = () => {
     { id: "users", label: "People", count: searchResults.users.length },
     { id: "groups", label: "Groups", count: searchResults.groups.length },
   ];
+
+  const getRoleIcon = (role: string) => {
+    if (role === "admin") {
+      return (
+        <div className="bg-yellow-100 dark:bg-yellow-900/30 p-1 rounded-full">
+          <svg
+            className="w-3 h-3 text-yellow-600 dark:text-yellow-400"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+        </div>
+      );
+    }
+    return null;
+  };
 
   const renderPosts = () => {
     if (searchResults.posts.length === 0) {
@@ -208,53 +228,31 @@ const SearchResultsPage = () => {
     }
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {searchResults.groups.map((group: any) => (
-          <motion.div
-            key={group._id || group.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={() => navigate(`/group/${group._id}`)}
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border cursor-pointer border-gray-200 dark:border-gray-700 overflow-hidden"
-          >
-            <div className="relative h-32">
-              <img
-                src={group.cover_url || "/asset/default-cover.jpg"}
-                alt={group.name}
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-              <div className="absolute bottom-3 left-3 text-white">
-                <div className="flex items-center space-x-2 mb-1">
-                  <h3 className="font-bold text-lg">{group.name}</h3>
-                  {group.privacy === "Private" ? (
-                    <Lock className="w-4 h-4" />
-                  ) : (
-                    <Globe className="w-4 h-4" />
-                  )}
-                </div>
-                <p className="text-sm text-white/80">
-                  {group.totalMembers || 0} members •{" "}
-                  {group.totalPosts || 0} posts
-                </p>
-              </div>
-            </div>
-            <div className="p-4">
-              <p className="text-gray-600 dark:text-gray-400 text-sm mb-4 line-clamp-2">
-                {group.description}
-              </p>
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => navigate(`/group/${group._id}`)}
-                  className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
-                >
-                  {group.isJoined ? "View Group" : "Join Group"}
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {searchResults.groups.map((group: any) => {
+          const groupCardData = {
+            id: group._id,
+            name: group.name,
+            description: group.description || "",
+            members: group.totalMembers || 0,
+            posts: group.totalPosts || 0,
+            role: group.role || "member",
+            isPrivate: group.privacy === "Private",
+            coverImage: group.cover_url || "/asset/default-cover.jpg",
+            lastActivity: group.lastActivity || new Date().toISOString(),
+            unreadPosts: 0,
+            isJoined: group.isJoined || false,
+          };
+
+          return (
+            <GroupCard
+              key={group._id}
+              group={groupCardData}
+              onClick={() => navigate(`/group/${group._id}`)}
+              getRoleIcon={getRoleIcon}
+            />
+          );
+        })}
       </div>
     );
   };
@@ -275,6 +273,7 @@ const SearchResultsPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#FCCBF0]/20 via-[#FCCBF0] to-[#FF5A57]/10 dark:from-black dark:to-gray-700 transition-colors duration-300">
       <DrawerSidebar isOpen={isDrawerOpen} onClose={handleDrawerClose} />
+      
       {/* Header */}
       <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-screen-2xl px-4">
         <div className="lg:ml-[calc(280px+1.5rem)] lg:mr-[calc(280px+1.5rem)] xl:ml-[calc(300px+1.5rem)] xl:mr-[calc(300px+1.5rem)]">

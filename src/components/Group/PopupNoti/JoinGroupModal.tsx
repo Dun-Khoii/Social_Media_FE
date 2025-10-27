@@ -60,6 +60,15 @@ const JoinGroupModal: React.FC<JoinGroupModalProps> = ({
           errorMessage = "You are already a member of this group.";
         } else if (error.response.data.error.includes("Request sent")) {
           errorMessage = "Join request already sent. Please wait for admin approval.";
+          setNotification({
+            type: 'request_sent',
+            message: errorMessage
+          });
+          // Auto close after 2 seconds
+          setTimeout(() => {
+            onClose();
+          }, 2000);
+          return;
         }
       } else if (error.response?.status === 403) {
         errorMessage = "You are banned from this group and cannot join.";
@@ -96,7 +105,7 @@ const JoinGroupModal: React.FC<JoinGroupModalProps> = ({
       case 'success':
         return 'Welcome!';
       case 'request_sent':
-        return 'Request Sent';
+        return 'Please Wait';
       case 'error':
         return 'Error';
       default:
@@ -226,7 +235,7 @@ const JoinGroupModal: React.FC<JoinGroupModalProps> = ({
           </div>
         )}
 
-        {/* Close button for notification state */}
+        {/* Close button for notification state*/}
         {notification.type === 'error' && (
           <div className="p-6 pt-0">
             <button

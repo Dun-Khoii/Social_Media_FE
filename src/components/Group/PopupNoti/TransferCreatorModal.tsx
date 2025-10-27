@@ -10,7 +10,7 @@ interface TransferCreatorModalProps {
   groupName: string;
 }
 
-type NotificationType = 'success' | 'error' | null;
+type NotificationType = "success" | "error" | null;
 
 const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
   isOpen,
@@ -35,45 +35,55 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
   const handleConfirm = async () => {
     try {
       await onConfirm();
-      
+
       setNotification({
-        type: 'success',
-        message: `Creator role has been successfully transferred to ${newCreatorName}.`
+        type: "success",
+        message: `Creator role has been successfully transferred to ${newCreatorName}.`,
       });
-      
-      // Auto close after 3 seconds
+
       setTimeout(() => {
-        onClose();
-      }, 3000);
+        handleSuccessClose();
+      }, 2000);
     } catch (error: any) {
       let errorMessage = "Failed to transfer creator role. Please try again.";
-      
+
       if (error.response?.status === 403) {
-        errorMessage = "Only the current creator can transfer the creator role.";
+        errorMessage =
+          "Only the current creator can transfer the creator role.";
       } else if (error.response?.status === 400) {
         if (error.response.data.error.includes("admin member")) {
-          errorMessage = "The selected user must be an admin member to become creator.";
+          errorMessage =
+            "The selected user must be an admin member to become creator.";
         } else {
           errorMessage = error.response.data.error || "Invalid request.";
         }
       } else if (error.response?.data?.error) {
         errorMessage = error.response.data.error;
       }
-      
+
       setNotification({
-        type: 'error',
-        message: errorMessage
+        type: "error",
+        message: errorMessage,
       });
     }
+  };
+
+  const handleSuccessClose = () => {
+    onClose();
+    setTimeout(() => {
+      window.location.reload();
+    }, 300);
   };
 
   if (!isOpen) return null;
 
   const getNotificationIcon = () => {
     switch (notification.type) {
-      case 'success':
-        return <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />;
-      case 'error':
+      case "success":
+        return (
+          <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
+        );
+      case "error":
         return <XCircle className="w-8 h-8 text-red-600 dark:text-red-400" />;
       default:
         return null;
@@ -82,34 +92,34 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
 
   const getNotificationTitle = () => {
     switch (notification.type) {
-      case 'success':
-        return 'Transfer Successful';
-      case 'error':
-        return 'Transfer Failed';
+      case "success":
+        return "Transfer Successful";
+      case "error":
+        return "Transfer Failed";
       default:
-        return '';
+        return "";
     }
   };
 
   const getNotificationBgColor = () => {
     switch (notification.type) {
-      case 'success':
-        return 'bg-green-100 dark:bg-green-900/30';
-      case 'error':
-        return 'bg-red-100 dark:bg-red-900/30';
+      case "success":
+        return "bg-green-100 dark:bg-green-900/30";
+      case "error":
+        return "bg-red-100 dark:bg-red-900/30";
       default:
-        return '';
+        return "";
     }
   };
 
   const getNotificationTextColor = () => {
     switch (notification.type) {
-      case 'success':
-        return 'text-green-900 dark:text-green-100';
-      case 'error':
-        return 'text-red-900 dark:text-red-100';
+      case "success":
+        return "text-green-900 dark:text-green-100";
+      case "error":
+        return "text-red-900 dark:text-red-100";
       default:
-        return '';
+        return "";
     }
   };
 
@@ -140,19 +150,36 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
           {notification.type ? (
             // Notification state
             <div className="text-center">
-              <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 ${getNotificationBgColor()}`}>
+              <div
+                className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-4 ${getNotificationBgColor()}`}
+              >
                 {getNotificationIcon()}
               </div>
-              <h4 className={`text-lg font-semibold mb-2 ${getNotificationTextColor()}`}>
+              <h4
+                className={`text-lg font-semibold mb-2 ${getNotificationTextColor()}`}
+              >
                 {getNotificationTitle()}
               </h4>
               <p className="text-gray-700 dark:text-gray-300">
                 {notification.message}
               </p>
-              {notification.type === 'success' && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                  This modal will close automatically...
-                </p>
+              {notification.type === "success" && (
+                <>
+                  <p className="text-gray-700 dark:text-gray-300">
+                    {notification.message}
+                  </p>
+                  <div className="mt-4 space-y-2">
+                    <button
+                      onClick={handleSuccessClose}
+                      className="w-full px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-medium hover:shadow-lg transition-all duration-200 hover:scale-105"
+                    >
+                      OK
+                    </button>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                      Page will reload automatically in 2 seconds...
+                    </p>
+                  </div>
+                </>
               )}
             </div>
           ) : (
@@ -167,7 +194,8 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
                       Critical Action
                     </h4>
                     <p className="text-sm text-red-700 dark:text-red-300">
-                      This action cannot be undone. You will lose creator privileges permanently.
+                      This action cannot be undone. You will lose creator
+                      privileges permanently.
                     </p>
                   </div>
                 </div>
@@ -190,16 +218,23 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
                   <strong>What happens after transfer:</strong>
                 </p>
                 <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
-                  <li>• <span className="font-medium">{newCreatorName}</span> becomes the new group creator</li>
+                  <li>
+                    • <span className="font-medium">{newCreatorName}</span>{" "}
+                    becomes the new group creator
+                  </li>
                   <li>• You will remain as an admin member</li>
-                  <li>• The new creator will have full control over the group</li>
+                  <li>
+                    • The new creator will have full control over the group
+                  </li>
                   <li>• This action cannot be reversed by you</li>
                 </ul>
               </div>
 
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
                 <p className="text-sm text-blue-700 dark:text-blue-300">
-                  <strong>Note:</strong> Only admin members can become creators. Make sure {newCreatorName} is ready to take on this responsibility.
+                  <strong>Note:</strong> Only admin members can become creators.
+                  Make sure {newCreatorName} is ready to take on this
+                  responsibility.
                 </p>
               </div>
             </>
@@ -234,7 +269,7 @@ const TransferCreatorModal: React.FC<TransferCreatorModalProps> = ({
         )}
 
         {/* Close button for notification state */}
-        {notification.type === 'error' && (
+        {notification.type === "error" && (
           <div className="p-6 pt-0">
             <button
               onClick={onClose}

@@ -1,7 +1,8 @@
 import React from "react";
-import { Upload, Camera, Save, X, Globe, Lock, Loader2 } from "lucide-react";
+import { Upload, Camera, Save, X, Globe, Lock } from "lucide-react";
 import { createGroup, CreateGroupData } from "../../api/groups";
 import TermsModal from "./PopupNoti/TermsModal";
+import ImageCropModal from "../ImageCropModal";
 
 interface GroupFormProps {
   onSubmit: (groupData: any) => void;
@@ -16,27 +17,31 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
   const [mediaFiles, setMediaFiles] = React.useState<File[]>([]);
   const [mediaPreview, setMediaPreview] = React.useState<string>("");
   const [loading, setLoading] = React.useState(false);
-  const [errors, setErrors] = React.useState<{[key: string]: string}>({});
+  const [errors, setErrors] = React.useState<{ [key: string]: string }>({});
   const [showTermsModal, setShowTermsModal] = React.useState(false);
-  
+
+  // States for image cropping
+  const [showCropModal, setShowCropModal] = React.useState(false);
+  const [tempImageSrc, setTempImageSrc] = React.useState<string | null>(null);
+
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Validate form
   const validateForm = () => {
-    const newErrors: {[key: string]: string} = {};
-    
+    const newErrors: { [key: string]: string } = {};
+
     if (!name.trim()) {
       newErrors.name = "Group name is required";
     }
-    
+
     if (!description.trim()) {
       newErrors.description = "Group description is required";
     }
-    
+
     if (mediaFiles.length === 0) {
       newErrors.media = "Cover image is required";
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -46,27 +51,51 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
     const file = e.target.files?.[0];
     if (file) {
       // Kiểm tra định dạng file
-      if (!file.type.startsWith('image/')) {
-        setErrors({...errors, media: 'Please select an image file'});
-        return;
-      }
-      
-      // Kiểm tra kích thước file (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        setErrors({...errors, media: 'File size must be less than 5MB'});
+      if (!file.type.startsWith("image/")) {
+        setErrors({ ...errors, media: "Please select an image file" });
+        e.target.value = "";
         return;
       }
 
-      setMediaFiles([file]);
-      setErrors({...errors, media: ''}); // Clear error
-      
-      // Tạo preview URL
+      // Kiểm tra kích thước file (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors({ ...errors, media: "File size must be less than 5MB" });
+        e.target.value = "";
+        return;
+      }
+
+      setErrors({ ...errors, media: "" }); // Clear error
+
+      // Read file and show crop modal
       const reader = new FileReader();
       reader.onload = (e) => {
-        setMediaPreview(e.target?.result as string);
+        const result = e.target?.result as string;
+        setTempImageSrc(result);
+        setShowCropModal(true);
       };
       reader.readAsDataURL(file);
+
+      // Reset input value để có thể chọn lại cùng file
+      e.target.value = "";
     }
+  };
+
+  const handleCropComplete = (croppedBlob: Blob) => {
+    // Convert blob to file
+    const file = new File([croppedBlob], "cover-image.jpg", {
+      type: "image/jpeg",
+    });
+    setMediaFiles([file]);
+
+    // Create preview URL
+    const previewUrl = URL.createObjectURL(croppedBlob);
+    setMediaPreview(previewUrl);
+
+    setErrors({ ...errors, media: "" }); // Clear error
+  };
+
+  const handleCropModalClose = () => {
+    setShowCropModal(false);
   };
 
   // Mở dialog chọn file
@@ -79,7 +108,8 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
     e.stopPropagation();
     setMediaFiles([]);
     setMediaPreview("");
-    setErrors({...errors, media: 'Cover image is required'});
+    setTempImageSrc(null);
+    setErrors({ ...errors, media: "Cover image is required" });
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -87,19 +117,19 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate form trước khi hiện terms modal
     if (!validateForm()) {
       return;
     }
-    
+
     // Hiện terms modal thay vì tạo group ngay
     setShowTermsModal(true);
   };
 
   const handleCreateGroup = async () => {
     setLoading(true);
-    
+
     try {
       const groupData: CreateGroupData = {
         name: name.trim(),
@@ -107,23 +137,22 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
         privacy,
         media: mediaFiles,
       };
-      
+
       const response = await createGroup(groupData);
-      
+
       // Gọi callback với response data
       onSubmit(response.data);
-      
     } catch (error: any) {
-      console.error('Error creating group:', error);
-      
+      console.error("Error creating group:", error);
+
       // Đóng terms modal và hiện error
       setShowTermsModal(false);
-      
+
       // Xử lý error từ BE
       if (error.response?.data?.message) {
         setErrors({ general: error.response.data.message });
       } else {
-        setErrors({ general: 'Failed to create group. Please try again.' });
+        setErrors({ general: "Failed to create group. Please try again." });
       }
     } finally {
       setLoading(false);
@@ -164,7 +193,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
             <div className="relative">
               <div
                 onClick={handleMediaClick}
-                className={`w-full h-48 bg-gray-100 dark:bg-gray-700 rounded-2xl flex items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors overflow-hidden border-2 border-dashed ${
+                className={`w-full h-72 bg-gray-100 dark:bg-gray-700 rounded-2xl flex items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors overflow-hidden border-2 border-dashed ${
                   errors.media
                     ? "border-red-300 dark:border-red-600"
                     : "border-gray-300 dark:border-gray-600 hover:border-purple-400 dark:hover:border-purple-500"
@@ -190,7 +219,6 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
                 )}
               </div>
 
-              {/* Nút camera/upload */}
               <button
                 type="button"
                 onClick={handleMediaClick}
@@ -200,7 +228,6 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
                 <Camera className="w-5 h-5" />
               </button>
 
-              {/* Nút xóa media (chỉ hiện khi có ảnh) */}
               {mediaPreview && (
                 <button
                   type="button"
@@ -213,7 +240,6 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
               )}
             </div>
 
-            {/* Input file ẩn */}
             <input
               ref={fileInputRef}
               type="file"
@@ -230,7 +256,7 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
             )}
 
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-              Recommended size: 1200x630px • Max file size: 5MB
+              Recommended size: 2400x900px • Max file size: 5MB
             </p>
           </div>
 
@@ -369,6 +395,17 @@ const GroupForm: React.FC<GroupFormProps> = ({ onSubmit, onCancel }) => {
           </div>
         </form>
       </div>
+
+      {/* Image Crop Modal */}
+      {tempImageSrc && (
+        <ImageCropModal
+          isOpen={showCropModal}
+          imageSrc={tempImageSrc}
+          onClose={handleCropModalClose}
+          onCropComplete={handleCropComplete}
+          aspectRatio={16 / 5.5}
+        />
+      )}
 
       {/* Terms Modal */}
       <TermsModal

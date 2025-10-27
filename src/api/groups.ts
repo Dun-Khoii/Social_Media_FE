@@ -58,6 +58,20 @@ export interface DemoteOrTransferData {
   new_creator_id?: string;
 }
 
+export interface ReportGroupData {
+  group_id: string;
+  reportType:
+    | "spam"
+    | "harassment"
+    | "inappropriate_content"
+    | "fake_information"
+    | "hate_speech"
+    | "violence"
+    | "scam"
+    | "other";
+  reason: string;
+}
+
 // Group CRUD operations
 export async function createGroup(data: CreateGroupData) {
   const payload: Record<string, any> = {};
@@ -176,4 +190,7 @@ export async function demoteOrTransferCreator(data: DemoteOrTransferData) {
 
 export async function searchGroupsQuery(query: string) {
   return api.get(`/group/search?query=${encodeURIComponent(query)}`);
+}
+export async function reportGroup(data: ReportGroupData) {
+  return api.post("/group/report-group", data);
 }

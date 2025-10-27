@@ -108,10 +108,6 @@ const MembersTab: React.FC<MembersTabProps> = ({ groupId }) => {
         <h3 className="text-lg font-bold text-gray-900 dark:text-white">
           Members ({members.length})
         </h3>
-        <button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center space-x-2">
-          <UserPlus className="w-4 h-4" />
-          <span>Invite Members</span>
-        </button>
       </div>
 
       {members.length > 0 ? (
