@@ -268,7 +268,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                 />
                               )}
                               <div className="flex-1">
-                                <p className="text-sm text-gray-900 dark:text-white">{notification.content}</p>
+                                <p className="text-sm text-gray-900 dark:text-white whitespace-pre-line">{notification.content}</p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                   {new Date(notification.updatedAt).toLocaleString("vi-VN")}
                                 </p>
