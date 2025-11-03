@@ -1,13 +1,6 @@
-import { memo } from "react";
 import { motion } from "framer-motion";
-import {
-  Mic,
-  MicOff,
-  Minimize2,
-  PhoneOff,
-  Video,
-  VideoOff,
-} from "lucide-react";
+import { Mic, MicOff, Minimize2, PhoneOff, Video, VideoOff } from "lucide-react";
+import { memo } from "react";
 
 // Component cho nút điều khiển cuộc gọi
 const CallControlButton = memo(
@@ -26,9 +19,7 @@ const CallControlButton = memo(
     className?: string;
     dangerMode?: boolean;
   }) => {
-    const baseClassName = `p-5 rounded-full shadow-xl transition ${
-      className || ""
-    } ${
+    const baseClassName = `p-5 rounded-full shadow-xl transition ${className || ""} ${
       dangerMode
         ? "bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600"
         : isActive
@@ -37,12 +28,7 @@ const CallControlButton = memo(
     }`;
 
     return (
-      <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        onClick={onClick}
-        className={baseClassName}
-      >
+      <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClick} className={baseClassName}>
         {isActive ? activeIcon : icon}
       </motion.button>
     );
@@ -51,17 +37,7 @@ const CallControlButton = memo(
 
 // Component hiển thị thông tin người dùng từ xa
 const RemoteUserDisplay = memo(
-  ({
-    isVideoOn,
-    user,
-    avatar,
-    name,
-  }: {
-    isVideoOn: boolean;
-    user: any;
-    avatar: string;
-    name: string;
-  }) => {
+  ({ isVideoOn, user, avatar, name }: { isVideoOn: boolean; user: any; avatar: string; name: string }) => {
     if (isVideoOn) {
       return (
         <motion.div
@@ -111,13 +87,7 @@ const RemoteUserDisplay = memo(
 
 // Component hiển thị video của người dùng hiện tại
 const LocalVideoDisplay = memo(
-  ({
-    localVideoRef,
-    isAudioEnabled,
-  }: {
-    localVideoRef: React.RefObject<HTMLDivElement>;
-    isAudioEnabled: boolean;
-  }) => {
+  ({ localVideoRef, isAudioEnabled }: { localVideoRef: React.RefObject<HTMLDivElement>; isAudioEnabled: boolean }) => {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.8, y: 50 }}
@@ -137,11 +107,7 @@ const LocalVideoDisplay = memo(
         {/* Overlay thông tin bản thân */}
         <div className="absolute bottom-2 left-2 bg-black/70 px-2 py-1 rounded-md text-xs flex items-center space-x-1">
           <span>Bạn</span>
-          {isAudioEnabled ? (
-            <Mic className="w-3 h-3 text-green-400" />
-          ) : (
-            <MicOff className="w-3 h-3 text-red-400" />
-          )}
+          {isAudioEnabled ? <Mic className="w-3 h-3 text-green-400" /> : <MicOff className="w-3 h-3 text-red-400" />}
         </div>
       </motion.div>
     );
@@ -184,12 +150,7 @@ const PrivateVideoCall = memo(
           {isConnected ? (
             <>
               {/* Hiển thị người dùng từ xa */}
-              <RemoteUserDisplay
-                isVideoOn={isRemoteVideoOn}
-                user={remoteUser}
-                avatar={chatAvatar}
-                name={chatName}
-              />
+              <RemoteUserDisplay isVideoOn={isRemoteVideoOn} user={remoteUser} avatar={chatAvatar} name={chatName} />
 
               {/* 🏷️ Overlay tên + thời gian luôn hiển thị */}
               <motion.div
@@ -221,12 +182,7 @@ const PrivateVideoCall = memo(
               </motion.div>
 
               {/* Local video (nếu bật) */}
-              {isVideoEnabled && (
-                <LocalVideoDisplay
-                  localVideoRef={localVideoRef}
-                  isAudioEnabled={isAudioEnabled}
-                />
-              )}
+              {isVideoEnabled && <LocalVideoDisplay localVideoRef={localVideoRef} isAudioEnabled={isAudioEnabled} />}
             </>
           ) : (
             // Khi chưa kết nối
@@ -243,11 +199,7 @@ const PrivateVideoCall = memo(
               >
                 <Video className="w-16 h-16" />
               </motion.div>
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.2 }}
-              >
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
                 Đang gọi {chatName}...
               </motion.p>
             </div>
@@ -255,40 +207,42 @@ const PrivateVideoCall = memo(
         </div>
 
         {/* 🎛 Thanh điều khiển */}
-        {isConnected && (
-          <motion.div
-            initial={{ y: 50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.3, type: "spring", damping: 20 }}
-            className="flex items-center justify-center space-x-8 sm:space-x-12 pb-6 mt-4"
-          >
-            {/* Mic */}
-            <CallControlButton
-              icon={<MicOff className="w-7 h-7 text-white" />}
-              activeIcon={<Mic className="w-7 h-7 text-white" />}
-              isActive={isAudioEnabled}
-              onClick={toggleAudio}
-            />
+        <motion.div
+          initial={{ y: 50, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.3, type: "spring", damping: 20 }}
+          className="flex items-center justify-center space-x-8 sm:space-x-12 pb-6 mt-4"
+        >
+          {/* Mic */}
+          {isConnected && (
+            <>
+              <CallControlButton
+                icon={<MicOff className="w-7 h-7 text-white" />}
+                activeIcon={<Mic className="w-7 h-7 text-white" />}
+                isActive={isAudioEnabled}
+                onClick={toggleAudio}
+              />
 
-            {/* Video */}
-            <CallControlButton
-              icon={<VideoOff className="w-7 h-7 text-white" />}
-              activeIcon={<Video className="w-7 h-7 text-white" />}
-              isActive={isVideoEnabled}
-              onClick={toggleVideo}
-            />
+              {/* Video */}
+              <CallControlButton
+                icon={<VideoOff className="w-7 h-7 text-white" />}
+                activeIcon={<Video className="w-7 h-7 text-white" />}
+                isActive={isVideoEnabled}
+                onClick={toggleVideo}
+              />
+            </>
+          )}
 
-            {/* End Call */}
-            <CallControlButton
-              icon={<PhoneOff className="w-7 h-7 text-white" />}
-              activeIcon={<PhoneOff className="w-7 h-7 text-white" />}
-              isActive={true}
-              onClick={handleEndCall}
-              dangerMode={true}
-              className="p-6"
-            />
-          </motion.div>
-        )}
+          {/* End Call */}
+          <CallControlButton
+            icon={<PhoneOff className="w-7 h-7 text-white" />}
+            activeIcon={<PhoneOff className="w-7 h-7 text-white" />}
+            isActive={true}
+            onClick={handleEndCall}
+            dangerMode={true}
+            className="p-6"
+          />
+        </motion.div>
       </div>
     );
   }

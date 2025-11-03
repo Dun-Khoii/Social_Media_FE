@@ -14,13 +14,11 @@ interface ClientLocation extends GeolocationPosition {
 export async function getCurrentLocation(): Promise<ClientLocation | null> {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
-      console.warn("Geolocation not supported");
       resolve(null);
       return;
     }
 
     const timeoutId = setTimeout(() => {
-      console.warn("Geolocation timeout after 8s");
       resolve(null);
     }, 8000);
 
@@ -43,9 +41,9 @@ export async function getCurrentLocation(): Promise<ClientLocation | null> {
         resolve(null);
       },
       {
-        enableHighAccuracy: false, // Nhanh hơn, tiêu tốn ít pin
+        enableHighAccuracy: false,
         timeout: 8000,
-        maximumAge: 300000, // Cache 5 phút
+        maximumAge: 300000,
       }
     );
   });

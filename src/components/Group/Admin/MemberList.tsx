@@ -289,9 +289,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         role: selectedMember.newRole as "admin" | "member",
       });
       await fetchMembers();
-      console.log(
-        `Successfully changed role for user ${selectedMember.id} to ${selectedMember.newRole}`
-      );
 
       setShowRoleModal(false);
       setSelectedMember(null);
@@ -318,7 +315,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         ban_reason: reason,
       });
       await fetchMembers();
-      console.log(`Successfully banned user ${selectedBanMember.id}`);
 
       setShowBanModal(false);
       setSelectedBanMember(null);
@@ -354,7 +350,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         group_id: groupId,
         action: "demote",
       });
-      console.log(`Successfully demoted self to member`);
 
       setShowDemoteModal(false);
       setSelectedDemoteMember(null);
@@ -403,10 +398,6 @@ const MemberList: React.FC<AdminMemberListProps> = ({
         restrict_reason: reason,
       });
       await fetchMembers();
-      console.log(
-        `Successfully restricted user ${selectedRestrictMember.id} for ${days} days`
-      );
-
       setShowRestrictModal(false);
       setSelectedRestrictMember(null);
     } catch (error) {

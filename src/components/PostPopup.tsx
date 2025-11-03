@@ -51,7 +51,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { setError, setShowPostPopup } = useApp();
+  const { setError, setShowPostPopup, setNewPostCreated } = useApp();
 
   const handleSubmit = async () => {
     if (content.trim() && !isSubmitting) {
@@ -68,6 +68,7 @@ const PostPopup: React.FC<PostPopupProps> = ({ isOpen, onClose }) => {
           setError("Cannot create post. Please try again.");
           return;
         }
+        setNewPostCreated(res.data.post);
 
         handleClose();
         toast.success("Post created successfully!");

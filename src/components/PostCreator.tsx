@@ -48,10 +48,7 @@ const PostCreator: React.FC = () => {
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center space-x-1 sm:space-x-2 text-gray-500 dark:text-gray-400 hover:text-purple-500 transition-all duration-300 whitespace-nowrap group"
               >
-                <motion.div
-                  whileHover={{ rotate: 5 }}
-                  className="group-hover:text-green-500 transition-colors"
-                >
+                <motion.div whileHover={{ rotate: 5 }} className="group-hover:text-green-500 transition-colors">
                   <Image className="w-4 h-4 sm:w-5 sm:h-5" />
                 </motion.div>
                 <span className="text-xs sm:text-sm font-medium">Image</span>
@@ -63,10 +60,7 @@ const PostCreator: React.FC = () => {
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center space-x-1 sm:space-x-2 text-gray-500 dark:text-gray-400 hover:text-purple-500 transition-all duration-300 whitespace-nowrap group"
               >
-                <motion.div
-                  whileHover={{ rotate: 5 }}
-                  className="group-hover:text-blue-500 transition-colors"
-                >
+                <motion.div whileHover={{ rotate: 5 }} className="group-hover:text-blue-500 transition-colors">
                   <Users className="w-4 h-4 sm:w-5 sm:h-5" />
                 </motion.div>
                 <span className="text-xs sm:text-sm font-medium">Public</span>

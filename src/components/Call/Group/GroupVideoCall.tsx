@@ -1,15 +1,5 @@
 import { motion } from "framer-motion";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Mic,
-  MicOff,
-  Minimize2,
-  PhoneOff,
-  Users,
-  Video,
-  VideoOff,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, MicOff, Minimize2, PhoneOff, Users, Video, VideoOff } from "lucide-react";
 import { memo, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 
@@ -32,9 +22,7 @@ const CallControlButton = memo(
     dangerMode?: boolean;
     tooltip: string;
   }) => {
-    const baseClassName = `relative ${
-      className || ""
-    } rounded-full transition-all duration-300 shadow-xl group ${
+    const baseClassName = `relative ${className || ""} rounded-full transition-all duration-300 shadow-xl group ${
       dangerMode
         ? "bg-gradient-to-br from-red-600 via-red-700 to-red-800 hover:from-red-500 hover:to-red-600"
         : isActive
@@ -43,12 +31,7 @@ const CallControlButton = memo(
     }`;
 
     return (
-      <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        onClick={onClick}
-        className={baseClassName}
-      >
+      <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onClick} className={baseClassName}>
         {isActive ? activeIcon : icon}
         <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-black/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
           {tooltip}
@@ -59,82 +42,75 @@ const CallControlButton = memo(
 );
 
 // Component hiển thị thông tin người dùng từ xa
-const RemoteUserDisplay = memo(
-  ({ user, index }: { user: any; index: number }) => {
-    const hasVideo = user.videoTrack && user.videoTrack.enabled !== false;
+const RemoteUserDisplay = memo(({ user, index }: { user: any; index: number }) => {
+  const hasVideo = user.videoTrack && user.videoTrack.enabled !== false;
 
-    return (
-      <motion.div
-        key={user.uid}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: index * 0.1 }}
-        className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 
+  return (
+    <motion.div
+      key={user.uid}
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ delay: index * 0.1 }}
+      className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 
                  backdrop-blur-sm rounded-2xl overflow-hidden border 
                  border-gray-700/50 hover:border-gray-600/70 shadow-xl 
                  hover:shadow-2xl transition-all duration-300 group flex 
                  items-center justify-center h-full w-full"
-      >
-        {/* Video container (if video is enabled) */}
-        {hasVideo && (
-          <div className="absolute inset-0 bg-black z-0">
-            <div
-              id={`remote-video-${user.uid}`}
-              className="w-full h-full object-cover"
-              ref={(el) => {
-                if (el) {
-                  el.innerHTML = "";
-                  user.videoTrack.play(el);
-                }
-              }}
-            />
-            {/* Overlay to make text readable */}
-            <div className="absolute inset-0 bg-black/30 pointer-events-none" />
-          </div>
-        )}
-
-        {/* Avatar and user info */}
-        {!hasVideo && (
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="relative mb-4">
-              <img
-                src={user.avatar}
-                alt=""
-                loading="lazy"
-                className="w-16 h-16 rounded-full border-4 border-white/20 shadow-lg"
-              />
-              {user.audioTrack && (
-                <div className="absolute inset-0 rounded-full border-4 border-green-500 animate-pulse"></div>
-              )}
-            </div>
-            <p className="text-white font-semibold text-lg mb-2 group-hover:text-blue-400 transition-colors">
-              {user.name}
-            </p>
-          </div>
-        )}
-
-        {/* Mic indicator góc phải */}
-        <div className="absolute top-3 right-3 z-20">
-          {user.audioTrack ? (
-            <div className="bg-green-500/20 backdrop-blur-sm border border-green-500/30 p-2 rounded-full">
-              <Mic className="w-4 h-4 text-green-400" />
-            </div>
-          ) : (
-            <div className="bg-red-500/20 backdrop-blur-sm border border-red-500/30 p-2 rounded-full">
-              <MicOff className="w-4 h-4 text-red-400" />
-            </div>
-          )}
+    >
+      {/* Video container (if video is enabled) */}
+      {hasVideo && (
+        <div className="absolute inset-0 bg-black z-0 flex items-center justify-center overflow-hidden">
+          <div
+            id={`remote-video-${user.uid}`}
+            className="w-full max-h-full"
+            style={{ aspectRatio: "16/9" }} // Giữ tỉ lệ 16:9
+            ref={(el) => {
+              if (el) {
+                el.innerHTML = "";
+                user.videoTrack.play(el, { fit: "contain" }); // QUAN TRỌNG: fit contain
+              }
+            }}
+          />
+          <div className="absolute inset-0 bg-black/30 pointer-events-none" />
         </div>
-
-        {hasVideo && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-black/50 px-3 py-1 rounded-md text-sm text-white opacity-80">
-            {user.name}
+      )}
+      {/* Avatar and user info */}
+      {!hasVideo && (
+        <div className="relative z-10 flex flex-col items-center justify-center h-full w-full">
+          <div className="relative mb-4">
+            <img
+              src={user.avatar}
+              alt=""
+              loading="lazy"
+              className="w-20 h-20 rounded-full border-4 border-white/20 shadow-lg"
+            />
+            {user.audioTrack && (
+              <div className="absolute inset-0 rounded-full border-4 border-green-500 animate-pulse"></div>
+            )}
+          </div>
+          <p className="text-white font-semibold text-lg group-hover:text-blue-400 transition-colors">{user.name}</p>
+        </div>
+      )}
+      {/* Mic indicator góc phải */}
+      <div className="absolute top-3 right-3 z-20">
+        {user.audioTrack ? (
+          <div className="bg-green-500/20 backdrop-blur-sm border border-green-500/30 p-2 rounded-full">
+            <Mic className="w-4 h-4 text-green-400" />
+          </div>
+        ) : (
+          <div className="bg-red-500/20 backdrop-blur-sm border border-red-500/30 p-2 rounded-full">
+            <MicOff className="w-4 h-4 text-red-400" />
           </div>
         )}
-      </motion.div>
-    );
-  }
-);
+      </div>
+      {hasVideo && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-black/50 px-3 py-1 rounded-md text-sm text-white opacity-80">
+          {user.name}
+        </div>
+      )}
+    </motion.div>
+  );
+});
 
 // Component hiển thị thông tin người dùng local
 const LocalUserDisplay = memo(
@@ -154,14 +130,13 @@ const LocalUserDisplay = memo(
       <motion.div
         initial={{ opacity: 0, scale: 0.8, x: 50 }}
         animate={{ opacity: 1, scale: 1, x: 0 }}
-        className="absolute bottom-6 right-6 w-64 h-44 bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-sm rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl hover:shadow-3xl group hover:scale-105 transition-all duration-300 flex items-center justify-center"
+        className="absolute bottom-6 right-6 w-64 aspect-video bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-sm rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl hover:shadow-3xl group hover:scale-105 transition-all duration-300"
       >
         <div className="relative w-full h-full">
           {/* Video container if video is enabled */}
           {isVideoEnabled && localVideoRef && (
-            <div className="absolute inset-0 bg-black z-0">
-              <div ref={localVideoRef} className="w-full h-full object-cover" />
-              {/* Overlay for better text readability */}
+            <div className="absolute inset-0 bg-black z-0 flex items-center justify-center overflow-hidden">
+              <div ref={localVideoRef} className="w-full h-full" style={{ aspectRatio: "16/9" }} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
             </div>
           )}
@@ -211,28 +186,16 @@ const LocalUserDisplay = memo(
 
 // Component hiển thị khi chưa có ai tham gia
 const WaitingForUsersDisplay = memo(
-  ({
-    handleEndCall,
-  }: {
-    handleEndCall: () => void;
-    handleLeaveCall?: () => void;
-  }) => {
+  ({ handleEndCall }: { handleEndCall: () => void; handleLeaveCall?: () => void }) => {
     return (
       <>
         <div className="h-full flex flex-col items-center justify-center text-gray-400">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="mb-6"
-          >
+          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2 }} className="mb-6">
             <div className="w-24 h-24 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
               <Users className="w-12 h-12 text-white" />
             </div>
           </motion.div>
-          <h3 className="text-xl font-semibold text-white mb-2">
-            Waiting for others to join...
-          </h3>
+          <h3 className="text-xl font-semibold text-white mb-2">Waiting for others to join...</h3>
         </div>
         <div className="flex items-center justify-center space-x-12 pb-6">
           <CallControlButton
@@ -267,12 +230,12 @@ const GroupVideoCall = memo(
     localVideoRef,
   }: any) => {
     const getGridLayout = (count: number): string => {
-      if (count === 0) return "grid-cols-1 grid-rows-1";
-      if (count === 1) return "grid-cols-1 grid-rows-1"; // full
-      if (count === 2) return "grid-cols-2 grid-rows-1"; // 2 bên
-      if (count === 3) return "grid-cols-2 grid-rows-2"; // 2 trên 1 dưới
-      if (count === 4) return "grid-cols-2 grid-rows-2"; // 2x2
-      return "";
+      if (count === 0) return "";
+      if (count === 1) return "grid-cols-1";
+      if (count === 2) return "grid-cols-2";
+      if (count === 3) return "grid-cols-2";
+      if (count === 4) return "grid-cols-2 grid-rows-2";
+      return "grid-cols-2 grid-rows-2";
     };
     const [currentPage, setCurrentPage] = useState(0);
 
@@ -321,12 +284,15 @@ const GroupVideoCall = memo(
         {remoteUsers.length > 0 ? (
           remoteUsers.length <= 4 ? (
             <div
-              className={`h-full p-4 grid gap-4 place-items-center ${getGridLayout(
-                Math.min(remoteUsers.length, 4)
-              )}`}
+              className={`h-full p-6 grid gap-4 place-items-center ${getGridLayout(Math.min(remoteUsers.length, 4))}`}
             >
               {remoteUsers.map((user: any, index: number) => (
-                <RemoteUserDisplay key={user.uid} user={user} index={index} />
+                <div
+                  key={user.uid}
+                  className="w-full max-h-full aspect-video" // Ép tỉ lệ 16:9
+                >
+                  <RemoteUserDisplay user={user} index={index} />
+                </div>
               ))}
             </div>
           ) : (
@@ -338,14 +304,12 @@ const GroupVideoCall = memo(
                 {chunkedUsers.map((group, pageIndex) => (
                   <div
                     key={pageIndex}
-                    className="w-full h-full flex-shrink-0 p-4 grid gap-4 place-items-center grid-cols-2 grid-rows-2"
+                    className="w-full h-full flex-shrink-0 p-6 grid gap-4 place-items-center grid-cols-2 grid-rows-2"
                   >
                     {group.map((user: any, index: number) => (
-                      <RemoteUserDisplay
-                        key={user.uid}
-                        user={user}
-                        index={index}
-                      />
+                      <div key={user.uid} className="w-full h-full aspect-video">
+                        <RemoteUserDisplay user={user} index={index} />
+                      </div>
                     ))}
                   </div>
                 ))}
@@ -372,10 +336,7 @@ const GroupVideoCall = memo(
             </>
           )
         ) : (
-          <WaitingForUsersDisplay
-            handleEndCall={handleEndCall}
-            handleLeaveCall={handleLeaveCall}
-          />
+          <WaitingForUsersDisplay handleEndCall={handleEndCall} handleLeaveCall={handleLeaveCall} />
         )}
 
         {/* Local User Card */}
@@ -427,9 +388,7 @@ const GroupVideoCall = memo(
               }}
               dangerMode={true}
               className="p-6"
-              tooltip={
-                remoteUsers.length > 1 ? "Leave Call" : "End Call"
-              }
+              tooltip={remoteUsers.length > 1 ? "Leave Call" : "End Call"}
             />
           </div>
         )}

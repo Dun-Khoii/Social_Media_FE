@@ -3,14 +3,14 @@ import { api } from "../api";
 // Generate token from backend server
 export const generateTempToken = async (
   channelName: string,
-  uid: string | number = 0
+  userId: string
 ) => {
   try {
     const response = await api.post(
-      `/agora/token`,
+      `/agora/user-token`,
       {
         channelName,
-        uid,
+        userId,
         role: "publisher",
       },
       { withCredentials: true }

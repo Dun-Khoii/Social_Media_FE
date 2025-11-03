@@ -1,12 +1,6 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-  ReactNode,
-  useMemo,
-} from "react";
-import { User, Post } from "../api/types";
+import React, { createContext, ReactNode, useContext, useMemo, useState } from "react";
 import { getNotifications, NotificationData } from "../api";
+import { Post, User } from "../api/types";
 
 type MediaObj = { type: "image" | "video" | "audio" | "document"; url: string };
 
@@ -43,6 +37,8 @@ interface AppContextType {
   zoomMediaGallery: (mediaList: MediaObj[], startIndex?: number) => void;
   showEditPostPopup: boolean;
   setShowEditPostPopup: (show: boolean) => void;
+  newPostCreated: any;
+  setNewPostCreated: (value: any) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -69,6 +65,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [currentMediaIndex, setCurrentMediaIndex] = useState<number>(0);
 
   const [showEditPostPopup, setShowEditPostPopup] = useState<boolean>(false);
+
+  const [newPostCreated, setNewPostCreated] = useState();
 
   const zoomMediaGallery = (mediaList: MediaObj[], startIndex: number = 0) => {
     setMediaGallery(mediaList);
@@ -120,6 +118,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       zoomMediaGallery,
       showEditPostPopup,
       setShowEditPostPopup,
+      newPostCreated,
+      setNewPostCreated,
     }),
     [
       isAuthenticated,

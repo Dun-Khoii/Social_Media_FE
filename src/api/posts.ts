@@ -87,8 +87,6 @@ export async function getAllPosts(page: number, limit: number) {
     const ip = await getClientIP();
     return fetchPosts({ page, limit }, ip);
   } catch (error) {
-    // Fallback cuối: không có location info
-    console.warn("Using default location (no geo/IP available)");
     return fetchPosts({ page, limit });
   }
 }

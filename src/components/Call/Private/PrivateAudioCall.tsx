@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Mic, MicOff, Phone, PhoneOff, Minimize2 } from "lucide-react";
+import { Mic, MicOff, Minimize2, Phone, PhoneOff } from "lucide-react";
 
 export default function PrivateAudioCall({
   remoteUsers,
@@ -10,7 +10,7 @@ export default function PrivateAudioCall({
   handleEndCall,
   callDuration,
   setIsMinimized,
-  isMinimized
+  isMinimized,
 }: any) {
   const isConnected = remoteUsers.length > 0;
 
@@ -39,11 +39,7 @@ export default function PrivateAudioCall({
             <p className="text-sm text-gray-300">Calling</p>
 
             {/* Thời gian cuộc gọi */}
-            {callDuration && (
-              <span className="text-sm text-green-400 font-medium">
-                {callDuration}
-              </span>
-            )}
+            {callDuration && <span className="text-sm text-green-400 font-medium">{callDuration}</span>}
 
             <div className="flex items-center space-x-2 text-sm">
               {isAudioEnabled ? <Mic size={16} /> : <MicOff size={16} />}
@@ -59,9 +55,9 @@ export default function PrivateAudioCall({
       </div>
 
       {/* Bottom Control Bar */}
-      {isConnected && (
-        <div className="flex items-center justify-center space-x-12 pb-6">
-          {/* Toggle Mic */}
+      <div className="flex items-center justify-center space-x-12 pb-6">
+        {/* Toggle Mic */}
+        {isConnected && (
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
@@ -72,34 +68,29 @@ export default function PrivateAudioCall({
                 : "bg-red-600/90 hover:bg-red-500/90 border border-red-400/40"
             }`}
           >
-            {isAudioEnabled ? (
-              <Mic className="w-7 h-7 text-white" />
-            ) : (
-              <MicOff className="w-7 h-7 text-white" />
-            )}
+            {isAudioEnabled ? <Mic className="w-7 h-7 text-white" /> : <MicOff className="w-7 h-7 text-white" />}
 
             {/* Tooltip */}
             <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-black/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
               {isAudioEnabled ? "Turn Off Mic" : "Turn On Mic"}
             </div>
           </motion.button>
+        )}
+        {/* End Call */}
+        <motion.button
+          whileHover={{ scale: 1.1 }}
+          whileTap={{ scale: 0.9 }}
+          onClick={handleEndCall}
+          className="relative p-6 bg-gradient-to-br from-red-600 via-red-700 to-red-800 hover:from-red-500 hover:to-red-600 rounded-full transition-all duration-300 shadow-2xl group"
+        >
+          <PhoneOff className="w-7 h-7 text-white" />
 
-          {/* End Call */}
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={handleEndCall}
-            className="relative p-6 bg-gradient-to-br from-red-600 via-red-700 to-red-800 hover:from-red-500 hover:to-red-600 rounded-full transition-all duration-300 shadow-2xl group"
-          >
-            <PhoneOff className="w-7 h-7 text-white" />
-
-            {/* Tooltip */}
-            <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-red-900/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
-              End Call
-            </div>
-          </motion.button>
-        </div>
-      )}
+          {/* Tooltip */}
+          <div className="absolute -top-14 left-1/2 -translate-x-1/2 bg-red-900/90 px-3 py-1 rounded-md text-xs text-white opacity-0 group-hover:opacity-100 transition">
+            End Call
+          </div>
+        </motion.button>
+      </div>
     </div>
   );
 }

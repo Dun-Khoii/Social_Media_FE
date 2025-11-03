@@ -1,16 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
-import PostCreator from "./PostCreator";
-import Post from "./Post";
-import Stories from "./Stories";
-import { useApp } from "../contexts/AppContext";
-import { Post as PostType } from "../api/types";
-import { getAllPosts, getPostById } from "../api";
-import { useInfinityScroll } from "../hooks/useInfinityScroll";
+import React, { useCallback, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { getAllPosts, getPostById } from "../api";
+import { Post as PostType } from "../api/types";
+import { useApp } from "../contexts/AppContext";
+import { useInfinityScroll } from "../hooks/useInfinityScroll";
+import Post from "./Post";
+import PostCreator from "./PostCreator";
+import Stories from "./Stories";
 
 const MainFeed: React.FC = () => {
-  const { setSelectedPost, setShowCommentPopup } = useApp();
-  // const [posts, setPosts] = useState([]);
+  const { setSelectedPost, setShowCommentPopup, newPostCreated } = useApp();
   const { postId } = useParams<{ postId?: string }>();
   const handleCommentClick = (post: PostType) => {
     setSelectedPost(post);
@@ -72,9 +71,13 @@ const MainFeed: React.FC = () => {
   const handleDelete = (postId: string) => {
     setData((prev) => prev.filter((post) => post._id !== postId));
   };
-  const handlePostCreated = (newPost: PostType) => {
-    setData((prev) => [newPost, ...prev]);
-  };
+
+  useEffect(() => {
+    if (newPostCreated) {
+      setData((prev) => [newPostCreated, ...prev]);
+    }
+  }, [newPostCreated]);
+
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 min-h-screen">
       {/* Stories Section */}
@@ -93,24 +96,16 @@ const MainFeed: React.FC = () => {
           <div className="flex items-center justify-center py-20">
             <div className="text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-              <p className="text-gray-600 dark:text-gray-400">
-                Loading posts...
-              </p>
+              <p className="text-gray-600 dark:text-gray-400">Loading posts...</p>
             </div>
           </div>
         )}
 
         {!loading && posts.length === 0 && (
           <div className="text-center py-12">
-            <div className="text-gray-400 dark:text-gray-500 text-lg mb-4">
-              📝
-            </div>
-            <p className="text-gray-600 dark:text-gray-400 mb-2">
-              No posts available
-            </p>
-            <p className="text-gray-500 dark:text-gray-500 text-sm">
-              Please create your first post!
-            </p>
+            <div className="text-gray-400 dark:text-gray-500 text-lg mb-4">📝</div>
+            <p className="text-gray-600 dark:text-gray-400 mb-2">No posts available</p>
+            <p className="text-gray-500 dark:text-gray-500 text-sm">Please create your first post!</p>
           </div>
         )}
 
@@ -118,11 +113,7 @@ const MainFeed: React.FC = () => {
           if (index === posts.length - 1) {
             return (
               <div ref={lastPostRef} key={post._id}>
-                <Post
-                  post={post}
-                  onCommentClick={() => handleCommentClick(post)}
-                  onPostDeleted={handleDelete}
-                />
+                <Post post={post} onCommentClick={() => handleCommentClick(post)} onPostDeleted={handleDelete} />
               </div>
             );
           } else {
@@ -137,13 +128,9 @@ const MainFeed: React.FC = () => {
           }
         })}
 
-        {loading && posts.length > 0 && (
-          <p className="text-center text-gray-500">Loading more...</p>
-        )}
+        {loading && posts.length > 0 && <p className="text-center text-gray-500">Loading more...</p>}
         {error && <p className="text-red-500 text-center">{error}</p>}
-        {!hasMore && posts.length > 0 && (
-          <p className="text-center text-gray-500">No more posts</p>
-        )}
+        {!hasMore && posts.length > 0 && <p className="text-center text-gray-500">No more posts</p>}
       </div>
     </div>
   );

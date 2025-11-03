@@ -3,6 +3,7 @@ import { io, Socket } from "socket.io-client";
 import { useAuth } from "../contexts/AuthContext";
 import { ChatItem } from "./ChatHooks/useChatList";
 import { CallType } from "../config/agora.config";
+import { useRingtone } from "../utils/soundTing";
 
 interface IncomingCall {
   channelCallId: string;
@@ -76,17 +77,18 @@ export function useCallNotification(): CallNotificationHook {
   const [isReceivingCall, setIsReceivingCall] = useState(false);
   const [activeCalls, setActiveCalls] = useState<any[]>([]);
   const { user } = useAuth();
+  const { playRingtone, stopRingtone } = useRingtone();
 
   useEffect(() => {
     if (!user?._id) return;
 
-    const socket = io(`${API_BASE_URL}/notifications`, {
+    const socket = io(`${API_BASE_URL}/calls`, {
       transports: ["websocket"],
     });
     socketRef.current = socket;
 
     socket.on("connect", () => {
-      socket.emit("register_notifications", { userId: user._id });
+      socket.emit("register_call", { userId: user._id });
     });
 
     socket.on("connect_error", (err) => {
@@ -94,6 +96,7 @@ export function useCallNotification(): CallNotificationHook {
     });
 
     socket.on("incoming_call", (data: IncomingCall) => {
+      playRingtone();
       setIncomingCall(data);
       setIsReceivingCall(true);
       showCallNotification(data);
@@ -107,6 +110,7 @@ export function useCallNotification(): CallNotificationHook {
         reason?: string;
         isGroupCall?: boolean;
       }) => {
+        stopRingtone();
         if (incomingCall?.channelCallId === data.channelCallId) {
           setIncomingCall(null);
           setIsReceivingCall(false);
@@ -154,6 +158,7 @@ export function useCallNotification(): CallNotificationHook {
   }, [user?._id, incomingCall?.channelCallId]);
 
   const acceptCall = useCallback(() => {
+    stopRingtone();
     if (incomingCall && socketRef.current?.connected) {
       socketRef.current.emit("join_call", {
         channelCallId: incomingCall.channelCallId,
@@ -174,6 +179,7 @@ export function useCallNotification(): CallNotificationHook {
   }, [incomingCall, user]);
 
   const rejectCall = useCallback(() => {
+    stopRingtone();
     if (incomingCall && socketRef.current?.connected) {
       socketRef.current.emit("call_rejected", {
         channelCallId: incomingCall.channelCallId,

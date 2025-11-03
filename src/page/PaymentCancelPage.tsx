@@ -36,8 +36,6 @@ const PaymentCancelPage: React.FC = () => {
       hasCalledCancel.current = true;
 
       try {
-        console.log("Canceling payment for ads:", adsId, "method:", method);
-
         const response = await handlePaymentCancel({
           ads_id: adsId,
           method: method,
@@ -45,7 +43,6 @@ const PaymentCancelPage: React.FC = () => {
 
         if (response.data?.success) {
           setSuccess(true);
-          console.log("Payment canceled successfully:", response.data.message);
         } else {
           throw new Error(response.data?.message || "Failed to cancel payment");
         }
@@ -62,7 +59,6 @@ const PaymentCancelPage: React.FC = () => {
           errorMessage.toLowerCase().includes("cancel") ||
           errorMessage.toLowerCase().includes("not found")
         ) {
-          console.log("Ad already canceled or not found, treating as success");
           setSuccess(true);
         } else {
           setError(errorMessage);

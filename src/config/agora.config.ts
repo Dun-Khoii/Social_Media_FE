@@ -1,9 +1,7 @@
 // Agora Configuration
 export const AGORA_CONFIG = {
-  // App ID từ Agora Console (cần thay đổi thành App ID thực tế)
   APP_ID: import.meta.env.VITE_AGORA_APP_ID || "your-agora-app-id",
 
-  // Có thể để trống để sử dụng Agora's temporary token service cho development
   APP_CERTIFICATE: import.meta.env.VITE_AGORA_APP_CERTIFICATE || "",
 
   // Token expiration time (24 hours)
@@ -28,13 +26,10 @@ export const AGORA_CONFIG = {
     },
   },
 
-  // Client configuration để fix visibility issues
   CLIENT_CONFIG: {
     mode: "rtc" as const,
     codec: "vp8" as const,
-    // Disable browser detection to prevent tab switching issues
     disableReportApiInvoke: true,
-    // Enable debug logs
     enableLogUpload: false,
   },
 };

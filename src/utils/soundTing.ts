@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 export function useTingSound() {
   const tingRef = useRef<{ play: () => void } | null>(null);
@@ -61,4 +61,48 @@ export function useTingSound() {
   }, []);
 
   return tingRef;
+}
+
+export function useRingtone() {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (!audioRef.current) {
+      const audio = new Audio("/ringtone.wav");
+      audio.loop = true;
+      audio.volume = 1;
+      audio.load();
+      audioRef.current = audio;
+    }
+
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+    };
+  }, []);
+
+  const playRingtone = useCallback(async () => {
+    if (!audioRef.current) return;
+    try {
+      if (audioRef.current.paused) {
+        await audioRef.current.play();
+      }
+    } catch (err) {
+      console.warn("⚠️ Không thể phát ringtone (user chưa tương tác):", err);
+    }
+  }, []);
+
+  const stopRingtone = useCallback(() => {
+    if (!audioRef.current) return;
+    audioRef.current.pause();
+    audioRef.current.currentTime = 0;
+    audioRef.current.loop = false;
+
+    setTimeout(() => {
+      audioRef.current.loop = true;
+    }, 100);
+  }, []);
+
+  return { playRingtone, stopRingtone };
 }

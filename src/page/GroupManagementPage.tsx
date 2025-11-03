@@ -37,8 +37,6 @@ const GroupManagementPage: React.FC = () => {
 
   // Hàm xử lý khi tạo nhóm thành công
   const handleGroupCreated = (groupData: any) => {
-    console.log("Creating group with data:", groupData);
-    // Sau khi tạo thành công, quay lại trang chính
     navigate("/group");
     fetchGroups();
   };

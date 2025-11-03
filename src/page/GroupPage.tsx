@@ -107,7 +107,6 @@ const GroupPage: React.FC = () => {
     if (!groupId) return;
 
     try {
-      console.log("Refreshing group data...");
       const response = await getGroupDetail(groupId);
       const group = response.data.group;
 
@@ -127,7 +126,6 @@ const GroupPage: React.FC = () => {
         createdAt: group.created_at,
       });
 
-      console.log("Group data refreshed successfully");
     } catch (err) {
       console.error("Failed to refresh group data:", err);
     }

@@ -1,12 +1,9 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import React, { useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { PhoneOff, Video, VideoOff, Mic, MicOff } from "lucide-react";
-import { useAgoraCall } from "../../hooks/useAgoraCall";
-import { CallType, CallState } from "../../config/agora.config";
-import PrivateAudioCall from "./Private/PrivateAudioCall";
-import GroupAudioCall from "./Group/GroupAudioCall";
+import { createPortal } from "react-dom";
+import { CallState, CallType } from "../../config/agora.config";
 import GroupVideoCall from "./Group/GroupVideoCall";
-import PrivateVideoCall from "./Private/PrivateVideoCall";
 
 interface CallInterfaceProps {
   channelId: string;
@@ -113,19 +110,11 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
 
     // Add listener for individual user rejections in group calls
     const handleCallRejected = (event: any) => {
-      const {
-        channelId: rejectedChannelId,
-        rejectedBy,
-        isGroupCall,
-      } = event.detail;
+      const { channelId: rejectedChannelId, rejectedBy, isGroupCall } = event.detail;
 
       // If this is a group call and matches current channel, update UI if needed
       // but don't end the call for everyone
-      if (
-        isGroupCall &&
-        rejectedChannelId === channelId &&
-        currentUserId !== rejectedBy
-      ) {
+      if (isGroupCall && rejectedChannelId === channelId && currentUserId !== rejectedBy) {
         // Find user info in participants array
         const rejectedUser = participants?.find((p) => p.userId === rejectedBy);
 
@@ -133,9 +122,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
         const rejectionNotification = document.createElement("div");
         rejectionNotification.className =
           "fixed top-4 right-4 bg-black/70 text-white px-4 py-2 rounded-md z-[99999] animate-fade-in-out";
-        rejectionNotification.innerText = `${
-          rejectedUser?.name || "Someone"
-        } declined the call`;
+        rejectionNotification.innerText = `${rejectedUser?.name || "Someone"} declined the call`;
 
         document.body.appendChild(rejectionNotification);
 
@@ -164,7 +151,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       localVideoRef.current.innerHTML = "";
       // Then play the new track
       try {
-        localVideoTrack.play(localVideoRef.current);
+        localVideoTrack.play(localVideoRef.current, { fit: "contain", mirror: false });
       } catch (error) {
         console.warn("Failed to play local video track:", error);
       }
@@ -180,17 +167,12 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
 
   // Additional effect to ensure video shows when call type is VIDEO and component mounts
   useEffect(() => {
-    if (
-      callType === CallType.VIDEO &&
-      localVideoTrack &&
-      localVideoRef.current &&
-      isVideoEnabled
-    ) {
+    if (callType === CallType.VIDEO && localVideoTrack && localVideoRef.current && isVideoEnabled) {
       // Force play video track on VIDEO call initialization
       setTimeout(() => {
         if (localVideoRef.current && localVideoTrack) {
           try {
-            localVideoTrack.play(localVideoRef.current);
+            localVideoTrack.play(localVideoRef.current, { fit: "contain", mirror: false });
           } catch (error) {
             console.warn("Failed to initialize video on call start:", error);
           }
@@ -208,12 +190,9 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
         videoElement.innerHTML = "";
         try {
           // Play the video track
-          user.videoTrack.play(videoElement);
+          user.videoTrack.play(videoElement, { fit: "contain", mirror: false });
         } catch (error) {
-          console.warn(
-            `Failed to play remote video track for user ${user.uid}:`,
-            error
-          );
+          console.warn(`Failed to play remote video track for user ${user.uid}:`, error);
         }
       }
     });
@@ -225,17 +204,12 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       setTimeout(() => {
         remoteUsers.forEach((user) => {
           if (user.videoTrack) {
-            const videoElement = document.getElementById(
-              `remote-video-${user.uid}`
-            );
+            const videoElement = document.getElementById(`remote-video-${user.uid}`);
             if (videoElement) {
               try {
-                user.videoTrack.play(videoElement);
+                user.videoTrack.play(videoElement, { fit: "contain", mirror: false });
               } catch (error) {
-                console.warn(
-                  `Failed to initialize remote video for ${user.uid}:`,
-                  error
-                );
+                console.warn(`Failed to initialize remote video for ${user.uid}:`, error);
               }
             }
           }
@@ -244,11 +218,26 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
     }
   }, [callType, remoteUsers.length]);
 
+  useEffect(() => {
+    if (isVisible) {
+      // chặn scroll
+      document.body.style.overflow = "hidden";
+    } else {
+      // trả lại scroll
+      document.body.style.overflow = "";
+    }
+
+    // cleanup khi unmount
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isVisible]);
+
   if (!isVisible) {
     return null;
   }
 
-  return (
+  const callInterface = (
     <AnimatePresence>
       {isVisible && (
         <motion.div
@@ -256,81 +245,30 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
-          className={`fixed z-[99999] ${
+          className={`absolute z-[99999] overflow-hidden w-full h-full ${
             isMinimized
               ? "h-24 w-80 bottom-4 right-4 rounded-xl shadow-2xl border border-gray-700 bg-gradient-to-br from-gray-800 to-gray-900"
               : "inset-0 bg-gradient-to-br from-slate-900 to-slate-800"
           }`}
         >
           {!isMinimized && (
-            <>
-              {callType === CallType.VIDEO ? (
-                isPrivateCall ? (
-                  <PrivateVideoCall
-                    {...{
-                      remoteUsers,
-                      localVideoRef,
-                      chatName,
-                      chatAvatar,
-                      isVideoEnabled,
-                      isAudioEnabled,
-                      toggleAudio,
-                      toggleVideo,
-                      handleEndCall: endCall,
-                      callDuration,
-                      setIsMinimized,
-                      isMinimized,
-                    }}
-                  />
-                ) : (
-                  <GroupVideoCall
-                    {...{
-                      remoteUsers,
-                      chatName,
-                      chatAvatar,
-                      isAudioEnabled,
-                      isVideoEnabled,
-                      toggleAudio,
-                      toggleVideo,
-                      handleEndCall: endCall,
-                      handleLeaveCall: leaveCall,
-                      isMinimized,
-                      setIsMinimized,
-                      callDuration,
-                      localVideoRef,
-                    }}
-                  />
-                )
-              ) : isPrivateCall ? (
-                <PrivateAudioCall
-                  {...{
-                    remoteUsers,
-                    chatName,
-                    chatAvatar,
-                    isAudioEnabled,
-                    toggleAudio,
-                    handleEndCall: endCall,
-                    callDuration,
-                    setIsMinimized,
-                    isMinimized,
-                  }}
-                />
-              ) : (
-                <GroupAudioCall
-                  {...{
-                    remoteUsers,
-                    chatName,
-                    chatAvatar,
-                    isAudioEnabled,
-                    toggleAudio,
-                    handleEndCall: endCall,
-                    isMinimized,
-                    setIsMinimized,
-                    callDuration,
-                  }}
-                />
-              )}
-            </>
+            <GroupVideoCall
+              {...{
+                remoteUsers,
+                chatName,
+                chatAvatar,
+                isAudioEnabled,
+                isVideoEnabled,
+                toggleAudio,
+                toggleVideo,
+                handleEndCall: endCall,
+                handleLeaveCall: leaveCall,
+                isMinimized,
+                setIsMinimized,
+                callDuration,
+                localVideoRef,
+              }}
+            />
           )}
 
           {/* Minimized View */}
@@ -344,20 +282,13 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
               {/* Left: Avatar + Name + Status */}
               <div className="flex items-center space-x-2">
                 <div className="relative">
-                  <img
-                    src={chatAvatar}
-                    alt={chatName}
-                    loading="lazy"
-                    className="w-10 h-10 rounded-full"
-                  />
+                  <img src={chatAvatar} alt={chatName} loading="lazy" className="w-10 h-10 rounded-full" />
                   {callState === CallState.CONNECTED && (
                     <div className="absolute inset-0 rounded-full border border-blue-500 animate-ping opacity-30"></div>
                   )}
                 </div>
                 <div className="flex flex-col">
-                  <p className="text-white text-md font-semibold leading-tight truncate max-w-[120px]">
-                    {chatName}
-                  </p>
+                  <p className="text-white text-md font-semibold leading-tight truncate max-w-[120px]">{chatName}</p>
                   <div className="flex items-center space-x-1">
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
@@ -390,16 +321,10 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                     toggleAudio();
                   }}
                   className={`p-1.5 rounded-full transition-all duration-200 ${
-                    isAudioEnabled
-                      ? "bg-gray-600/80 hover:bg-gray-500/80"
-                      : "bg-red-600/80 hover:bg-red-500/80"
+                    isAudioEnabled ? "bg-gray-600/80 hover:bg-gray-500/80" : "bg-red-600/80 hover:bg-red-500/80"
                   }`}
                 >
-                  {isAudioEnabled ? (
-                    <Mic className="w-5 h-5 text-white" />
-                  ) : (
-                    <MicOff className="w-5 h-5 text-white" />
-                  )}
+                  {isAudioEnabled ? <Mic className="w-5 h-5 text-white" /> : <MicOff className="w-5 h-5 text-white" />}
                 </motion.button>
 
                 {/* Video nếu là call video */}
@@ -412,9 +337,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
                       toggleVideo();
                     }}
                     className={`p-1.5 rounded-full transition-all duration-200 ${
-                      isVideoEnabled
-                        ? "bg-gray-600/80 hover:bg-gray-500/80"
-                        : "bg-red-600/80 hover:bg-red-500/80"
+                      isVideoEnabled ? "bg-gray-600/80 hover:bg-gray-500/80" : "bg-red-600/80 hover:bg-red-500/80"
                     }`}
                   >
                     {isVideoEnabled ? (
@@ -445,6 +368,7 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       )}
     </AnimatePresence>
   );
+  return createPortal(callInterface, document.body);
 };
 
 export default CallInterface;

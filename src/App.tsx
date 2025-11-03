@@ -254,6 +254,12 @@ function App() {
       toast.success(msg);
       localStorage.removeItem("toastMsg");
     }
+    const unlockAudio = () => {
+      const audio = new Audio();
+      audio.play().catch(() => {});
+      window.removeEventListener("click", unlockAudio);
+    };
+    window.addEventListener("click", unlockAudio);
   }, []);
 
   return (

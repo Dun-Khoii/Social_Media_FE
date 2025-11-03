@@ -1,18 +1,18 @@
-import { useState, useCallback, useRef, useEffect } from "react";
 import AgoraRTC, {
   IAgoraRTCClient,
-  ILocalVideoTrack,
   ILocalAudioTrack,
-  IRemoteVideoTrack,
+  ILocalVideoTrack,
   IRemoteAudioTrack,
+  IRemoteVideoTrack,
 } from "agora-rtc-sdk-ng";
-import { AGORA_CONFIG, CallType, CallState } from "../config/agora.config";
-import { generateTempToken } from "../utils/agoraUtils";
-import { getUserById } from "../api";
-import { formatCallDuration } from "../utils/timeUtils";
-import Swal from "sweetalert2";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-
+import Swal from "sweetalert2";
+import { getUserById } from "../api";
+import { AGORA_CONFIG, CallState, CallType } from "../config/agora.config";
+import { generateTempToken } from "../utils/agoraUtils";
+import { formatCallDuration } from "../utils/timeUtils";
+AgoraRTC.setLogLevel(4);
 interface CallUser {
   uid: string;
   name: string;
@@ -70,8 +70,7 @@ export const useAgoraCall = ({
 
         const createBeepAudio = () => {
           if (!audioContext) {
-            audioContext = new (window.AudioContext ||
-              (window as any).webkitAudioContext)();
+            audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
           }
 
           // Resume audio context if suspended (for user interaction requirement)
@@ -246,9 +245,7 @@ export const useAgoraCall = ({
       // Start call duration timer
       durationIntervalRef.current = window.setInterval(() => {
         if (callStartTimeRef.current) {
-          const elapsed = Math.floor(
-            (Date.now() - callStartTimeRef.current) / 1000
-          );
+          const elapsed = Math.floor((Date.now() - callStartTimeRef.current) / 1000);
           setCallDuration(elapsed);
         }
       }, 1000);
@@ -258,8 +255,6 @@ export const useAgoraCall = ({
   // Helper function to get user info
   const getUserInfo = useCallback(
     async (agoraUid: string) => {
-      // First, try to find in participants array by userId
-      // Now agoraUid should match the userId from database
       const participantInfo = participants.find((p) => p.userId === agoraUid);
       if (participantInfo) {
         return {
@@ -301,10 +296,7 @@ export const useAgoraCall = ({
     if (clientRef.current) {
       try {
         clientRef.current.removeAllListeners();
-        if (
-          clientRef.current.connectionState === "CONNECTED" ||
-          clientRef.current.connectionState === "CONNECTING"
-        ) {
+        if (clientRef.current.connectionState === "CONNECTED" || clientRef.current.connectionState === "CONNECTING") {
           clientRef.current.leave().catch(console.error);
         }
       } catch (error) {
@@ -313,14 +305,10 @@ export const useAgoraCall = ({
       clientRef.current = null;
     }
 
-    AgoraRTC.setLogLevel(2);
-
     const client = AgoraRTC.createClient(AGORA_CONFIG.CLIENT_CONFIG);
 
     client.on("user-left", (user) => {
-      setRemoteUsers((prev) =>
-        prev.filter((u) => u.uid !== user.uid.toString())
-      );
+      setRemoteUsers((prev) => prev.filter((u) => u.uid !== user.uid.toString()));
       onUserLeft?.(user.uid.toString());
     });
 
@@ -334,15 +322,9 @@ export const useAgoraCall = ({
         if (mediaType === "video") {
           const videoTrack = user.videoTrack;
           setRemoteUsers((prev) => {
-            const existingUser = prev.find(
-              (u) => u.uid === user.uid.toString()
-            );
+            const existingUser = prev.find((u) => u.uid === user.uid.toString());
             if (existingUser) {
-              return prev.map((u) =>
-                u.uid === user.uid.toString()
-                  ? { ...u, videoTrack, ...userInfo }
-                  : u
-              );
+              return prev.map((u) => (u.uid === user.uid.toString() ? { ...u, videoTrack, ...userInfo } : u));
             } else {
               const newUser: CallUser = {
                 uid: user.uid.toString(),
@@ -366,15 +348,9 @@ export const useAgoraCall = ({
             audioTrack?.play();
           }
           setRemoteUsers((prev) => {
-            const existingUser = prev.find(
-              (u) => u.uid === user.uid.toString()
-            );
+            const existingUser = prev.find((u) => u.uid === user.uid.toString());
             if (existingUser) {
-              return prev.map((u) =>
-                u.uid === user.uid.toString()
-                  ? { ...u, audioTrack, ...userInfo }
-                  : u
-              );
+              return prev.map((u) => (u.uid === user.uid.toString() ? { ...u, audioTrack, ...userInfo } : u));
             } else {
               const newUser: CallUser = {
                 uid: user.uid.toString(),
@@ -449,10 +425,7 @@ export const useAgoraCall = ({
           throw new Error("Channel ID is required");
         }
 
-        if (
-          !AGORA_CONFIG.APP_ID ||
-          AGORA_CONFIG.APP_ID === "your-agora-app-id"
-        ) {
+        if (!AGORA_CONFIG.APP_ID || AGORA_CONFIG.APP_ID === "your-agora-app-id") {
           throw new Error("Agora App ID is not configured");
         }
 
@@ -496,15 +469,12 @@ export const useAgoraCall = ({
         }
 
         // Generate token with user ID
-        const agoraUid = currentUserId || undefined; // Use database user ID as Agora UID
-        const token = await generateTempToken(targetChannel, agoraUid);
+        const token = await generateTempToken(targetChannel, currentUserId);
 
-        await client.join(AGORA_CONFIG.APP_ID, targetChannel, token, agoraUid);
+        await client.join(AGORA_CONFIG.APP_ID, targetChannel, token, currentUserId);
 
         // Publish tracks
-        const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [
-          audioTrack,
-        ];
+        const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [audioTrack];
         if (localVideoRef.current) {
           tracksToPublish.push(localVideoRef.current);
         }
@@ -518,15 +488,10 @@ export const useAgoraCall = ({
 
         let errorMessage = "Failed to start call";
         if (error instanceof Error) {
-          if (
-            error.message.includes("getUserMedia") ||
-            error.message.includes("NOT_SUPPORTED")
-          ) {
-            errorMessage =
-              "Your browser does not support audio/video calls. Please try another browser.";
+          if (error.message.includes("getUserMedia") || error.message.includes("NOT_SUPPORTED")) {
+            errorMessage = "Your browser does not support audio/video calls. Please try another browser.";
           } else if (error.message.includes("Permission denied")) {
-            errorMessage =
-              "Camera/Microphone permission denied. Please allow access and try again.";
+            errorMessage = "Camera/Microphone permission denied. Please allow access and try again.";
           } else if (error.message.includes("APP_ID")) {
             errorMessage = "Agora configuration error. Please contact support.";
           } else {
@@ -591,12 +556,8 @@ export const useAgoraCall = ({
 
             setIsVideoEnabled(true);
           } catch (error) {
-            console.error(
-              "❌ Failed to create video track during call:",
-              error
-            );
-            const errorMessage =
-              error instanceof Error ? error.message : String(error);
+            console.error("❌ Failed to create video track during call:", error);
+            const errorMessage = error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes("Could not start video source")) {
               Swal.fire({
@@ -780,11 +741,7 @@ export const useAgoraCall = ({
 
   // End group call when only one participant left
   useEffect(() => {
-    if (
-      callState === CallState.CONNECTED &&
-      participants.length > 1 &&
-      remoteUsers.length === 0
-    ) {
+    if (callState === CallState.CONNECTED && participants.length > 1 && remoteUsers.length === 0) {
       const endTimer = setTimeout(() => {
         if (callState === CallState.CONNECTED && remoteUsers.length === 0) {
           endCall();
@@ -835,15 +792,12 @@ export const useAgoraCall = ({
         }
 
         // Tham gia kênh
-        const agoraUid = currentUserId || undefined;
-        const token = await generateTempToken(channelCallId, agoraUid);
+        const token = await generateTempToken(channelCallId, currentUserId);
 
-        await client.join(AGORA_CONFIG.APP_ID, channelCallId, token, agoraUid);
+        await client.join(AGORA_CONFIG.APP_ID, channelCallId, token, currentUserId);
 
         // Publish tracks
-        const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [
-          audioTrack,
-        ];
+        const tracksToPublish: (ILocalAudioTrack | ILocalVideoTrack)[] = [audioTrack];
         if (localVideoRef.current) {
           tracksToPublish.push(localVideoRef.current);
         }

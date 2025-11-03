@@ -76,7 +76,6 @@ const JoinRequestList: React.FC<JoinRequestListProps> = ({
         onRequestsChange();
       }
       
-      console.log('Approved request:', requestId);
     } catch (error) {
       console.error('Failed to approve request:', error);
       setError('Failed to approve request');
@@ -98,7 +97,6 @@ const JoinRequestList: React.FC<JoinRequestListProps> = ({
         onRequestsChange();
       }
       
-      console.log('Denied request:', requestId);
     } catch (error) {
       console.error('Failed to deny request:', error);
       setError('Failed to deny request');
