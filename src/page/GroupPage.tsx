@@ -12,6 +12,7 @@ import {
   Crown,
   Home,
   Flag,
+  Shield,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import MediaTab from "../components/Group/Tabs/MediaTab";
@@ -31,6 +32,7 @@ import GroupCommentPopup from "../components/Group/GroupCommentPopup";
 import LeaveGroupModal from "../components/Group/PopupNoti/LeaveGroupModal";
 import JoinGroupModal from "../components/Group/PopupNoti/JoinGroupModal";
 import ReportGroupModal from "../components/Group/PopupNoti/ReportGroupModal";
+import WarningHistoryModal from "../components/Group/PopupNoti/WarningHistoryModal";
 
 const GroupPage: React.FC = () => {
   const { isDark } = useTheme();
@@ -57,6 +59,7 @@ const GroupPage: React.FC = () => {
   const [showGroupCommentPopup, setShowGroupCommentPopup] = useState(false);
 
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showWarningHistoryModal, setShowWarningHistoryModal] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
 
   const currentUser = user
@@ -93,6 +96,9 @@ const GroupPage: React.FC = () => {
         postApproval: group.post_approval,
         creator: group.creator,
         createdAt: group.created_at,
+        severity: group.severity,
+        warningCount: group.warningCount,
+        warnings: group.warnings,
       });
     } catch (err) {
       console.error("Failed to fetch group details:", err);
@@ -124,6 +130,9 @@ const GroupPage: React.FC = () => {
         postApproval: group.post_approval,
         creator: group.creator,
         createdAt: group.created_at,
+        severity: group.severity,
+        warningCount: group.warningCount,
+        warnings: group.warnings,
       });
 
     } catch (err) {
@@ -401,7 +410,19 @@ const GroupPage: React.FC = () => {
                 Admin Panel - {groupInfo?.name}
               </h1>
             </div>
-            <div className="flex mr-6 items-center space-x-2">
+            <div className="flex mr-6 items-center space-x-3">
+              {/* Warning History Button */}
+              <button
+                onClick={() => setShowWarningHistoryModal(true)}
+                className="flex items-center space-x-2 px-4 py-2 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                title="View Warning History"
+              >
+                <Shield className="w-4 h-4" />
+                <span className="text-sm font-medium">
+                  Warnings ({groupInfo?.warningCount || 0}/5)
+                </span>
+              </button>
+              
               <Crown className="w-5 h-5 text-yellow-500" />
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 Admin
@@ -419,6 +440,16 @@ const GroupPage: React.FC = () => {
             }}
           />
         </div>
+        {/* Warning History Modal */}
+        <WarningHistoryModal
+          isOpen={showWarningHistoryModal}
+          onClose={() => setShowWarningHistoryModal(false)}
+          groupName={groupInfo?.name || ""}
+          severity={groupInfo?.severity || "low"}
+          warningCount={groupInfo?.warningCount || 0}
+          warnings={groupInfo?.warnings || []}
+        />
+
       </div>
     );
   }
@@ -646,6 +677,7 @@ const GroupPage: React.FC = () => {
         loading={reportLoading}
         groupName={groupInfo?.name || ""}
       />
+
     </div>
   );
 };
