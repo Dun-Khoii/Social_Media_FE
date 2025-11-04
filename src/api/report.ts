@@ -24,7 +24,7 @@ export interface CreateReportData {
     | "scam"
     | "impersonation"
     | "other";
-  description: string;
+  description?: string;
   reason: string;
   evidence?: ReportEvidence[];
   reporterInfo?: {
