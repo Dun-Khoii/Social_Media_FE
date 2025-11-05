@@ -820,10 +820,6 @@ const GroupPostCard: React.FC<GroupPostCardProps> = ({
               <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
               <span className="font-medium hidden sm:inline">Comment</span>
             </button>
-            <button className="flex items-center space-x-1 sm:space-x-2 text-gray-800 dark:text-gray-400 hover:text-green-500 transition-all duration-200 hover:scale-105 text-sm">
-              <Share2 className="w-5 h-5" />
-              <span className="font-medium hidden sm:inline">Share</span>
-            </button>
           </div>
           <div className="flex items-center space-x-2 text-gray-400">
             <Eye className="w-4 h-4" />

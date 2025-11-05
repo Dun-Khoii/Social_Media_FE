@@ -253,7 +253,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                               if (
                                 notification.type === "post_reaction" ||
                                 notification.type === "comment_post" ||
-                                notification.type === "reply_comment"
+                                notification.type === "reply_comment" ||
+                                notification.type === "system"
                               ) {
                                 navigate("/post/" + notification.related_id);
                               }
