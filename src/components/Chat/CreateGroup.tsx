@@ -25,7 +25,7 @@ const CreateGroup: React.FC<CreateGroupProps> = ({ onClose, onGroupCreated }) =>
 
   const handleCreateNewGroup = async () => {
     try {
-      handleCreateGroup();
+      await handleCreateGroup();
       onGroupCreated();
       onClose();
     } catch (error) {
@@ -71,7 +71,7 @@ const CreateGroup: React.FC<CreateGroupProps> = ({ onClose, onGroupCreated }) =>
               <Avatar
                 src={
                   groupAvatarPreview ||
-                  "https://res.cloudinary.com/doxtbwyyc/image/upload/v1754065338/image_copy_yjz7dz.png"
+                  "https://minio.dailyvibe.online/dailyvibe/channels/channel-avatar.jpg"
                 }
                 size="xl"
                 className="ring-2 ring-purple-500"
