@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
+import { markChannelAsRead } from "../../api/channel-unread";
 import { useMessaging } from "../useMessaging";
-import { useChatList, ChatItem } from "./useChatList";
+import { ChatItem, useChatList } from "./useChatList";
 import { useConversation } from "./useConversation";
 import { useCreateGroup } from "./useCreateGroup";
-import { searchFriends } from "../../api";
 import { useSettingGroup } from "./useSettingGroup";
-import { markChannelAsRead } from "../../api/channel-unread";
 
 export const useChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   // Initialize specialized hooks
   const chatList = useChatList();
-  const conversation = useConversation(
-    chatList.selectedChat?.channelId || null
-  );
+  const conversation = useConversation(chatList.selectedChat?.channelId || null);
   const createGroup = useCreateGroup();
   const { newMessages, isConnected, clearNewMessages } = useMessaging();
 
@@ -78,11 +75,7 @@ export const useChatWidget = () => {
   const handleSendMessage = useCallback(async () => {
     const result = await conversation.handleSendMessage();
     if (result && chatList.selectedChat) {
-      chatList.updateSentMessage(
-        chatList.selectedChat.channelId,
-        result.lastMessage,
-        result.time
-      );
+      chatList.updateSentMessage(chatList.selectedChat.channelId, result.lastMessage, result.time);
     }
   }, [conversation, chatList]);
 
@@ -107,8 +100,7 @@ export const useChatWidget = () => {
   useEffect(() => {
     if (newMessages.length > 0) {
       newMessages.forEach((message) => {
-        const isCurrentChat =
-          chatList.selectedChat?.channelId === message.channelId;
+        const isCurrentChat = chatList.selectedChat?.channelId === message.channelId;
         chatList.updateNewMessage(message.channelId, message, isCurrentChat);
 
         if (isCurrentChat) {
@@ -173,6 +165,5 @@ export const useChatWidget = () => {
     showSettingsGroup: settingGroup.showSettingsGroup,
     handleOpenSettingsGroup: settingGroup.handleOpenSettingsGroup,
     handleCloseSettingsGroup: settingGroup.handleCloseSettingsGroup,
-
   };
 };

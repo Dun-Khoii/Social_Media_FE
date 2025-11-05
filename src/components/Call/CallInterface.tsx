@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CallState, CallType } from "../../config/agora.config";
@@ -43,7 +42,6 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
   chatName = "Unknown",
   chatAvatar,
   currentUserId,
-  isPrivateCall = false,
   participants = [],
   remoteUsers,
   localVideoTrack,
@@ -57,7 +55,6 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
   endCall,
   leaveCall,
 }) => {
-  const [isMinimized, setIsMinimized] = React.useState(false);
   const localVideoRef = useRef<HTMLDivElement>(null);
 
   // Cleanup when component becomes invisible or unmounts
@@ -104,7 +101,6 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
       if (endedChannelId === channelId) {
         // End the call for current user
         endCall();
-        setIsMinimized(false);
       }
     };
 
@@ -219,19 +215,18 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
   }, [callType, remoteUsers.length]);
 
   useEffect(() => {
-    if (isVisible) {
-      // chặn scroll
+    const shouldHideScroll = isVisible && callState !== CallState.ENDED;
+
+    if (shouldHideScroll) {
       document.body.style.overflow = "hidden";
     } else {
-      // trả lại scroll
       document.body.style.overflow = "";
     }
 
-    // cleanup khi unmount
     return () => {
       document.body.style.overflow = "";
     };
-  }, [isVisible]);
+  }, [isVisible, callState]);
 
   if (!isVisible) {
     return null;
@@ -245,130 +240,29 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
-          className={`absolute z-[99999] overflow-hidden w-full h-full ${
-            isMinimized
-              ? "h-24 w-80 bottom-4 right-4 rounded-xl shadow-2xl border border-gray-700 bg-gradient-to-br from-gray-800 to-gray-900"
-              : "inset-0 bg-gradient-to-br from-slate-900 to-slate-800"
-          }`}
+          className="absolute z-[99999] overflow-hidden w-full h-full 
+            inset-0 bg-gradient-to-br from-slate-900 to-slate-800"
         >
-          {!isMinimized && (
-            <GroupVideoCall
-              {...{
-                remoteUsers,
-                chatName,
-                chatAvatar,
-                isAudioEnabled,
-                isVideoEnabled,
-                toggleAudio,
-                toggleVideo,
-                handleEndCall: endCall,
-                handleLeaveCall: leaveCall,
-                isMinimized,
-                setIsMinimized,
-                callDuration,
-                localVideoRef,
-              }}
-            />
-          )}
-
-          {/* Minimized View */}
-          {isMinimized && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex items-center justify-between h-24 px-3 cursor-pointer"
-              onClick={() => setIsMinimized(false)}
-            >
-              {/* Left: Avatar + Name + Status */}
-              <div className="flex items-center space-x-2">
-                <div className="relative">
-                  <img src={chatAvatar} alt={chatName} loading="lazy" className="w-10 h-10 rounded-full" />
-                  {callState === CallState.CONNECTED && (
-                    <div className="absolute inset-0 rounded-full border border-blue-500 animate-ping opacity-30"></div>
-                  )}
-                </div>
-                <div className="flex flex-col">
-                  <p className="text-white text-md font-semibold leading-tight truncate max-w-[120px]">{chatName}</p>
-                  <div className="flex items-center space-x-1">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        callState === CallState.CONNECTED
-                          ? "bg-green-500"
-                          : callState === CallState.CALLING
-                          ? "bg-yellow-500 animate-pulse"
-                          : "bg-gray-500"
-                      }`}
-                    />
-                    <p className="text-gray-300 text-[10px] leading-tight">
-                      {callState === CallState.CONNECTED
-                        ? callDuration
-                        : callState === CallState.CALLING
-                        ? "Connecting..."
-                        : "Connecting..."}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Controls */}
-              <div className="flex items-center space-x-1">
-                {/* Mic */}
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleAudio();
-                  }}
-                  className={`p-1.5 rounded-full transition-all duration-200 ${
-                    isAudioEnabled ? "bg-gray-600/80 hover:bg-gray-500/80" : "bg-red-600/80 hover:bg-red-500/80"
-                  }`}
-                >
-                  {isAudioEnabled ? <Mic className="w-5 h-5 text-white" /> : <MicOff className="w-5 h-5 text-white" />}
-                </motion.button>
-
-                {/* Video nếu là call video */}
-                {callType === CallType.VIDEO && (
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleVideo();
-                    }}
-                    className={`p-1.5 rounded-full transition-all duration-200 ${
-                      isVideoEnabled ? "bg-gray-600/80 hover:bg-gray-500/80" : "bg-red-600/80 hover:bg-red-500/80"
-                    }`}
-                  >
-                    {isVideoEnabled ? (
-                      <Video className="w-5 h-5 text-white" />
-                    ) : (
-                      <VideoOff className="w-5 h-5 text-white" />
-                    )}
-                  </motion.button>
-                )}
-
-                {/* End Call */}
-                <motion.button
-                  whileHover={{ scale: 1.1, rotate: 5 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    endCall();
-                  }}
-                  className="p-1.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 rounded-full transition-all duration-200"
-                  title={isPrivateCall ? "End Call" : "End for All"}
-                >
-                  <PhoneOff className="w-5 h-5 text-white" />
-                </motion.button>
-              </div>
-            </motion.div>
-          )}
+          <GroupVideoCall
+            {...{
+              remoteUsers,
+              chatName,
+              chatAvatar,
+              isAudioEnabled,
+              isVideoEnabled,
+              toggleAudio,
+              toggleVideo,
+              handleEndCall: endCall,
+              handleLeaveCall: leaveCall,
+              callDuration,
+              localVideoRef,
+            }}
+          />
         </motion.div>
       )}
     </AnimatePresence>
   );
-  return createPortal(callInterface, document.body);
+  return createPortal(callInterface, document.body, channelId || "call-portal");
 };
 
 export default CallInterface;

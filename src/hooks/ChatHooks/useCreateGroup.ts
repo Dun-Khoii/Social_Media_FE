@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { searchMyFriends } from "../../api";
 import { createGroupChannel } from "../../api/chat-channel";
 import useDebounce from "../useDebounce";
-import { searchFriends } from "../../api";
 
 export const useCreateGroup = () => {
   const [showCreateGroup, setShowCreateGroup] = useState(false);
@@ -15,9 +15,7 @@ export const useCreateGroup = () => {
   const lastSearchQuery = useRef<string>("");
   const searchFriendsQuery = useDebounce(searchFriendsInputValue, 300);
   const [groupAvatarFile, setGroupAvatarFile] = useState<File | null>(null);
-  const [groupAvatarPreview, setGroupAvatarPreview] = useState<string | null>(
-    null
-  );
+  const [groupAvatarPreview, setGroupAvatarPreview] = useState<string | null>(null);
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -82,7 +80,7 @@ export const useCreateGroup = () => {
         searchAbortController.current = new AbortController();
 
         // Always search friends when there's a search query, don't depend on chat results
-        const response = await searchFriends(searchFriendsQuery);
+        const response = await searchMyFriends(searchFriendsQuery);
 
         if (searchAbortController.current?.signal.aborted) {
           return;
@@ -126,7 +124,7 @@ export const useCreateGroup = () => {
         searchAbortController.current = new AbortController();
 
         // Always search friends when there's a search query, don't depend on chat results
-        const response = await searchFriends(searchFriendsQuery);
+        const response = await searchMyFriends(searchFriendsQuery);
 
         if (searchAbortController.current?.signal.aborted) {
           return;

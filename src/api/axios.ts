@@ -56,6 +56,9 @@ api.interceptors.response.use(
 
     try {
       const res = await api.post("/refresh", {}, { withCredentials: true });
+      if (res.status !== 200) {
+        throw new Error("Failed to refresh token");
+      }
       const newToken = res.data.accessToken;
 
       TokenService.setAccessToken(newToken);

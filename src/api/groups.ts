@@ -188,8 +188,8 @@ export async function demoteOrTransferCreator(data: DemoteOrTransferData) {
   return api.post("/group/demote-or-transfer", data);
 }
 
-export async function searchGroupsQuery(query: string) {
-  return api.get(`/group/search?query=${encodeURIComponent(query)}`);
+export async function searchGroupsQuery(query: string, page: number, limit: number) {
+  return api.get(`/group/search?query=${encodeURIComponent(query.trim())}&page=${page}&limit=${limit}`);
 }
 export async function reportGroup(data: ReportGroupData) {
   return api.post("/group/report-group", data);

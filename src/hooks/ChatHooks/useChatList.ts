@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { searchMyFriends } from "../../api";
 import {
-  getUserChannels,
   creatChannelPrivate,
+  deleteChat,
+  getUserChannels,
   getUserOnlineStatus,
   muteGroupChat,
-  deleteChat,
   restoreChat,
 } from "../../api/chat-channel";
-import { searchFriends } from "../../api";
 import { useAuth } from "../../contexts/AuthContext";
-import useDebounce from "../useDebounce";
 import { formatDateToAgo } from "../../utils/ConvertDate";
 import { useTingSound } from "../../utils/soundTing";
+import useDebounce from "../useDebounce";
 
 // Types
 interface UserRef {
@@ -70,8 +70,7 @@ export const useChatList = () => {
   const [userOnlineStatus, setUserOnlineStatus] = useState<any[]>([]);
 
   // Helpers
-  const normalizeId = (id: string | UserRef) =>
-    typeof id === "string" ? id : id._id;
+  const normalizeId = (id: string | UserRef) => (typeof id === "string" ? id : id._id);
 
   const fetchUserOnlineStatus = useCallback(async () => {
     if (!userId) return [];
@@ -101,9 +100,7 @@ export const useChatList = () => {
             displayName = channel.name || "Group Chat";
             displayAvatar = channel.avatar;
           } else {
-            const otherMember = channel.members?.find(
-              (member: Member) => normalizeId(member.userId) !== userId
-            );
+            const otherMember = channel.members?.find((member: Member) => normalizeId(member.userId) !== userId);
             const otherUser = otherMember?.userId as UserRef;
             displayName = otherUser?.fullName || "Unknown User";
             displayAvatar = otherUser?.avatar_url || "";
@@ -156,19 +153,15 @@ export const useChatList = () => {
       try {
         setIsSearchingFriends(true);
         searchAbortController.current = new AbortController();
-        const response = await searchFriends(searchQuery);
+        const response = await searchMyFriends(searchQuery);
 
         if (searchAbortController.current?.signal.aborted) return;
 
         const channelUserIds = recentChats
           .filter((chat) => chat.type === "private")
-          .flatMap(
-            (chat) => chat.members?.map((m) => normalizeId(m.userId)) || []
-          );
+          .flatMap((chat) => chat.members?.map((m) => normalizeId(m.userId)) || []);
 
-        const filteredFriends = response.data.filter(
-          (friend: UserRef) => !channelUserIds.includes(friend._id)
-        );
+        const filteredFriends = response.data.filter((friend: UserRef) => !channelUserIds.includes(friend._id));
 
         setFriendSearchResults(filteredFriends);
         lastSearchQuery.current = searchQuery;
@@ -214,25 +207,17 @@ export const useChatList = () => {
           const onlineStatus = chat.members?.some((member) => {
             const memberId = normalizeId(member.userId);
             if (memberId === userId) return false;
-            const friendStatus = onlineStatuses.find(
-              (f) => f.friendId === memberId
-            );
+            const friendStatus = onlineStatuses.find((f) => f.friendId === memberId);
             return friendStatus?.isOnline;
           });
           return { ...chat, isOnline: onlineStatus ?? false };
         } else {
-          const otherMember = chat.members?.find(
-            (m) => normalizeId(m.userId) !== userId
-          );
-          const friendStatus = onlineStatuses.find(
-            (f) => f.friendId === normalizeId(otherMember?.userId || "")
-          );
+          const otherMember = chat.members?.find((m) => normalizeId(m.userId) !== userId);
+          const friendStatus = onlineStatuses.find((f) => f.friendId === normalizeId(otherMember?.userId || ""));
           return {
             ...chat,
             isOnline: friendStatus?.isOnline ?? false,
-            lastActive: friendStatus?.lastActive
-              ? formatDateToAgo(friendStatus.lastActive)
-              : null,
+            lastActive: friendStatus?.lastActive ? formatDateToAgo(friendStatus.lastActive) : null,
           };
         }
       })
@@ -274,9 +259,7 @@ export const useChatList = () => {
             chat.channelId === channelId
               ? {
                   ...chat,
-                  members: chat.members?.map((m) =>
-                    normalizeId(m.userId) === userId ? { ...m, isMuted } : m
-                  ),
+                  members: chat.members?.map((m) => (normalizeId(m.userId) === userId ? { ...m, isMuted } : m)),
                 }
               : chat
           )
@@ -292,9 +275,7 @@ export const useChatList = () => {
     try {
       const response = await deleteChat(channelId);
       if (response?.success) {
-        setRecentChats((prevChats) =>
-          prevChats.filter((chat) => chat.channelId !== channelId)
-        );
+        setRecentChats((prevChats) => prevChats.filter((chat) => chat.channelId !== channelId));
       }
     } catch (error) {
       console.error("Error deleting chat:", error);
@@ -307,9 +288,7 @@ export const useChatList = () => {
       const response = await restoreChat(channelId);
       if (response?.success) {
         setRecentChats((prevChats) =>
-          prevChats.map((chat) =>
-            chat.channelId === channelId ? { ...chat, is_deleted: false } : chat
-          )
+          prevChats.map((chat) => (chat.channelId === channelId ? { ...chat, is_deleted: false } : chat))
         );
       }
     } catch (error) {
@@ -318,11 +297,7 @@ export const useChatList = () => {
   };
 
   const markChatAsRead = useCallback((channelId: string) => {
-    setRecentChats((prev) =>
-      prev.map((chat) =>
-        chat.channelId === channelId ? { ...chat, unread: 0 } : chat
-      )
-    );
+    setRecentChats((prev) => prev.map((chat) => (chat.channelId === channelId ? { ...chat, unread: 0 } : chat)));
   }, []);
 
   const updateChatWithNewMessage = useCallback(
@@ -339,9 +314,7 @@ export const useChatList = () => {
           unread: isCurrentChat ? 0 : (prev[idx].unread || 0) + 1,
         };
 
-        const me = updated.members?.find(
-          (m) => normalizeId(m.userId) === userId
-        );
+        const me = updated.members?.find((m) => normalizeId(m.userId) === userId);
         if (me && !me.isMuted) ting.current?.play();
 
         return [updated, ...prev.filter((_, i) => i !== idx)];
@@ -350,37 +323,28 @@ export const useChatList = () => {
     [userId, ting]
   );
 
-  const updateChatWithSentMessage = useCallback(
-    (channelId: string, lastMessage: string, time: string) => {
-      setRecentChats((prev) => {
-        const idx = prev.findIndex((c) => c.channelId === channelId);
-        if (idx === -1) return prev;
-        const updated = {
-          ...prev[idx],
-          lastMessage,
-          time,
-          lastMessageTime: new Date().toISOString(),
-          unread: 0,
-        };
-        return [updated, ...prev.filter((_, i) => i !== idx)];
-      });
-    },
-    []
-  );
+  const updateChatWithSentMessage = useCallback((channelId: string, lastMessage: string, time: string) => {
+    setRecentChats((prev) => {
+      const idx = prev.findIndex((c) => c.channelId === channelId);
+      if (idx === -1) return prev;
+      const updated = {
+        ...prev[idx],
+        lastMessage,
+        time,
+        lastMessageTime: new Date().toISOString(),
+        unread: 0,
+      };
+      return [updated, ...prev.filter((_, i) => i !== idx)];
+    });
+  }, []);
 
   // Derived data
   const filteredChats = useMemo(
-    () =>
-      recentChats.filter((chat) =>
-        chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-      ),
+    () => recentChats.filter((chat) => chat.name.toLowerCase().includes(searchQuery.toLowerCase())),
     [recentChats, searchQuery]
   );
 
-  const totalUnread = useMemo(
-    () => recentChats.reduce((sum, c) => sum + (c.unread || 0), 0),
-    [recentChats]
-  );
+  const totalUnread = useMemo(() => recentChats.reduce((sum, c) => sum + (c.unread || 0), 0), [recentChats]);
 
   return {
     chats: filteredChats,

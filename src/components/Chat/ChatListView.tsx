@@ -122,9 +122,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
         <div className="flex items-center space-x-2">
           <h3 className="font-bold text-lg font-poppins">Message</h3>
           <div
-            className={`w-2 h-2 rounded-full ${
-              isConnected ? "bg-green-400" : "bg-red-400"
-            }`}
+            className={`w-2 h-2 rounded-full ${isConnected ? "bg-green-400" : "bg-red-400"}`}
             title={isConnected ? "Online" : "Offline"}
           />
         </div>
@@ -132,10 +130,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
           <button onClick={handleShowCreateGroup}>
             <Plus className="w-5 h-5" />
           </button>
-          <button
-            onClick={handleClose}
-            className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
-          >
+          <button onClick={handleClose} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -189,11 +184,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
                   <span
                     className={`
                     px-1.5 py-0.5 rounded-full text-xs font-bold min-w-[16px] text-center
-                    ${
-                      isActive
-                        ? "bg-white/20 text-white"
-                        : "bg-purple-500 text-white"
-                    }
+                    ${isActive ? "bg-white/20 text-white" : "bg-purple-500 text-white"}
                   `}
                   >
                     {count > 99 ? "99+" : count}
@@ -213,7 +204,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
           </div>
         ) : (
           <>
-            {/* Hiển thị kết quả tìm kiếm trong chat */}
+            {/* Chat List */}
             {displayedChats.length > 0 && (
               <>
                 {(searchQuery || activeFilter !== "all") && (
@@ -221,61 +212,47 @@ const ChatListView: React.FC<ChatListViewProps> = ({
                     <span>
                       {searchQuery
                         ? `Search results from chat (${displayedChats.length})`
-                        : `${
-                            filterButtons.find((f) => f.key === activeFilter)
-                              ?.label
-                          } (${displayedChats.length})`}
+                        : `${filterButtons.find((f) => f.key === activeFilter)?.label} (${displayedChats.length})`}
                     </span>
                   </div>
                 )}
                 {displayedChats.map((chat) => {
-                  const me = chat.members?.find(
-                    (m: { userId: { _id: string } }) => m.userId._id === user?._id
-                  );
+                  const me = chat.members?.find((m) => m.userId._id === user?._id);
                   const isMuted = me?.isMuted ?? false;
+
                   return (
                     <motion.div
                       key={chat._id}
                       onClick={() => handleChatSelect(chat)}
-                      whileHover={{
-                        backgroundColor: "rgba(147, 51, 234, 0.05)",
-                      }}
-                      className={`
-                      flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50 relative
-                      ${
-                        chat.unread > 0
-                          ? "bg-purple-50 dark:bg-purple-900/10"
-                          : ""
-                      }
-                    `}
+                      whileHover={{ backgroundColor: "rgba(147, 51, 234, 0.05)" }}
+                      className={`flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50 w-full ${
+                        chat.unread > 0 ? "bg-purple-50 dark:bg-purple-900/10" : ""
+                      }`}
                     >
-                      <div className="relative">
+                      {/* Avatar */}
+                      <div className="relative flex-shrink-0">
                         <Avatar src={chat.avatar} name={chat.name} size="md" />
                         {chat.isOnline && (
                           <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full" />
                         )}
                       </div>
+
+                      {/* Content */}
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <h4
-                              className={`font-semibold text-sm truncate ${
-                                chat.unread > 0
-                                  ? "text-gray-900 dark:text-white"
-                                  : "text-gray-700 dark:text-gray-300"
-                              }`}
-                            >
-                              {chat.name}
-                            </h4>
-                            {chat.type === "group" && (
-                              <span className="text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 rounded-full">
-                                Group
-                              </span>
-                            )}
-                            {isMuted && (
-                              <VolumeX className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                            )}
-                          </div>
+                        <div className="flex items-center gap-2">
+                          <h4
+                            className={`font-semibold text-sm truncate ${
+                              chat.unread > 0 ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-300"
+                            }`}
+                          >
+                            {chat.name}
+                          </h4>
+                          {chat.type === "group" && (
+                            <span className="text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 rounded-full">
+                              Group
+                            </span>
+                          )}
+                          {isMuted && <VolumeX className="w-4 h-4 text-gray-400 dark:text-gray-500" />}
                         </div>
                         <p
                           className={`text-sm truncate ${
@@ -287,16 +264,18 @@ const ChatListView: React.FC<ChatListViewProps> = ({
                           {chat.lastMessage}
                         </p>
                       </div>
+
+                      {/* Unread badge */}
                       {chat.unread > 0 && (
                         <div className="w-5 h-5 bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs rounded-full flex items-center justify-center font-bold flex-shrink-0">
                           {chat.unread > 9 ? "9+" : chat.unread}
                         </div>
                       )}
-                      <div className="relative">
+
+                      {/* More menu */}
+                      <div className="relative flex-shrink-0">
                         <button
-                          onClick={(e) =>
-                            toggleMenu(e, chat.channelId || chat._id)
-                          }
+                          onClick={(e) => toggleMenu(e, chat.channelId || chat._id)}
                           className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
                         >
                           <MoreVertical className="w-5 h-5 text-gray-500 dark:text-gray-400" />
@@ -309,9 +288,7 @@ const ChatListView: React.FC<ChatListViewProps> = ({
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
-                              onClick={(e) =>
-                                handleMuteToggle(e, chat.channelId, isMuted)
-                              }
+                              onClick={(e) => handleMuteToggle(e, chat.channelId, isMuted)}
                               className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
                             >
                               {isMuted ? (
@@ -342,44 +319,32 @@ const ChatListView: React.FC<ChatListViewProps> = ({
               </>
             )}
 
-            {/* Hiển thị kết quả tìm kiếm trong bạn bè */}
+            {/* Friend Search Results */}
             {friendSearchResults.length > 0 && (
               <>
                 <div className="px-3 py-2 text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
-                  <span>
-                    Result from friends ({friendSearchResults.length})
-                  </span>
+                  <span>Result from friends ({friendSearchResults.length})</span>
                 </div>
                 {friendSearchResults.map((friend) => (
                   <motion.div
                     key={friend._id}
                     onClick={() => handleCreateNewChannel(friend)}
-                    whileHover={{
-                      backgroundColor: "rgba(147, 51, 234, 0.05)",
-                    }}
-                    className="flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50"
+                    whileHover={{ backgroundColor: "rgba(147, 51, 234, 0.05)" }}
+                    className="flex items-center space-x-3 p-3 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50 w-full"
                   >
-                    <div className="relative">
-                      <Avatar
-                        src={friend.avatar_url}
-                        name={friend.fullName}
-                        size="md"
-                      />
+                    <div className="relative flex-shrink-0">
+                      <Avatar src={friend.avatar_url} name={friend.fullName} size="md" />
                       {friend.isOnline && (
                         <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-gray-800 rounded-full" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm truncate">
-                          {friend.fullName}
-                        </h4>
-                      </div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                        Click to start a conversation
-                      </p>
+                      <h4 className="font-semibold text-gray-900 dark:text-white text-sm truncate">
+                        {friend.fullName}
+                      </h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate">Click to start a conversation</p>
                     </div>
-                    <div className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300 rounded-full">
+                    <div className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300 rounded-full flex-shrink-0">
                       New
                     </div>
                   </motion.div>
@@ -387,30 +352,19 @@ const ChatListView: React.FC<ChatListViewProps> = ({
               </>
             )}
 
-            {/* Hiển thị loading khi đang tìm kiếm bạn bè */}
+            {/* Loading / Empty States */}
             {isSearchingFriends && (
               <div className="flex justify-center items-center py-4">
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-purple-500"></div>
-                <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
-                  Searching...
-                </span>
+                <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">Searching...</span>
               </div>
             )}
-
-            {/* Thông báo không tìm thấy kết quả */}
-            {chats.length === 0 &&
-              friendSearchResults.length === 0 &&
-              !isSearchingFriends &&
-              searchQuery && (
-                <div className="flex flex-col justify-center items-center h-32 text-gray-500 dark:text-gray-400">
-                  <p>No results found</p>
-                  <p className="text-xs mt-1">
-                    Try a different keyword or create a new conversation
-                  </p>
-                </div>
-              )}
-
-            {/* Hiển thị khi không có tìm kiếm */}
+            {chats.length === 0 && friendSearchResults.length === 0 && !isSearchingFriends && searchQuery && (
+              <div className="flex flex-col justify-center items-center h-32 text-gray-500 dark:text-gray-400">
+                <p>No results found</p>
+                <p className="text-xs mt-1">Try a different keyword or create a new conversation</p>
+              </div>
+            )}
             {!searchQuery && chats.length === 0 && (
               <div className="flex justify-center items-center h-full text-gray-500 dark:text-gray-400">
                 <p>No conversations found</p>

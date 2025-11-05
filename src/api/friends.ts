@@ -44,9 +44,11 @@ export async function getIncomingFriendRequests() {
   return api.get("/friend-requests/incoming");
 }
 
-export async function searchFriends(query: string) {
+export async function searchFriends(query: string, page: number, limit: number) {
   try {
-    const response = await api.get(`/friends/search?query=${query}`);
+    const response = await api.get(
+      `/friends/search?query=${encodeURIComponent(query.trim())}&page=${page}&limit=${limit}`
+    );
     return response;
   } catch (error) {
     console.error("Error searching friends:", error);

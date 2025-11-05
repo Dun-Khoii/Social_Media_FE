@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Mic, MicOff, Minimize2, PhoneOff, Users, Video, VideoOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, MicOff, PhoneOff, Users, Video, VideoOff } from "lucide-react";
 import { memo, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 
@@ -51,18 +51,14 @@ const RemoteUserDisplay = memo(({ user, index }: { user: any; index: number }) =
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: index * 0.1 }}
-      className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 
-                 backdrop-blur-sm rounded-2xl overflow-hidden border 
-                 border-gray-700/50 hover:border-gray-600/70 shadow-xl 
-                 hover:shadow-2xl transition-all duration-300 group flex 
-                 items-center justify-center h-full w-full"
+      className="relative bg-gradient-to-br from-gray-800/90 to-gray-900/90 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-700/50 hover:border-gray-600/70 shadow-xl hover:shadow-2xl transition-all duration-300 group flex items-center justify-center h-full w-full"
     >
       {/* Video container (if video is enabled) */}
       {hasVideo && (
         <div className="absolute inset-0 bg-black z-0 flex items-center justify-center overflow-hidden">
           <div
             id={`remote-video-${user.uid}`}
-            className="w-full max-h-full"
+            className="max-w-full h-full"
             style={{ aspectRatio: "16/9" }} // Giữ tỉ lệ 16:9
             ref={(el) => {
               if (el) {
@@ -224,8 +220,6 @@ const GroupVideoCall = memo(
     toggleVideo,
     handleEndCall,
     handleLeaveCall,
-    isMinimized,
-    setIsMinimized,
     callDuration,
     localVideoRef,
   }: any) => {
@@ -257,7 +251,7 @@ const GroupVideoCall = memo(
 
     const isConnected = remoteUsers.length > 0;
     return (
-      <div className="flex flex-col h-full py-10 text-white relative">
+      <div className="flex flex-col h-full py-10 text-white relative overflow-hidden">
         {/* Info góc trái */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -272,24 +266,18 @@ const GroupVideoCall = memo(
           </div>
         </motion.div>
 
-        {/* Nút thu nhỏ */}
-        <button
-          onClick={() => setIsMinimized(!isMinimized)}
-          className="absolute top-4 right-4 p-2 bg-black/40 hover:bg-black/60 rounded-full transition"
-        >
-          <Minimize2 className="w-5 h-5 text-white" />
-        </button>
-
         {/* Remote users grid */}
         {remoteUsers.length > 0 ? (
           remoteUsers.length <= 4 ? (
             <div
-              className={`h-full p-6 grid place-items-center ${getGridLayout(Math.min(remoteUsers.length, 4))}`}
+              className={`h-full relative p-6 grid place-items-center ${getGridLayout(
+                Math.min(remoteUsers.length, 4)
+              )}`}
             >
               {remoteUsers.map((user: any, index: number) => (
                 <div
                   key={user.uid}
-                  className="w-full max-h-full aspect-video" // Ép tỉ lệ 16:9
+                  className="max-w-full h-full aspect-video" // Ép tỉ lệ 16:9
                 >
                   <RemoteUserDisplay user={user} index={index} />
                 </div>

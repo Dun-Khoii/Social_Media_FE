@@ -1,16 +1,16 @@
+import { Menu as HeadlessMenu } from "@headlessui/react";
+import { AnimatePresence, motion } from "framer-motion";
+import { BarChart3, Bell, ChevronDown, LogOut, Menu, Moon, Search, Settings, Sun, User } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Search, Bell, ChevronDown, User, Settings, LogOut, BarChart3, Moon, Sun, Menu } from "lucide-react";
-import { Menu as HeadlessMenu } from "@headlessui/react";
-import { motion, AnimatePresence } from "framer-motion";
-import PekodaLogo from "./PekodaLogo";
-import { useApp } from "../contexts/AppContext";
-import { useTheme } from "../contexts/ThemeContext";
-import Avatar from "./Avatar";
-import { useAuth } from "../contexts/AuthContext";
-import { useNotification } from "../hooks/useNotification";
-import SettingsPopup from "./SettingsPopup";
 import Swal from "sweetalert2";
+import { useApp } from "../contexts/AppContext";
+import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { useNotification } from "../hooks/useNotification";
+import Avatar from "./Avatar";
+import PekodaLogo from "./PekodaLogo";
+import SettingsPopup from "./SettingsPopup";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -269,7 +269,9 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                                 />
                               )}
                               <div className="flex-1">
-                                <p className="text-sm text-gray-900 dark:text-white whitespace-pre-line">{notification.content}</p>
+                                <p className="text-sm text-gray-900 dark:text-white whitespace-pre-line">
+                                  {notification.content}
+                                </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                   {new Date(notification.updatedAt).toLocaleString("vi-VN")}
                                 </p>

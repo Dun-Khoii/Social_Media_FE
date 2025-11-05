@@ -62,20 +62,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
   const init = useCallback(async () => {
     try {
-      const token = TokenService.getAccessToken();
+      let token = TokenService.getAccessToken();
 
       if (!token) {
-        const res = await api.post("/refresh");
-        if (res.status !== 200) {
+        // Thử refresh token
+        try {
+          const res = await api.post("/refresh");
+          token = res.data.accessToken;
+          TokenService.setAccessToken(token);
+        } catch (refreshErr) {
+          console.error("Refresh token failed", refreshErr);
           setUser(null);
           TokenService.clear();
           return;
         }
-        const newToken = res.data.accessToken;
-
-        TokenService.setAccessToken(newToken);
-        const meRes = await getMe();
-        setUser(meRes.data);
       }
 
       if (token) {

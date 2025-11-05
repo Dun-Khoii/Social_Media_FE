@@ -49,7 +49,7 @@ const MainFeed: React.FC = () => {
         limit,
       };
     },
-    limit: 5,
+    limit: 10,
   });
   // IntersectionObserver để load thêm khi cuộn đến cuối
   const observer = React.useRef<IntersectionObserver | null>(null);

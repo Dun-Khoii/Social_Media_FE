@@ -131,8 +131,8 @@ export async function getPostsByUserId(
   return api.get(`/post/user/${userId}`, { params: { page, limit } });
 }
 
-export async function searchPostQuery(query: string) {
-  return api.get(`/post/search?query=${query}`);
+export async function searchPostQuery(query: string, page: number, limit: number) {
+  return api.get(`/post/search?query=${encodeURIComponent(query.trim())}&page=${page}&limit=${limit}`);
 }
 
 export async function getPostById(id: string) {
