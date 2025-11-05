@@ -67,7 +67,7 @@ const RemoteUserDisplay = memo(({ user, index }: { user: any; index: number }) =
             ref={(el) => {
               if (el) {
                 el.innerHTML = "";
-                user.videoTrack.play(el, { fit: "contain" }); // QUAN TRỌNG: fit contain
+                user.videoTrack.play(el, { fit: "contain" });
               }
             }}
           />
@@ -284,7 +284,7 @@ const GroupVideoCall = memo(
         {remoteUsers.length > 0 ? (
           remoteUsers.length <= 4 ? (
             <div
-              className={`h-full p-6 grid gap-4 place-items-center ${getGridLayout(Math.min(remoteUsers.length, 4))}`}
+              className={`h-full p-6 grid place-items-center ${getGridLayout(Math.min(remoteUsers.length, 4))}`}
             >
               {remoteUsers.map((user: any, index: number) => (
                 <div
@@ -378,8 +378,6 @@ const GroupVideoCall = memo(
               activeIcon={<PhoneOff className="w-7 h-7 text-white" />}
               isActive={true}
               onClick={() => {
-                // If total participants (including local user) is more than 2, just leave call
-                // Otherwise end the call for everyone
                 if (remoteUsers.length > 1) {
                   handleLeaveCall();
                 } else {

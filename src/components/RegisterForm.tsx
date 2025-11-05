@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { register } from "../api";
 import { VIETNAM_PROVINCES } from "../constants/vietnamProvinces";
 import { validateEmail } from "../utils/validation";
+import PrivacyPopup from "./PrivacyPopup";
 import TermsPopup from "./TermsPopup";
 
 interface RegisterFormProps {
@@ -80,6 +81,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showTermsPopup, setShowTermsPopup] = useState(false);
+  const [showPrivacyPopup, setShowPrivacyPopup] = useState(false);
   const [daysInMonth, setDaysInMonth] = useState(31);
   const [submitted, setSubmitted] = useState(false);
   const [searchLocationQuery, setSearchLocationQuery] = useState("");
@@ -302,6 +304,13 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
         <p className="text-gray-600 mt-1 text-sm">Join the DailyVibe community</p>
       </div>
 
+      {/* General error */}
+      {errors.general && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded-lg text-sm" role="alert">
+          {errors.general}
+        </div>
+      )}
+
       {renderInput("fullName", "text", "Enter your full name", <User className="h-3 w-3 text-gray-400" />)}
       {renderInput("email", "email", "Enter your email", <Mail className="h-3 w-3 text-gray-400" />)}
 
@@ -466,7 +475,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
                 errors.location ? "border-red-500 bg-red-50 focus:ring-red-500" : "border-gray-300"
               }`}
             >
-              <span>{formData.location || "All Location"}</span>
+              <span>{formData.location || "Select location"}</span>
               <ChevronDown className="w-5 h-5 text-gray-400" />
             </Listbox.Button>
             <Listbox.Options className="absolute z-50 mt-1 max-h-52 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg scrollbar-thin">
@@ -537,7 +546,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
             and{" "}
             <button
               type="button"
-              onClick={() => setShowTermsPopup(true)}
+              onClick={() => setShowPrivacyPopup(true)}
               tabIndex={-1}
               className="font-medium text-[#6a0dad] hover:text-[#4b0082] transition-colors duration-200 hover:underline"
             >
@@ -581,6 +590,7 @@ const RegisterForm = ({ onToggleMode }: RegisterFormProps) => {
       </div>
 
       <TermsPopup isOpen={showTermsPopup} onClose={() => setShowTermsPopup(false)} />
+      <PrivacyPopup isOpen={showPrivacyPopup} onClose={() => setShowPrivacyPopup(false)} />
     </form>
   );
 };
