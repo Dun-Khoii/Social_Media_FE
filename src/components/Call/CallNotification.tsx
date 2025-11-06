@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Phone, PhoneOff, Video } from "lucide-react";
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useCallNotification } from "../../hooks/useCallNotification";
+import { useCallContext } from "../../contexts/CallContext";
 
 const CallNotification: React.FC = () => {
-  const { incomingCall, isReceivingCall, acceptCall, rejectCall } = useCallNotification();
+  const { incomingCall, isReceivingCall, acceptCall, rejectCall } = useCallContext();
 
   useEffect(() => {
     if (incomingCall) {

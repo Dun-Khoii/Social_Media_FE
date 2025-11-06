@@ -240,8 +240,8 @@ const CallInterface: React.FC<CallInterfaceProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.3, ease: "easeOut" }}
-          className="absolute z-[99999] overflow-hidden w-full h-full 
-            inset-0 bg-gradient-to-br from-slate-900 to-slate-800"
+          className="fixed z-[99999] overflow-hidden w-full h-full 
+            inset-0 bg-gradient-to-br from-slate-900 to-slate-800 top-0 left-0"
         >
           <GroupVideoCall
             {...{

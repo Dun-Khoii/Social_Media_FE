@@ -17,29 +17,28 @@ type SearchFunction<T extends WithId> = (params: {
 interface UseSearchInfiniteProps<T extends WithId> {
   searchFunction: SearchFunction<T>;
   limit?: number;
-  debounceMs?: number;
   mapFunction?: (items: T[]) => Promise<T[]> | T[];
   initialFilters?: Record<string, any>;
+  initialQuery?: string;
 }
 
 export function useSearchInfinite<T extends WithId>({
   searchFunction,
   limit = 10,
-  debounceMs = 300,
   mapFunction,
   initialFilters = {},
+  initialQuery = "",
 }: UseSearchInfiniteProps<T>) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState(initialFilters);
 
   // ✅ Use ref instead of state to avoid re-renders
   const loadedIdsRef = useRef(new Set<string>());
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
 
   // ✅ loadMore function - stable reference
@@ -93,29 +92,16 @@ export function useSearchInfinite<T extends WithId>({
     [searchFunction, query, page, limit, filters, loading, hasMore, data.length, mapFunction]
   );
 
-  // ✅ Debounced search - use ref to call loadMore
-  const debouncedSearch = useCallback(
-    (searchQuery: string, searchFilters: Record<string, any>) => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-
-      debounceRef.current = setTimeout(() => {
-        setQuery(searchQuery);
-        setFilters(searchFilters);
-        setPage(1);
-        setData([]);
-        loadedIdsRef.current.clear();
-        // Don't call loadMore here, let useEffect handle it
-      }, debounceMs);
-    },
-    [debounceMs]
-  );
-
   // ✅ Search wrapper
   const search = useCallback(
     (newQuery: string, newFilters?: Record<string, any>) => {
-      debouncedSearch(newQuery, { ...filters, ...newFilters });
+      setQuery(newQuery);
+      setFilters(newFilters);
+      setPage(1);
+      setData([]);
+      loadedIdsRef.current.clear();
     },
-    [debouncedSearch, filters]
+    [filters]
   );
 
   // ✅ Refresh function
@@ -142,13 +128,6 @@ export function useSearchInfinite<T extends WithId>({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, filters]); // Run when query or filters change
-
-  // ✅ Cleanup debounce
-  useEffect(() => {
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, []);
 
   return {
     data,

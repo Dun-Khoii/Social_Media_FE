@@ -171,6 +171,7 @@ export const useAgoraCall = ({
 
   // Tách hàm dọn dẹp tài nguyên thành một hàm riêng
   const cleanupCallResources = useCallback(async () => {
+    clearNoParticipantTimer();
     // Stop duration timer first
     if (durationIntervalRef.current) {
       clearInterval(durationIntervalRef.current);
@@ -333,6 +334,7 @@ export const useAgoraCall = ({
                 videoTrack,
               };
               onUserJoined?.(newUser);
+              clearNoParticipantTimer();
 
               // Start call timer when any user joins (call is answered)
               startCallTimer();
@@ -483,6 +485,7 @@ export const useAgoraCall = ({
 
         // Set to CALLING state first - waiting for others to join
         setCallState(CallState.CALLING);
+        startNoParticipantTimer();
       } catch (error) {
         console.error("❌ Failed to start call:", error);
 
@@ -826,6 +829,39 @@ export const useAgoraCall = ({
     },
     [currentUserId, initializeClient, startCallTimer]
   );
+
+  const noParticipantTimerRef = useRef<number | null>(null);
+  const NO_PARTICIPANT_TIMEOUT_MS = 30_000; // 30s
+
+  const clearNoParticipantTimer = useCallback(() => {
+    if (noParticipantTimerRef.current) {
+      clearTimeout(noParticipantTimerRef.current);
+      noParticipantTimerRef.current = null;
+    }
+  }, []);
+
+  const startNoParticipantTimer = useCallback(() => {
+    // Clear nếu có timer cũ
+    clearNoParticipantTimer();
+
+    // Nếu đã có remote users thì không cần start
+    if (remoteUsers.length > 0) return;
+
+    noParticipantTimerRef.current = window.setTimeout(() => {
+      // Nếu vẫn đang ở trạng thái CALLING và không có remote users -> end call
+      if (callState === CallState.CALLING && remoteUsers.length === 0) {
+        console.info("No participant joined within 30s — ending call.");
+        endCall();
+      }
+    }, NO_PARTICIPANT_TIMEOUT_MS);
+  }, [clearNoParticipantTimer, callState, remoteUsers.length, endCall]);
+
+    useEffect(() => {
+      if (remoteUsers.length > 0) {
+        clearNoParticipantTimer();
+      }
+    }, [remoteUsers.length, clearNoParticipantTimer]);
+
 
   return {
     // State

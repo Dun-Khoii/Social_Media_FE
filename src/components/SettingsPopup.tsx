@@ -1,37 +1,37 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Dialog, Tab, Listbox } from "@headlessui/react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Dialog, Listbox } from "@headlessui/react";
+import { AnimatePresence, motion } from "framer-motion";
+import _ from "lodash";
 import {
-  X,
-  User,
-  Shield,
-  Bell,
-  Save,
+  AlertCircle,
+  Camera,
+  CheckCircle,
+  ChevronDown,
   Eye,
   EyeOff,
-  Moon,
-  Sun,
   Globe,
-  Lock,
-  Users,
-  Mail,
-  Phone,
-  Camera,
-  AlertCircle,
-  CheckCircle,
-  Palette,
   HelpCircle,
-  ChevronDown,
+  Loader2,
+  Lock,
+  Mail,
+  Moon,
+  Palette,
+  Phone,
+  Save,
+  Shield,
+  Sun,
+  User,
+  Users,
+  X,
 } from "lucide-react";
-import _ from "lodash";
-import { useTheme } from "../contexts/ThemeContext";
-import Avatar from "./Avatar";
-import { useAuth } from "../contexts/AuthContext";
-import { useUserSettings } from "../hooks/useUserSettings";
-import { getSettingPrivacy, updateMultiPrivacySettings } from "../api";
-import TwoFADisable from "./2FA/2FADisable";
-import { VIETNAM_PROVINCES } from "../constants/vietnamProvinces";
+import React, { useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { getSettingPrivacy, updateMultiPrivacySettings } from "../api";
+import { VIETNAM_PROVINCES } from "../constants/vietnamProvinces";
+import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { useUserSettings } from "../hooks/useUserSettings";
+import TwoFADisable from "./2FA/2FADisable";
+import Avatar from "./Avatar";
 
 interface SettingsPopupProps {
   isOpen: boolean;
@@ -77,15 +77,7 @@ const locationOptions = [
 const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const [errors, setErrors] = useState<FormErrors>({});
   const { isDark, toggleTheme } = useTheme();
-  const {
-    user,
-    updateProfile,
-    updateAvatar,
-    updateUser,
-    show2FAModal,
-    setShow2FAModal,
-    changePassword,
-  } = useAuth();
+  const { user, updateProfile, updateAvatar, updateUser, show2FAModal, setShow2FAModal, changePassword } = useAuth();
   const [show2FADisableModal, setShow2FADisableModal] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const [daysInMonth, setDaysInMonth] = useState(31);
@@ -107,12 +99,8 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
 
     if (!accountData.fullName.trim()) {
       newErrors.fullName = "Full name is required";
-    } else if (
-      accountData.fullName.length < 3 ||
-      !/^[a-zA-ZÀ-ỹ\s]+$/.test(accountData.fullName)
-    ) {
-      newErrors.fullName =
-        "Full name must be at least 3 characters and contain only letters/spaces";
+    } else if (accountData.fullName.length < 3 || !/^[a-zA-ZÀ-ỹ\s]+$/.test(accountData.fullName)) {
+      newErrors.fullName = "Full name must be at least 3 characters and contain only letters/spaces";
     }
 
     const age = new Date().getFullYear() - accountData.dateOfBirth.year;
@@ -203,25 +191,74 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
       setOldAccountData({ ...accountData });
     }
   }, [user, settings]);
+  const validatePassword = (securityData: any) => {
+    if (!securityData.currentPassword) {
+      showMessage("error", "Current password is required");
+      return false;
+    }
+
+    if (!securityData.newPassword) {
+      showMessage("error", "New password is required");
+      return false;
+    }
+
+    if (securityData.newPassword.length < 8) {
+      showMessage("error", "New password must be at least 8 characters");
+      return false;
+    }
+
+    if (!/(?=.*[a-z])/.test(securityData.newPassword)) {
+      showMessage("error", "New password must include at least one lowercase letter");
+      return false;
+    }
+
+    if (!/(?=.*[A-Z])/.test(securityData.newPassword)) {
+      showMessage("error", "New password must include at least one uppercase letter");
+      return false;
+    }
+
+    if (!/(?=.*\d)/.test(securityData.newPassword)) {
+      showMessage("error", "New password must include at least one number");
+      return false;
+    }
+
+    if (!/(?=.*[!@#$%^&*])/.test(securityData.newPassword)) {
+      showMessage("error", "New password must include at least one special character (!@#$%^&*)");
+      return false;
+    }
+
+    if (!securityData.confirmPassword) {
+      showMessage("error", "Please confirm your password");
+      return false;
+    }
+
+    if (securityData.newPassword !== securityData.confirmPassword) {
+      showMessage("error", "Passwords do not match");
+      return false;
+    }
+
+    return true;
+  };
+
   const handleChangePassword = async () => {
     try {
-      const oldPassword = securityData.currentPassword;
-      const newPassword = securityData.newPassword;
-      const confirmPassword = securityData.confirmPassword;
-      if (newPassword !== confirmPassword) {
-        showMessage("error", "New password and confirm password do not match.");
+      setLoading(true);
+      if (!validatePassword(securityData)) {
+        setLoading(false);
         return;
       }
+      const oldPassword = securityData.currentPassword;
+      const newPassword = securityData.newPassword;
       await changePassword(oldPassword, newPassword);
     } catch (error) {
       console.error("Error updating password:", error);
       showMessage("error", "Failed to update password. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleAvatarChange = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -300,12 +337,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
         cancelButtonText: "Cancel",
       });
       if (!result.isConfirmed) return;
-      const dob = `${accountData.dateOfBirth.year}-${String(
-        accountData.dateOfBirth.month
-      ).padStart(2, "0")}-${String(accountData.dateOfBirth.day).padStart(
-        2,
-        "0"
-      )}`;
+      const dob = `${accountData.dateOfBirth.year}-${String(accountData.dateOfBirth.month).padStart(2, "0")}-${String(
+        accountData.dateOfBirth.day
+      ).padStart(2, "0")}`;
       // Update profile with basic account data
       const profileData = {
         username: accountData.username,
@@ -337,28 +371,13 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const [groupsPrivacy, setGroupsPrivacy] = useState("public");
 
   useEffect(() => {
-    setProfilePrivacy(
-      settings.find((s) => s.key === "profile")?.privacy_level || "public"
-    );
-    setEmailPrivacy(
-      settings.find((s) => s.key === "profile.email")?.privacy_level || "public"
-    );
-    setPostPrivacy(
-      settings.find((s) => s.key === "profile.post")?.privacy_level || "public"
-    );
-    setPhotoPrivacy(
-      settings.find((s) => s.key === "profile.photo")?.privacy_level || "public"
-    );
-    setVideoPrivacy(
-      settings.find((s) => s.key === "profile.video")?.privacy_level || "public"
-    );
-    setGroupsPrivacy(
-      settings.find((s) => s.key === "profile.group")?.privacy_level || "public"
-    );
-    setFriendsPrivacy(
-      settings.find((s) => s.key === "profile.friend")?.privacy_level ||
-        "public"
-    );
+    setProfilePrivacy(settings.find((s) => s.key === "profile")?.privacy_level || "public");
+    setEmailPrivacy(settings.find((s) => s.key === "profile.email")?.privacy_level || "public");
+    setPostPrivacy(settings.find((s) => s.key === "profile.post")?.privacy_level || "public");
+    setPhotoPrivacy(settings.find((s) => s.key === "profile.photo")?.privacy_level || "public");
+    setVideoPrivacy(settings.find((s) => s.key === "profile.video")?.privacy_level || "public");
+    setGroupsPrivacy(settings.find((s) => s.key === "profile.group")?.privacy_level || "public");
+    setFriendsPrivacy(settings.find((s) => s.key === "profile.friend")?.privacy_level || "public");
   }, [settings]);
   const handleSavePrivacy = async () => {
     try {
@@ -397,38 +416,22 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     }
   }, [accountData.dateOfBirth.month, accountData.dateOfBirth.year]);
 
-  const years = Array.from(
-    { length: 70 },
-    (_, i) => new Date().getFullYear() - i
-  );
+  const years = Array.from({ length: 70 }, (_, i) => new Date().getFullYear() - i);
 
   const renderAccountTab = () => (
     <div className="flex flex-col items-center gap-6">
       {/* Avatar Card */}
       <div className="w-full max-w-xs bg-white dark:bg-gray-800 rounded-xl shadow-lg dark:border-gray-600 p-6 flex flex-col items-center">
         <div className="relative group">
-          <Avatar
-            name={accountData.fullName}
-            src={accountData.avatar_url}
-            size="xl"
-          />
+          <Avatar name={accountData.fullName} src={accountData.avatar_url} size="xl" />
           <label className="absolute bottom-0 right-0 p-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full shadow-lg cursor-pointer transition-all duration-200 group-hover:scale-110">
             <Camera className="w-5 h-5" />
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarChange}
-              className="hidden"
-            />
+            <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
           </label>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-          Click avatar to change
-        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Click avatar to change</p>
         <div className="mt-2 text-center">
-          <span className="text-lg font-semibold text-gray-900 dark:text-white">
-            {accountData.fullName}
-          </span>
+          <span className="text-lg font-semibold text-gray-900 dark:text-white">{accountData.fullName}</span>
           <div className="text-xs text-gray-400">{accountData.username}</div>
         </div>
       </div>
@@ -442,9 +445,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <input
             type="text"
             value={accountData.username}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, username: e.target.value }))
-            }
+            onChange={(e) => setAccountData((prev) => ({ ...prev, username: e.target.value }))}
             className="w-full p-2 text-sm border border-gray-400 dark:border-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
           />
         </div>
@@ -490,9 +491,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
             className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white"
             placeholder="Enter phone number"
           />
-          {phoneError && (
-            <div className="text-xs text-red-500 mt-1">{phoneError}</div>
-          )}
+          {phoneError && <div className="text-xs text-red-500 mt-1">{phoneError}</div>}
         </div>
         {/* Gender */}
         <div>
@@ -501,16 +500,11 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </label>
           <Listbox
             value={accountData.gender}
-            onChange={(value) =>
-              setAccountData((prev) => ({ ...prev, gender: value }))
-            }
+            onChange={(value) => setAccountData((prev) => ({ ...prev, gender: value }))}
           >
             <div className="relative w-full">
               <Listbox.Button className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white flex justify-between items-center">
-                <span>
-                  {genders.find((g) => g.value === accountData.gender)?.label ||
-                    "Select gender"}
-                </span>
+                <span>{genders.find((g) => g.value === accountData.gender)?.label || "Select gender"}</span>
                 <ChevronDown className="w-5 h-5 text-gray-400" />
               </Listbox.Button>
               <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white dark:bg-gray-700 shadow-lg z-10 scrollbar-thin">
@@ -520,9 +514,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                     value={g.value}
                     className={({ active }) =>
                       `cursor-pointer select-none px-4 py-2 ${
-                        active
-                          ? "bg-purple-500 text-white"
-                          : "text-gray-900 dark:text-white"
+                        active ? "bg-purple-500 text-white" : "text-gray-900 dark:text-white"
                       }`
                     }
                   >
@@ -557,9 +549,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                     key={location.value}
                     value={location.value}
                     className={({ active }) =>
-                      `cursor-pointer select-none px-4 py-2 ${
-                        active ? "bg-purple-500 text-white" : "text-gray-900"
-                      }`
+                      `cursor-pointer select-none px-4 py-2 ${active ? "bg-purple-500 text-white" : "text-gray-900"}`
                     }
                   >
                     {location.label}
@@ -574,10 +564,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           <label className="block text-sm text-gray-500 relative">
             Date of Birth
             {errors.dateOfBirth && (
-              <div
-                className="absolute inset-y-0 right-0 pr-2 flex items-center"
-                title={errors.dateOfBirth}
-              >
+              <div className="absolute inset-y-0 right-0 pr-2 flex items-center" title={errors.dateOfBirth}>
                 <AlertCircle className="text-white bg-red-500 rounded-full w-5 h-5" />
               </div>
             )}
@@ -603,9 +590,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                       key={i + 1}
                       value={i + 1}
                       className={({ active }) =>
-                        `cursor-pointer select-none px-4 py-2 ${
-                          active ? "bg-purple-500 text-white" : "text-gray-900"
-                        }`
+                        `cursor-pointer select-none px-4 py-2 ${active ? "bg-purple-500 text-white" : "text-gray-900"}`
                       }
                     >
                       {i + 1}
@@ -626,9 +611,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
             >
               <div className="relative w-1/3">
                 <Listbox.Button className="w-full border px-3 py-2 rounded-lg bg-white flex justify-between items-center">
-                  <span>
-                    {months[accountData.dateOfBirth.month - 1] || "Month"}
-                  </span>
+                  <span>{months[accountData.dateOfBirth.month - 1] || "Month"}</span>
                   <ChevronDown className="w-5 h-5 text-gray-400" />
                 </Listbox.Button>
                 <Listbox.Options className="absolute mt-1 max-h-40 w-full overflow-y-auto rounded-lg bg-white shadow-lg z-10 scrollbar-thin">
@@ -637,9 +620,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                       key={i + 1}
                       value={i + 1}
                       className={({ active }) =>
-                        `cursor-pointer select-none px-4 py-2 ${
-                          active ? "bg-purple-500 text-white" : "text-gray-900"
-                        }`
+                        `cursor-pointer select-none px-4 py-2 ${active ? "bg-purple-500 text-white" : "text-gray-900"}`
                       }
                     >
                       {m}
@@ -670,9 +651,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                       key={y}
                       value={y}
                       className={({ active }) =>
-                        `cursor-pointer select-none px-4 py-2 ${
-                          active ? "bg-purple-500 text-white" : "text-gray-900"
-                        }`
+                        `cursor-pointer select-none px-4 py-2 ${active ? "bg-purple-500 text-white" : "text-gray-900"}`
                       }
                     >
                       {y}
@@ -689,9 +668,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
           </label>
           <textarea
             value={accountData.bio}
-            onChange={(e) =>
-              setAccountData((prev) => ({ ...prev, bio: e.target.value }))
-            }
+            onChange={(e) => setAccountData((prev) => ({ ...prev, bio: e.target.value }))}
             maxLength={100}
             rows={3}
             className="w-full p-2 text-sm border border-gray-400 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
@@ -705,14 +682,10 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const renderSecurityTab = () => (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-          Change Password
-        </h3>
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Change Password</h3>
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Current Password
-            </label>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Current Password</label>
             <div className="relative">
               <input
                 type={showCurrentPassword ? "text" : "password"}
@@ -730,18 +703,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               >
-                {showCurrentPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
+                {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-              New Password
-            </label>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">New Password</label>
             <div className="relative">
               <input
                 type={showNewPassword ? "text" : "password"}
@@ -759,11 +726,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               >
-                {showNewPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
+                {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
@@ -788,21 +751,26 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
               >
-                {showConfirmPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
+                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
           <div className="w-full flex justify-end">
             <button
               onClick={handleChangePassword}
+              disabled={
+                loading || !securityData.currentPassword || !securityData.newPassword || !securityData.confirmPassword
+              }
               className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-pink-500 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm"
             >
-              <Lock className="w-4 h-4" />
-              <span>Change password</span>
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <Lock className="w-4 h-4" />
+                  <span>Change password</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -810,9 +778,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
 
       {/* 2FA Section */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Two-factor Authentication (2FA)
-        </h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Two-factor Authentication (2FA)</h3>
 
         {user?.twoFAEnabled ? (
           // 2FA đã bật - hiển thị nút tắt
@@ -822,9 +788,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 <Shield className="w-5 h-5 text-green-600 dark:text-green-400" />
               </div>
               <div>
-                <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-                  2FA enabled
-                </h4>
+                <h4 className="font-medium text-gray-900 dark:text-white text-sm">2FA enabled</h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Your account is protected by two-factor authentication
                 </p>
@@ -849,9 +813,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 <Shield className="w-5 h-5 text-gray-600 dark:text-gray-400" />
               </div>
               <div>
-                <h4 className="font-medium text-gray-900 dark:text-white text-sm">
-                  Enable 2FA
-                </h4>
+                <h4 className="font-medium text-gray-900 dark:text-white text-sm">Enable 2FA</h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Add an extra layer of security to your account
                 </p>
@@ -897,9 +859,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
     return (
       <div className="space-y-4">
         <div className="flex items-center gap-2 mb-3">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-            Privacy Settings
-          </h3>
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Privacy Settings</h3>
           <button
             type="button"
             onClick={() => setShowPrivacyTabInfo(true)}
@@ -925,11 +885,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 Learn more about Privacy
               </h4>
               <p className="text-sm text-gray-700 dark:text-gray-200">
-                The Privacy allows you to set the privacy level for your
-                personal information and account activity. You can control who
-                can see your profile, posts, photos, videos, friends, and
-                groups. Changing these settings helps protect your personal
-                information and increase account security.
+                The Privacy allows you to set the privacy level for your personal information and account activity. You
+                can control who can see your profile, posts, photos, videos, friends, and groups. Changing these
+                settings helps protect your personal information and increase account security.
               </p>
             </div>
           </div>
@@ -980,11 +938,9 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                   Profile Privacy Explained
                 </h4>
                 <p className="text-sm text-gray-700 dark:text-gray-200">
-                  This option determines who can see your profile information.
-                  If you select "Private" and "Friends only", fields such as
-                  Email, Post, Photo, Video, Friends, Groups will also be
-                  restricted to this level. Please consider when changing to
-                  ensure appropriate privacy!
+                  This option determines who can see your profile information. If you select "Private" and "Friends
+                  only", fields such as Email, Post, Photo, Video, Friends, Groups will also be restricted to this
+                  level. Please consider when changing to ensure appropriate privacy!
                 </p>
               </div>
             </div>
@@ -1089,17 +1045,11 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
   const renderInterfaceTab = () => (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
-          Interface
-        </h3>
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Interface</h3>
         <div className="space-y-3">
           <div className="flex items-center justify-between bg-gradient-to-r from-white to-black dark:bg-gradient-to-r from-gray-800 to-gray-900 border border-gray-400 dark:border-gray-600 p-3 rounded-lg">
             <div className="flex items-center space-x-3">
-              {isDark ? (
-                <Moon className="w-4 h-4 text-purple-500" />
-              ) : (
-                <Sun className="w-4 h-4 text-yellow-500" />
-              )}
+              {isDark ? <Moon className="w-4 h-4 text-purple-500" /> : <Sun className="w-4 h-4 text-yellow-500" />}
               <div>
                 <h4 className="font-medium text-gray-900 dark:text-black text-sm">
                   {isDark ? "Dark Mode" : "Light Mode"}
@@ -1114,9 +1064,7 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 toggleTheme();
               }}
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                isDark
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500"
-                  : "bg-gray-300"
+                isDark ? "bg-gradient-to-r from-purple-500 to-pink-500" : "bg-gray-300"
               }`}
             >
               <span
@@ -1199,16 +1147,12 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
                 className={`w-full max-w-4xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[95vh] overflow-hidden ${
-                  show2FAModal || show2FADisableModal
-                    ? "pointer-events-none"
-                    : "pointer-events-auto"
+                  show2FAModal || show2FADisableModal ? "pointer-events-none" : "pointer-events-auto"
                 }`}
               >
                 {/* Header */}
                 <div className="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-[#6700A3] to-[#E02F75]">
-                  <Dialog.Title className="text-base font-bold text-white font-poppins">
-                    Settings
-                  </Dialog.Title>
+                  <Dialog.Title className="text-base font-bold text-white font-poppins">Settings</Dialog.Title>
                   <button
                     onClick={onClose}
                     className="p-1.5 text-white/80 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
@@ -1264,31 +1208,30 @@ const SettingsPopup: React.FC<SettingsPopupProps> = ({ isOpen, onClose }) => {
                 </div>
 
                 {/* Footer */}
-                <div className="flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3 p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
-                  <button
-                    onClick={onClose}
-                    className="bg-gray-300 w-full rounded-lg sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleSave}
-                    disabled={
-                      loading ||
-                      (activeTab === 0 &&
-                        _.isEqual(accountData, oldAccountData)) ||
-                      activeTab === 1
-                    }
-                    className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {loading ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      <Save className="w-4 h-4" />
-                    )}
-                    <span>{loading ? "Saving..." : "Save Changes"}</span>
-                  </button>
-                </div>
+                {activeTab != 1 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3 p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
+                    <button
+                      onClick={onClose}
+                      className="bg-gray-300 w-full rounded-lg sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSave}
+                      disabled={
+                        loading || (activeTab === 0 && _.isEqual(accountData, oldAccountData)) || activeTab === 1
+                      }
+                      className="w-full sm:w-auto bg-purple-700 text-white px-4 py-2 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:scale-105 flex items-center justify-center space-x-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {loading ? (
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      ) : (
+                        <Save className="w-4 h-4" />
+                      )}
+                      <span>{loading ? "Saving..." : "Save Changes"}</span>
+                    </button>
+                  </div>
+                )}
               </Dialog.Panel>
             </div>
           </Dialog>

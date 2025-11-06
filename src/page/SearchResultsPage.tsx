@@ -43,7 +43,7 @@ const SearchResultsPage = () => {
       return { items: res.data.data || [], total: res.data.total || 0, page, limit };
     },
     limit: 10,
-    debounceMs: 400,
+    initialQuery: queryFromUrl,
   });
 
   const {
@@ -58,7 +58,7 @@ const SearchResultsPage = () => {
       return { items: res.data.data || [], total: res.data.total || 0, page, limit };
     },
     limit: 15,
-    debounceMs: 400,
+    initialQuery: queryFromUrl,
   });
 
   const {
@@ -73,7 +73,7 @@ const SearchResultsPage = () => {
       return { items: res.data.data || [], total: res.data.total || 0, page, limit };
     },
     limit: 12,
-    debounceMs: 400,
+    initialQuery: queryFromUrl,
   });
 
   // === INFINITE SCROLL OBSERVER ===

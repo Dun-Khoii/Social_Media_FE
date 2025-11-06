@@ -1,44 +1,50 @@
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-import React, { useEffect, Suspense } from "react";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import { AppProvider, useApp } from "./contexts/AppContext";
-import PrivateRoute from "./components/PrivateRoute";
+import React, { Suspense, useEffect } from "react";
+import { Route, BrowserRouter as Router, Routes, useLocation, useNavigate } from "react-router-dom";
 import GroupAdminView from "./components/Group/Admin/GroupAdminView";
+import PrivateRoute from "./components/PrivateRoute";
 import AdminProtectedRoute from "./components/ProtectedRoute/AdminProtectedRoute";
+import { AppProvider, useApp } from "./contexts/AppContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 
-import AdsOverview from "./components/Ads/AdsOverview";
-import AdsCampaigns from "./components/Ads/AdsCampaigns";
-import CreateAd from "./components/Ads/CreateAd";
-import ChatWidget from "./components/ChatWidget";
-import CallNotification from "./components/Call/CallNotification";
-import PublicRoute from "./components/PublicRoute";
-import CommentPopup from "./components/CommentPopup";
-import PostPopup from "./components/PostPopup";
-import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import LoadingScreen from "../src/components/Load/LoadingScreen";
+import TwoFactorEnable from "./components/2FA/2FAEnable";
+import AdsCampaigns from "./components/Ads/AdsCampaigns";
+import AdsOverview from "./components/Ads/AdsOverview";
+import CreateAd from "./components/Ads/CreateAd";
+import { MediaZoomModal } from "./components/Ads/MediaZoomModal";
+import CallNotification from "./components/Call/CallNotification";
+import ChatWidget from "./components/ChatWidget";
+import CommentPopup from "./components/CommentPopup";
+import EmailVerificationSuccess from "./components/EmailVerificationSuccess";
+import PostPopup from "./components/PostPopup";
+import PublicRoute from "./components/PublicRoute";
 import StoryLayout from "./components/Story/StoryLayout";
+import EditPostPopup from "./components/UpdatePost";
+import { useAuth } from "./contexts/AuthContext";
+import { CallProvider } from "./contexts/CallContext";
+import ForgotPasswordPage from "./page/forgotPasswordPage";
+import ColoronGame from "./page/Game/coloron-game";
+import DriveMad from "./page/Game/drive-mad";
+import StickHero from "./page/Game/stick-hero";
+import TheCube from "./page/Game/the-cube";
+import NotFoundPage from "./page/NotFoundPage";
+import PaymentResultPage from "./page/PaymentResultPage";
+import ResendVerificationPage from "./page/ResendVerificationPage";
+import ResetPasswordPage from "./page/ResetPassword";
+import VerificationPendingPage from "./page/VerificationPendingPage";
 
 const AuthPage = React.lazy(() => import("./page/AuthPage"));
 const HomePage = React.lazy(() => import("./page/HomePage"));
 const GroupPage = React.lazy(() => import("./page/GroupPage"));
 const AdsPage = React.lazy(() => import("./page/AdsPage"));
 const ChangePasswordPage = React.lazy(() => import("./page/changepassword"));
-const GroupManagementPage = React.lazy(
-  () => import("./page/GroupManagementPage")
-);
+const GroupManagementPage = React.lazy(() => import("./page/GroupManagementPage"));
 const SearchResultsPage = React.lazy(() => import("./page/SearchResultsPage"));
 const ProfilePage = React.lazy(() => import("./page/ProfilePage"));
 const CreateStoryPage = React.lazy(() => import("./page/CreateStoryPage"));
-const PaymentSuccessPage = React.lazy(
-  () => import("./page/PaymentSuccessPage")
-);
+const PaymentSuccessPage = React.lazy(() => import("./page/PaymentSuccessPage"));
 const PaymentCancelPage = React.lazy(() => import("./page/PaymentCancelPage"));
 
 function LayoutWithGlobalComponents({ children }) {
@@ -75,10 +81,7 @@ function LayoutWithGlobalComponents({ children }) {
         <>
           <ChatWidget />
           <CallNotification />
-          <PostPopup
-            isOpen={showPostPopup}
-            onClose={() => setShowPostPopup(false)}
-          />
+          <PostPopup isOpen={showPostPopup} onClose={() => setShowPostPopup(false)} />
           {showEditPostPopup && (
             <EditPostPopup
               post={selectedPost}
@@ -121,20 +124,6 @@ function LayoutWithGlobalComponents({ children }) {
     </>
   );
 }
-import LoadingScreen from "../src/components/Load/LoadingScreen";
-import PaymentResultPage from "./page/PaymentResultPage";
-import { useAuth } from "./contexts/AuthContext";
-import TwoFactorEnable from "./components/2FA/2FAEnable";
-import ForgotPasswordPage from "./page/forgotPasswordPage";
-import ResetPasswordPage from "./page/ResetPassword";
-import EditPostPopup from "./components/UpdatePost";
-import EmailVerificationSuccess from "./components/EmailVerificationSuccess";
-import DriveMad from "./page/Game/drive-mad";
-import ResendVerificationPage from "./page/ResendVerificationPage";
-import VerificationPendingPage from "./page/VerificationPendingPage";
-import StickHero from "./page/Game/stick-hero";
-import TheCube from "./page/Game/the-cube";
-import ColoronGame from "./page/Game/coloron-game";
 
 function AppContent() {
   return (
@@ -143,41 +132,18 @@ function AppContent() {
         <ToastContainer position="top-right" autoClose={3000} />
         <LayoutWithGlobalComponents>
           <Routes>
-            <Route
-              path="/login"
-              element={<PublicRoute>{<AuthPage />}</PublicRoute>}
-            />
-            <Route
-              path="/resend-verification"
-              element={<ResendVerificationPage />}
-            />
-            <Route
-              path="/verification-pending"
-              element={<VerificationPendingPage />}
-            />
-            <Route
-              path="/verify-email"
-              element={
-                <PublicRoute>{<EmailVerificationSuccess />}</PublicRoute>
-              }
-            />
-            <Route
-              path="/forgot-password"
-              element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>}
-            />
+            <Route path="/login" element={<PublicRoute>{<AuthPage />}</PublicRoute>} />
+            <Route path="/resend-verification" element={<ResendVerificationPage />} />
+            <Route path="/verification-pending" element={<VerificationPendingPage />} />
+            <Route path="/verify-email" element={<PublicRoute>{<EmailVerificationSuccess />}</PublicRoute>} />
+            <Route path="/forgot-password" element={<PublicRoute>{<ForgotPasswordPage />}</PublicRoute>} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/game/drive-mad" element={<DriveMad />} />
             <Route path="/game/stick-hero" element={<StickHero />} />
             <Route path="/game/the-cube" element={<TheCube />} />
             <Route path="/game/coloron-game" element={<ColoronGame />} />
-            <Route
-              path="/"
-              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
-            />
-            <Route
-              path="/post/:postId"
-              element={<PrivateRoute>{<HomePage />}</PrivateRoute>}
-            />
+            <Route path="/" element={<PrivateRoute>{<HomePage />}</PrivateRoute>} />
+            <Route path="/post/:postId" element={<PrivateRoute>{<HomePage />}</PrivateRoute>} />
             <Route
               path="/profile/:userId"
               element={
@@ -186,10 +152,7 @@ function AppContent() {
                 </PrivateRoute>
               }
             />
-            <Route
-              path="/group/:groupId"
-              element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}
-            >
+            <Route path="/group/:groupId" element={<PrivateRoute>{<GroupPage />}</PrivateRoute>}>
               <Route
                 path="admin"
                 element={
@@ -199,45 +162,22 @@ function AppContent() {
                 }
               />
             </Route>
-            <Route
-              path="/group"
-              element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
-            />
-            <Route
-              path="/groups/create"
-              element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>}
-            />
-            <Route
-              path="/changepassword"
-              element={<PrivateRoute>{<ChangePasswordPage />}</PrivateRoute>}
-            />
-            <Route
-              path="/ads"
-              element={<PrivateRoute>{<AdsPage />}</PrivateRoute>}
-            >
+            <Route path="/group" element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>} />
+            <Route path="/groups/create" element={<PrivateRoute>{<GroupManagementPage />}</PrivateRoute>} />
+            <Route path="/changepassword" element={<PrivateRoute>{<ChangePasswordPage />}</PrivateRoute>} />
+            <Route path="/ads" element={<PrivateRoute>{<AdsPage />}</PrivateRoute>}>
               <Route index element={<AdsOverview />} />
               <Route path="campaigns" element={<AdsCampaigns />} />
               <Route path="create" element={<CreateAd />} />
             </Route>
-            <Route
-              path="/stories/:storyId"
-              element={<PrivateRoute>{<StoryLayout />}</PrivateRoute>}
-            />
-            <Route
-              path="/search"
-              element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>}
-            />
+            <Route path="/stories/:storyId" element={<PrivateRoute>{<StoryLayout />}</PrivateRoute>} />
+            <Route path="/search" element={<PrivateRoute>{<SearchResultsPage />}</PrivateRoute>} />
             <Route path="/create-story" element={<CreateStoryPage />} />
             <Route path="/ads/payment/result" element={<PaymentResultPage />} />
-            <Route
-              path="/ads/payment/success"
-              element={<PaymentSuccessPage />}
-            />
-            <Route
-              path="/ads/payment/success"
-              element={<PaymentSuccessPage />}
-            />
+            <Route path="/ads/payment/success" element={<PaymentSuccessPage />} />
+            <Route path="/ads/payment/success" element={<PaymentSuccessPage />} />
             <Route path="/ads/payment/cancel" element={<PaymentCancelPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </LayoutWithGlobalComponents>
       </Router>
@@ -265,9 +205,9 @@ function App() {
   return (
     <AppProvider>
       <ThemeProvider>
-        <Suspense fallback={<LoadingScreen />}>
-          {loading ? <LoadingScreen /> : <AppContent />}
-        </Suspense>
+        <CallProvider>
+          <Suspense fallback={<LoadingScreen />}>{loading ? <LoadingScreen /> : <AppContent />}</Suspense>
+        </CallProvider>
       </ThemeProvider>
     </AppProvider>
   );

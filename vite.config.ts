@@ -13,11 +13,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom"],
-          vendor: [
-            "axios",
-            "framer-motion",
-            "lucide-react",
-          ],
+          vendor: ["axios", "framer-motion", "lucide-react"],
         },
       },
     },
@@ -25,6 +21,9 @@ export default defineConfig({
   optimizeDeps: {
     include: ["react", "react-dom"],
     exclude: ["lucide-react"],
+  },
+  esbuild: {
+    drop: ["console", "debugger"], // <--- xóa toàn bộ console.* và debugger khi build
   },
   // server: {
   //   host: true,

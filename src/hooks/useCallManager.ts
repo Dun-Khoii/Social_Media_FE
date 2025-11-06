@@ -1,9 +1,9 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CallType } from "../config/agora.config";
-import type { ChatItem } from "./ChatHooks/useChatList";
-import { useCallNotification } from "./useCallNotification";
-import { useAgoraCall } from "./useAgoraCall";
 import { useAuth } from "../contexts/AuthContext";
+import { useCallContext } from "../contexts/CallContext";
+import type { ChatItem } from "./ChatHooks/useChatList";
+import { useAgoraCall } from "./useAgoraCall";
 
 // --- Utils ---
 const hashCode = (str: string): number =>
@@ -28,8 +28,7 @@ export const useCallManager = () => {
   } | null>(null);
 
   const { user } = useAuth();
-  const { sendCallNotification, endCallForAll, activeCalls } =
-    useCallNotification();
+  const { sendCallNotification, endCallForAll, activeCalls } = useCallContext();
 
   // Common: extract participants list
   const extractParticipants = useCallback((chat: ChatItem) => {
@@ -65,11 +64,7 @@ export const useCallManager = () => {
   });
 
   // Event handler helper
-  const useWindowEvent = (
-    event: string,
-    handler: (e: CustomEvent) => void,
-    deps: any[] = []
-  ) => {
+  const useWindowEvent = (event: string, handler: (e: CustomEvent) => void, deps: any[] = []) => {
     useEffect(() => {
       window.addEventListener(event, handler as EventListener);
       return () => window.removeEventListener(event, handler as EventListener);
@@ -127,17 +122,10 @@ export const useCallManager = () => {
     if (!currentCall) return;
 
     const participants = participantIds(currentCall.chatInfo);
-    const isGroup =
-      currentCall.chatInfo?.type === "group" ||
-      (currentCall.chatInfo?.members?.length ?? 0) > 2;
+    const isGroup = currentCall.chatInfo?.type === "group" || (currentCall.chatInfo?.members?.length ?? 0) > 2;
 
     if (participants.length > 0) {
-      endCallForAll(
-        currentCall.channelCallId,
-        participants,
-        isGroup,
-        currentCall.chatInfo._id
-      );
+      endCallForAll(currentCall.channelCallId, participants, isGroup, currentCall.chatInfo._id);
     }
 
     agora.endCall();

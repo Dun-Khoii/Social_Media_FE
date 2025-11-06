@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 import { CallType } from "../config/agora.config";
 import { useAuth } from "../contexts/AuthContext";
-import { useRingtone } from "../utils/soundTing";
 import { ChatItem } from "./ChatHooks/useChatList";
 
 interface IncomingCall {
@@ -68,15 +67,48 @@ export function useCallNotification(): CallNotificationHook {
   const [isReceivingCall, setIsReceivingCall] = useState(false);
   const [activeCalls, setActiveCalls] = useState<any[]>([]);
   const { user } = useAuth();
-  const { playRingtone, stopRingtone } = useRingtone();
-  const stopRingtoneRef = useRef(stopRingtone);
-  const playRingtoneRef = useRef(playRingtone);
 
+  const ringToneRef = useRef<HTMLAudioElement | null>(null);
+
+  /** Hàm phát chuông */
+  const playRingtone = useCallback(() => {
+    if (!ringToneRef.current) {
+      const audio = new Audio("/ringtone.wav");
+      audio.loop = true;
+      ringToneRef.current = audio;
+    }
+    console.log("🎵 Playing ringtone...");
+    ringToneRef.current?.play().catch((err) => console.warn("Ringtone play error:", err));
+  }, []);
+
+  /** Hàm dừng chuông */
+  const stopRingtone = useCallback(() => {
+    if (ringToneRef.current) {
+      console.log("🔇 Stopping ringtone...");
+
+      // 1. Dừng ngay lập tức
+      ringToneRef.current.pause();
+      ringToneRef.current.currentTime = 0;
+
+      // 2. Ngắt kết nối nguồn âm thanh
+      ringToneRef.current.src = "";
+      ringToneRef.current.load(); // Force reload empty source
+
+      // 3. Xóa reference
+      ringToneRef.current = null;
+    }
+  }, []);
+
+  /** Khi có cuộc gọi đến hoặc kết thúc */
   useEffect(() => {
-    stopRingtoneRef.current = stopRingtone;
-    playRingtoneRef.current = playRingtone;
-  }, [stopRingtone, playRingtone]);
+    if (incomingCall) {
+      playRingtone();
+    } else {
+      stopRingtone();
+    }
+  }, [incomingCall, playRingtone, stopRingtone]);
 
+  /** Socket logic */
   useEffect(() => {
     if (!user?._id) return;
 
@@ -94,7 +126,6 @@ export function useCallNotification(): CallNotificationHook {
     });
 
     socket.on("incoming_call", (data: IncomingCall) => {
-      playRingtoneRef.current();
       setIncomingCall(data);
       setIsReceivingCall(true);
       showCallNotification(data);
@@ -103,8 +134,9 @@ export function useCallNotification(): CallNotificationHook {
     socket.on(
       "call_ended",
       (data: { channelCallId: string; endedBy: string; reason?: string; isGroupCall?: boolean }) => {
-        stopRingtoneRef.current();
+        console.log("📞 Call ended:", data);
         if (incomingCall?.channelCallId === data.channelCallId) {
+          stopRingtone();
           setIncomingCall(null);
           setIsReceivingCall(false);
         }
@@ -112,13 +144,11 @@ export function useCallNotification(): CallNotificationHook {
       }
     );
 
-    socket.on("call_rejected_by_user", (data: { channelCallId: string; rejectedBy: string; isGroupCall?: boolean }) => {
+    socket.on("call_rejected_by_user", (data) => {
       window.dispatchEvent(new CustomEvent("callRejectedByUser", { detail: data }));
     });
 
-    socket.on("active_group_call", (data) => {
-      setActiveCalls(data);
-    });
+    socket.on("active_group_call", (data) => setActiveCalls(data));
 
     socket.on("group_call_ended", (data: { chatId: string }) => {
       setActiveCalls((prev) => prev.filter((call) => call.chatId !== data.chatId));
@@ -130,17 +160,15 @@ export function useCallNotification(): CallNotificationHook {
     }
 
     return () => {
-      socket.off("incoming_call");
-      socket.off("call_ended");
-      socket.off("call_rejected_by_user");
-      socket.off("active_group_call");
-      socket.off("group_call_ended");
+      stopRingtone();
       socket.disconnect();
     };
-  }, [user?._id]);
+  }, [user?._id, stopRingtone]);
 
+  /** Chấp nhận cuộc gọi */
   const acceptCall = useCallback(() => {
-    stopRingtoneRef.current();
+    console.log("✅ Accepting call...");
+    stopRingtone();
     if (incomingCall && socketRef.current?.connected) {
       socketRef.current.emit("join_call", {
         channelCallId: incomingCall.channelCallId,
@@ -156,10 +184,12 @@ export function useCallNotification(): CallNotificationHook {
 
       window.dispatchEvent(new CustomEvent("acceptIncomingCall", { detail: incomingCall }));
     }
-  }, [incomingCall, user]);
+  }, [incomingCall, user, stopRingtone]);
 
+  /** Từ chối cuộc gọi */
   const rejectCall = useCallback(() => {
-    stopRingtoneRef.current();
+    console.log("❌ Rejecting call...");
+    stopRingtone();
     if (incomingCall && socketRef.current?.connected) {
       socketRef.current.emit("call_rejected", {
         channelCallId: incomingCall.channelCallId,
@@ -172,8 +202,10 @@ export function useCallNotification(): CallNotificationHook {
       setIncomingCall(null);
       setIsReceivingCall(false);
     }
-  }, [incomingCall, user]);
 
+  }, [incomingCall, user, stopRingtone]);
+
+  /** Gửi thông báo cuộc gọi */
   const sendCallNotification = useCallback(
     (channelCallId: string, callType: CallType, participants: string[], chatInfo?: ChatItem) => {
       if (socketRef.current?.connected) {
@@ -194,6 +226,7 @@ export function useCallNotification(): CallNotificationHook {
     [user]
   );
 
+  /** Kết thúc cuộc gọi cho tất cả */
   const endCallForAll = useCallback(
     (channelCallId: string, participants: string[], isGroupCall?: boolean, chatId?: string) => {
       if (socketRef.current?.connected) {
@@ -205,8 +238,9 @@ export function useCallNotification(): CallNotificationHook {
           chatId: chatId || null,
         });
       }
+      stopRingtone();
     },
-    [user]
+    [user, stopRingtone]
   );
 
   const getSocket = useCallback(() => socketRef.current, []);

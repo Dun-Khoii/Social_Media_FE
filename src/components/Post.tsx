@@ -1,43 +1,37 @@
-import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
-  MessageCircle,
-  Share2,
-  MoreHorizontal,
-  Eye,
-  Edit,
-  Trash2,
-  Flag,
   BarChart3,
+  Edit,
+  Eye,
+  Flag,
   Globe,
   Lock,
+  MessageCircle,
+  MoreHorizontal,
+  Share2,
+  Trash2,
   Users,
 } from "lucide-react";
-import ReportPopup from "./Report";
-import { motion } from "framer-motion";
-import { Post as PostType } from "../api/types";
-import Avatar from "./Avatar";
-import { ReactionButton } from "./Reactions";
-import {
-  deletePost,
-  getPostReactions,
-  getUserReactionsForPosts,
-  increasePostViewCount,
-  reactToPost,
-} from "../api";
-import { formatDate } from "../utils/ConvertDate";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "react-hot-toast";
 import { Link } from "react-router-dom";
+import Swal from "sweetalert2";
+import { deletePost, getPostReactions, getUserReactionsForPosts, increasePostViewCount, reactToPost } from "../api";
+import { Post as PostType } from "../api/types";
 import { useApp } from "../contexts/AppContext";
 import { useAuth } from "../contexts/AuthContext";
-import { toast } from "react-hot-toast";
-import Swal from "sweetalert2";
+import { formatDate } from "../utils/ConvertDate";
+import Avatar from "./Avatar";
+import { ReactionButton } from "./Reactions";
+import ReportPopup from "./Report";
 import SharePopup from "./SharePopup";
 
+import angryIcon from "../icons/angry.png";
+import hahaIcon from "../icons/haha.png";
 import likeIcon from "../icons/like.png";
 import loveIcon from "../icons/love.png";
-import hahaIcon from "../icons/haha.png";
-import wowIcon from "../icons/wow.png";
 import sadIcon from "../icons/sad.png";
-import angryIcon from "../icons/angry.png";
+import wowIcon from "../icons/wow.png";
 
 interface PostProps {
   post: PostType;
@@ -50,77 +44,23 @@ interface PostProps {
 const getReactionIcon = (reactionType: string) => {
   switch (reactionType) {
     case "like":
-      return (
-        <img
-          src={likeIcon}
-          alt="Like"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={likeIcon} alt="Like" className="w-6 h-6 object-contain" loading="lazy" />;
     case "love":
-      return (
-        <img
-          src={loveIcon}
-          alt="Love"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={loveIcon} alt="Love" className="w-6 h-6 object-contain" loading="lazy" />;
     case "haha":
-      return (
-        <img
-          src={hahaIcon}
-          alt="Haha"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={hahaIcon} alt="Haha" className="w-6 h-6 object-contain" loading="lazy" />;
     case "wow":
-      return (
-        <img
-          src={wowIcon}
-          alt="Wow"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={wowIcon} alt="Wow" className="w-6 h-6 object-contain" loading="lazy" />;
     case "sad":
-      return (
-        <img
-          src={sadIcon}
-          alt="Sad"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={sadIcon} alt="Sad" className="w-6 h-6 object-contain" loading="lazy" />;
     case "angry":
-      return (
-        <img
-          src={angryIcon}
-          alt="Angry"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={angryIcon} alt="Angry" className="w-6 h-6 object-contain" loading="lazy" />;
     default:
-      return (
-        <img
-          src={likeIcon}
-          alt="Like"
-          className="w-6 h-6 object-contain"
-          loading="lazy"
-        />
-      );
+      return <img src={likeIcon} alt="Like" className="w-6 h-6 object-contain" loading="lazy" />;
   }
 };
 
-const Post = ({
-  post,
-  onCommentClick,
-  onPostDeleted,
-  isPreview = false,
-}: PostProps) => {
+const Post = ({ post, onCommentClick, onPostDeleted, isPreview = false }: PostProps) => {
   const [reaction, setReaction] = useState<string>("");
   const [showSharePopup, setShowSharePopup] = useState(false);
   const [showReportPopup, setShowReportPopup] = useState(false);
@@ -128,9 +68,7 @@ const Post = ({
     reactions: any[];
     counts: { _id: string; count: number }[];
   }>({ reactions: [], counts: [] });
-  const [uniqueReactions, setUniqueReactions] = useState<
-    { type: string; users: any }[]
-  >([]);
+  const [uniqueReactions, setUniqueReactions] = useState<{ type: string; users: any }[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const { zoomMediaGallery } = useApp();
   const [isVideoVisible, setIsVideoVisible] = useState(false);
@@ -162,10 +100,7 @@ const Post = ({
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setShowDropdown(false);
       }
     };
@@ -193,9 +128,7 @@ const Post = ({
       setReaction(newReaction || "");
 
       // Clone ra array mới để tránh mutate trực tiếp
-      let updatedReactions = reactionData.reactions.filter(
-        (r) => r.user_id._id !== user?._id
-      );
+      let updatedReactions = reactionData.reactions.filter((r) => r.user_id._id !== user?._id);
 
       // Nếu có reaction mới thì thêm vào
       if (newReaction) {
@@ -230,6 +163,7 @@ const Post = ({
       showCancelButton: true,
       confirmButtonText: "Delete",
       cancelButtonText: "Cancel",
+      confirmButtonColor: "#FA0000",
     });
 
     if (result.isConfirmed) {
@@ -241,10 +175,7 @@ const Post = ({
         }
       } catch (error: any) {
         // Xử lý lỗi khi bài đăng có quảng cáo đang hoạt động
-        if (
-          error.response?.status === 400 &&
-          error.response?.data?.hasActiveAds
-        ) {
+        if (error.response?.status === 400 && error.response?.data?.hasActiveAds) {
           await Swal.fire({
             title: "Cannot Delete Post",
             text: "This post has active ads. Please cancel the ads before deleting the post.",
@@ -252,10 +183,7 @@ const Post = ({
             confirmButtonText: "OK",
           });
         } else {
-          toast.error(
-            error.response?.data?.message ||
-              "Failed to delete post. Please try again."
-          );
+          toast.error(error.response?.data?.message || "Failed to delete post. Please try again.");
         }
       } finally {
         setShowDropdown(false);
@@ -305,12 +233,10 @@ const Post = ({
       }, {}) || {};
 
     // Convert object -> array để map
-    const uniqueReactions = Object.entries(groupedReactions).map(
-      ([type, users]) => ({
-        type,
-        users,
-      })
-    );
+    const uniqueReactions = Object.entries(groupedReactions).map(([type, users]) => ({
+      type,
+      users,
+    }));
     setUniqueReactions(uniqueReactions);
   }, [reactionData.reactions]);
   // For backward compatibility, use totalReactions as likesCount
@@ -397,23 +323,14 @@ const Post = ({
               </motion.div>
               <span className="text-white text-sm font-bold">📢 Ad</span>
             </div>
-            <div className="text-white text-xs bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm">
-              Ad
-            </div>
+            <div className="text-white text-xs bg-white/20 px-2 py-1 rounded-full backdrop-blur-sm">Ad</div>
           </motion.div>
         )}
         {/* Post Header */}
         <div className="flex items-start justify-between mb-4 space-x-2">
-          <Link
-            to={`/profile/${post.author._id}`}
-            className="flex items-start space-x-3"
-          >
+          <Link to={`/profile/${post.author._id}`} className="flex items-start space-x-3">
             <div className="flex-shrink-0">
-              <Avatar
-                src={post.author.avatar_url}
-                name={post.author.fullName}
-                size="md"
-              />
+              <Avatar src={post.author.avatar_url} name={post.author.fullName} size="md" />
             </div>
           </Link>
           <div className="flex-grow">
@@ -496,10 +413,7 @@ const Post = ({
             {post.content}
           </p>
           {post.content.split("\n").length > 5 || post.content.length > 200 ? (
-            <button
-              className="text-blue-500 mt-1 text-sm"
-              onClick={() => setExpanded(!expanded)}
-            >
+            <button className="text-blue-500 mt-1 text-sm" onClick={() => setExpanded(!expanded)}>
               {expanded ? "Show less" : "Read more"}
             </button>
           ) : null}
@@ -513,57 +427,56 @@ const Post = ({
             className="mb-4 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden bg-gray-50 dark:bg-gray-900/50"
           >
             <div className="p-3 sm:p-4">
-              {/* Header shared post */}
-              <Link
-                to={`/profile/${post.shared_post_id.user_id?._id}`}
-                className="flex items-center space-x-3 mb-2"
-              >
-                <Avatar
-                  src={post.shared_post_id.user_id?.avatar_url}
-                  name={post.shared_post_id.user_id?.fullName}
-                  size="sm"
-                />
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-800 dark:text-white hover:underline">
-                    {post.shared_post_id.user_id?.fullName}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatDate(post.shared_post_id?.createdAt)}
-                  </p>
-                </div>
-              </Link>
+              {post.shared_post_id.is_deleted ? (
+                <>
+                  <div className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">
+                    {post.shared_post_id.content}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Header shared post */}
+                  <Link to={`/profile/${post.shared_post_id.author?._id}`} className="flex items-center space-x-3 mb-2">
+                    <Avatar
+                      src={post.shared_post_id.author?.avatar_url}
+                      name={post.shared_post_id.author?.fullName}
+                      size="sm"
+                    />
+                    <div>
+                      <h4 className="text-sm font-semibold text-gray-800 dark:text-white hover:underline">
+                        {post.shared_post_id.author?.fullName}
+                      </h4>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {formatDate(post.shared_post_id?.createdAt)}
+                      </p>
+                    </div>
+                  </Link>
 
-              {/* Content shared post */}
-              <div className="mb-4">
-                <p
-                  className={`text-gray-800 dark:text-gray-200 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words ${
-                    !expandedShared ? "line-clamp-5" : ""
-                  }`}
-                >
-                  {post.shared_post_id?.content}
-                </p>
-                {post.shared_post_id?.content.split("\n").length > 5 ||
-                post.shared_post_id?.content.length > 200 ? (
-                  <button
-                    className="text-blue-500 mt-1 text-sm"
-                    onClick={() => setExpandedShared(!expandedShared)}
-                  >
-                    {expandedShared ? "Show less" : "Read more"}
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Media shared post */}
-              {post.shared_post_id?.media &&
-                post.shared_post_id.media.length > 0 && (
+                  {/* Content shared post */}
                   <div className="mb-4">
-                    {post.shared_post_id.media.length === 3 ? (
-                      // 🔹 Layout riêng cho 3 ảnh: 2 trên, 1 dưới full
-                      <div className="grid gap-2 rounded-2xl overflow-hidden">
-                        <div className="grid grid-cols-2 gap-2">
-                          {post.shared_post_id.media
-                            .slice(0, 2)
-                            .map((media, index) => (
+                    <p
+                      className={`text-gray-800 dark:text-gray-200 text-sm sm:text-base leading-relaxed whitespace-pre-wrap break-words ${
+                        !expandedShared ? "line-clamp-5" : ""
+                      }`}
+                    >
+                      {post.shared_post_id?.content}
+                    </p>
+                    {post.shared_post_id?.content.split("\n").length > 5 ||
+                    post.shared_post_id?.content.length > 200 ? (
+                      <button className="text-blue-500 mt-1 text-sm" onClick={() => setExpandedShared(!expandedShared)}>
+                        {expandedShared ? "Show less" : "Read more"}
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {/* Media shared post */}
+                  {post.shared_post_id?.media && post.shared_post_id.media.length > 0 && (
+                    <div className="mb-4">
+                      {post.shared_post_id.media.length === 3 ? (
+                        // 🔹 Layout riêng cho 3 ảnh: 2 trên, 1 dưới full
+                        <div className="grid gap-2 rounded-2xl overflow-hidden">
+                          <div className="grid grid-cols-2 gap-2">
+                            {post.shared_post_id.media.slice(0, 2).map((media, index) => (
                               <motion.div
                                 key={media._id}
                                 initial={{ opacity: 0, scale: 0.9 }}
@@ -575,12 +488,7 @@ const Post = ({
                                 onClick={() => handleSharedMediaClick(index)}
                               >
                                 {media.type === "image" ? (
-                                  <img
-                                    src={media.url}
-                                    alt=""
-                                    className="w-full h-full object-cover"
-                                    loading="lazy"
-                                  />
+                                  <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                                 ) : (
                                   <video
                                     src={media.url}
@@ -594,53 +502,51 @@ const Post = ({
                                 )}
                               </motion.div>
                             ))}
-                        </div>
+                          </div>
 
-                        {/* Ảnh thứ 3 (full chiều ngang) */}
-                        <motion.div
-                          key={post.shared_post_id.media[2]._id}
-                          initial={{ opacity: 0, scale: 0.9 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.2 }}
-                          whileHover={{ scale: 1.03 }}
-                          className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
-                          style={{ aspectRatio: "16/9" }}
-                          onClick={() => handleSharedMediaClick(2)}
+                          {/* Ảnh thứ 3 (full chiều ngang) */}
+                          <motion.div
+                            key={post.shared_post_id.media[2]._id}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: 0.2 }}
+                            whileHover={{ scale: 1.03 }}
+                            className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
+                            style={{ aspectRatio: "16/9" }}
+                            onClick={() => handleSharedMediaClick(2)}
+                          >
+                            {post.shared_post_id.media[2].type === "image" ? (
+                              <img
+                                src={post.shared_post_id.media[2].url}
+                                alt=""
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <video
+                                src={post.shared_post_id.media[2].url}
+                                className="w-full h-full object-cover"
+                                controls
+                                muted
+                                loop
+                                playsInline
+                                preload="metadata"
+                              />
+                            )}
+                          </motion.div>
+                        </div>
+                      ) : (
+                        // 🔹 Layout mặc định (1, 2, >=4 ảnh)
+                        <div
+                          className={`grid gap-2 rounded-2xl overflow-hidden ${
+                            post.shared_post_id.media.length === 1
+                              ? "grid-cols-1"
+                              : post.shared_post_id.media.length === 2
+                              ? "grid-cols-2"
+                              : "grid-cols-2"
+                          }`}
                         >
-                          {post.shared_post_id.media[2].type === "image" ? (
-                            <img
-                              src={post.shared_post_id.media[2].url}
-                              alt=""
-                              className="w-full h-full object-cover"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <video
-                              src={post.shared_post_id.media[2].url}
-                              className="w-full h-full object-cover"
-                              controls
-                              muted
-                              loop
-                              playsInline
-                              preload="metadata"
-                            />
-                          )}
-                        </motion.div>
-                      </div>
-                    ) : (
-                      // 🔹 Layout mặc định (1, 2, >=4 ảnh)
-                      <div
-                        className={`grid gap-2 rounded-2xl overflow-hidden ${
-                          post.shared_post_id.media.length === 1
-                            ? "grid-cols-1"
-                            : post.shared_post_id.media.length === 2
-                            ? "grid-cols-2"
-                            : "grid-cols-2"
-                        }`}
-                      >
-                        {post.shared_post_id.media
-                          .slice(0, 4)
-                          .map((media, index) => (
+                          {post.shared_post_id.media.slice(0, 4).map((media, index) => (
                             <motion.div
                               key={media._id}
                               initial={{ opacity: 0, scale: 0.8 }}
@@ -649,20 +555,12 @@ const Post = ({
                               whileHover={{ scale: 1.02 }}
                               className="relative overflow-hidden bg-gray-200 dark:bg-gray-700 cursor-pointer"
                               style={{
-                                aspectRatio:
-                                  post.shared_post_id.media.length === 1
-                                    ? "16/10"
-                                    : "1",
+                                aspectRatio: post.shared_post_id.media.length === 1 ? "16/10" : "1",
                               }}
                               onClick={() => handleSharedMediaClick(index)}
                             >
                               {media.type === "image" ? (
-                                <img
-                                  src={media.url}
-                                  alt=""
-                                  className="w-full h-full object-cover"
-                                  loading="lazy"
-                                />
+                                <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                               ) : (
                                 <video
                                   src={media.url}
@@ -676,20 +574,21 @@ const Post = ({
                               )}
 
                               {/* Hiển thị overlay +N nếu có hơn 4 ảnh */}
-                              {post.shared_post_id.media.length > 4 &&
-                                index === 3 && (
-                                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                    <span className="text-white text-lg font-bold">
-                                      +{post.shared_post_id.media.length - 4}
-                                    </span>
-                                  </div>
-                                )}
+                              {post.shared_post_id.media.length > 4 && index === 3 && (
+                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                  <span className="text-white text-lg font-bold">
+                                    +{post.shared_post_id.media.length - 4}
+                                  </span>
+                                </div>
+                              )}
                             </motion.div>
                           ))}
-                      </div>
-                    )}
-                  </div>
-                )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </motion.div>
         )}
@@ -712,12 +611,7 @@ const Post = ({
                   onClick={() => handleMediaClick(0)}
                 >
                   {post.media[0].type === "image" ? (
-                    <img
-                      src={post.media[0].url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
+                    <img src={post.media[0].url} alt="" className="w-full h-full object-cover" loading="lazy" />
                   ) : (
                     <video
                       src={post.media[0].url}
@@ -743,12 +637,7 @@ const Post = ({
                       onClick={() => handleMediaClick(index)}
                     >
                       {media.type === "image" ? (
-                        <img
-                          src={media.url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
+                        <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <video
                           src={media.url}
@@ -768,11 +657,7 @@ const Post = ({
               // 🔹 Layout mặc định (1, 2, >=4 ảnh)
               <div
                 className={`grid gap-2 rounded-2xl overflow-hidden ${
-                  post.media.length === 1
-                    ? "grid-cols-1"
-                    : post.media.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-2"
+                  post.media.length === 1 ? "grid-cols-1" : post.media.length === 2 ? "grid-cols-2" : "grid-cols-2"
                 }`}
               >
                 {post.media.slice(0, 4).map((media, index) => (
@@ -789,12 +674,7 @@ const Post = ({
                     onClick={() => handleMediaClick(index)}
                   >
                     {media.type === "image" ? (
-                      <img
-                        src={media.url}
-                        alt=""
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
+                      <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                     ) : (
                       <video
                         src={media.url}
@@ -810,9 +690,7 @@ const Post = ({
                     {/* Hiển thị overlay +N nếu có hơn 4 ảnh */}
                     {post.media.length > 4 && index === 3 && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <span className="text-white text-lg font-bold">
-                          +{post.media.length - 4}
-                        </span>
+                        <span className="text-white text-lg font-bold">+{post.media.length - 4}</span>
                       </div>
                     )}
                   </motion.div>
@@ -838,9 +716,7 @@ const Post = ({
                       className="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-xs text-white border-2 border-white dark:border-gray-800 cursor-pointer relative"
                       title={
                         reactionItem.users.length > 10
-                          ? `${reactionItem.users
-                              .slice(0, 10)
-                              .join("\n")} and ${
+                          ? `${reactionItem.users.slice(0, 10).join("\n")} and ${
                               reactionItem.users.length - 10
                             } more people...`
                           : reactionItem.users.join("\n")
@@ -853,15 +729,12 @@ const Post = ({
               )}
               {likesCount > 0 && (
                 <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                  {likesCount.toLocaleString()}{" "}
-                  {likesCount === 1 ? "reaction" : "reactions"}
+                  {likesCount.toLocaleString()} {likesCount === 1 ? "reaction" : "reactions"}
                 </span>
               )}
             </div>
             <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {post.commentCount > 0 && (
-                <span>{post.commentCount} Comments</span>
-              )}
+              {post.commentCount > 0 && <span>{post.commentCount} Comments</span>}
               {post.shares_count > 0 && <span>{post.shares_count} Shares</span>}
             </div>
           </div>
@@ -870,10 +743,7 @@ const Post = ({
         {/* Action Buttons */}
         <div className="flex items-center justify-between pt-3">
           <div className="flex items-center space-x-4 sm:space-x-6">
-            <ReactionButton
-              reaction={reaction}
-              onChange={handleReactionChange}
-            />
+            <ReactionButton reaction={reaction} onChange={handleReactionChange} />
 
             <motion.button
               onClick={() => !isPreview && onCommentClick?.()}
@@ -913,9 +783,7 @@ const Post = ({
                 <h4 className="font-semibold text-purple-900 dark:text-purple-100 text-sm">
                   Want to promote your content?
                 </h4>
-                <p className="text-purple-700 dark:text-purple-300 text-xs">
-                  Create an ad and reach more people!
-                </p>
+                <p className="text-purple-700 dark:text-purple-300 text-xs">Create an ad and reach more people!</p>
               </div>
               <motion.button
                 whileHover={{
@@ -933,11 +801,7 @@ const Post = ({
       </motion.div>
       {!isPreview && (
         <>
-          <SharePopup
-            isOpen={showSharePopup}
-            onClose={() => setShowSharePopup(false)}
-            shared_post_id={post._id}
-          />
+          <SharePopup isOpen={showSharePopup} onClose={() => setShowSharePopup(false)} shared_post_id={post._id} />
           <ReportPopup
             isOpen={showReportPopup}
             onClose={() => setShowReportPopup(false)}

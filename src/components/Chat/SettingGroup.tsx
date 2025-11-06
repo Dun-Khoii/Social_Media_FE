@@ -1,32 +1,32 @@
 import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeft,
-  X,
   Camera,
-  Edit3,
-  UserPlus,
   Crown,
-  Users,
-  VolumeX,
+  Edit3,
   LogOut,
-  Trash2,
+  MessageCircle,
+  MoreHorizontal,
   Settings,
   Shield,
-  AlertTriangle,
-  MoreHorizontal,
-  Volume2,
+  Trash2,
   User,
-  MessageCircle,
   UserCog,
+  UserPlus,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import Avatar from "../Avatar";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { getChannelByUserId, getChannelDetails } from "../../api/chat-channel";
 import { useAuth } from "../../contexts/AuthContext";
 import { ChatItem } from "../../hooks/ChatHooks/useChatList";
 import { useGroupSettings } from "../../hooks/ChatHooks/useGroupSettings";
+import Avatar from "../Avatar";
 import AddMemberModal from "./AddMemberModal";
-import { getChannelByUserId, getChannelDetails } from "../../api/chat-channel";
-import { Link } from "react-router-dom";
 
 interface SettingsGroupProps {
   onClose: () => void;
@@ -35,12 +35,7 @@ interface SettingsGroupProps {
   setSelectedChat?: (chat: ChatItem | null) => void;
 }
 
-const SettingsGroup = ({
-  onClose,
-  selectedChat,
-  onGroupUpdated,
-  setSelectedChat,
-}: SettingsGroupProps) => {
+const SettingsGroup = ({ onClose, selectedChat, onGroupUpdated, setSelectedChat }: SettingsGroupProps) => {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [groupName, setGroupName] = useState(selectedChat?.name || "");
@@ -51,9 +46,7 @@ const SettingsGroup = ({
   const [showAddMember, setShowAddMember] = useState(false);
   const [showActions, setShowActions] = useState(false);
   const [members, setMembers] = useState(selectedChat?.members || []);
-  const [activeMenuMemberId, setActiveMenuMemberId] = useState<string | null>(
-    null
-  );
+  const [activeMenuMemberId, setActiveMenuMemberId] = useState<string | null>(null);
   const {
     loading,
     error,
@@ -73,9 +66,7 @@ const SettingsGroup = ({
   }
 
   // Check if current user is admin
-  const currentUserMember = selectedChat?.members?.find(
-    (member: any) => member.userId._id === user?._id
-  );
+  const currentUserMember = selectedChat?.members?.find((member: any) => member.userId._id === user?._id);
   const isAdmin = currentUserMember?.role === "admin";
 
   useEffect(() => {
@@ -109,11 +100,7 @@ const SettingsGroup = ({
   }, [activeMenuMemberId]);
 
   const handleUpdateGroupName = async () => {
-    if (
-      !groupName.trim() ||
-      groupName === selectedChat?.name ||
-      !selectedChat?.channelId
-    ) {
+    if (!groupName.trim() || groupName === selectedChat?.name || !selectedChat?.channelId) {
       setIsEditing(false);
       return;
     }
@@ -256,6 +243,7 @@ const SettingsGroup = ({
     try {
       await deleteGroup(selectedChat.channelId);
       onGroupUpdated?.();
+      setSelectedChat(null);
       onClose();
     } catch (error) {
       console.error("Error deleting group:", error);
@@ -283,9 +271,7 @@ const SettingsGroup = ({
               </button>
               <div>
                 <h2 className="text-xl font-semibold">Group Settings</h2>
-                <p className="text-sm text-purple-100 opacity-90">
-                  Manage your group
-                </p>
+                <p className="text-sm text-purple-100 opacity-90">Manage your group</p>
               </div>
             </div>
             <button
@@ -328,9 +314,7 @@ const SettingsGroup = ({
                         type="text"
                         value={groupName}
                         onChange={(e) => setGroupName(e.target.value)}
-                        onKeyPress={(e) =>
-                          e.key === "Enter" && handleUpdateGroupName()
-                        }
+                        onKeyPress={(e) => e.key === "Enter" && handleUpdateGroupName()}
                         onBlur={handleUpdateGroupName}
                         className="flex-1 px-4 py-3 text-center font-semibold text-xl bg-white dark:bg-gray-800 rounded-xl border-2 border-purple-200 dark:border-purple-700 outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 transition-all duration-200"
                         autoFocus
@@ -391,12 +375,8 @@ const SettingsGroup = ({
                       <UserPlus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div>
-                      <span className="text-gray-900 dark:text-white font-medium text-base">
-                        Add Members
-                      </span>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Invite new people to the group
-                      </p>
+                      <span className="text-gray-900 dark:text-white font-medium text-base">Add Members</span>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Invite new people to the group</p>
                     </div>
                   </button>
                 </div>
@@ -419,18 +399,8 @@ const SettingsGroup = ({
                   animate={{ rotate: showMembers ? 180 : 0 }}
                   className="text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors"
                 >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </motion.div>
               </button>
@@ -449,11 +419,7 @@ const SettingsGroup = ({
                       className="group flex items-center justify-between p-3 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 dark:hover:from-purple-900/10 dark:hover:to-pink-900/10 rounded-xl transition-all duration-200 border border-transparent hover:border-purple-100 dark:hover:border-purple-800/30"
                     >
                       <div className="flex items-center space-x-3">
-                        <Avatar
-                          src={member.userId?.avatar_url}
-                          name={member.userId?.fullName}
-                          size="sm"
-                        />
+                        <Avatar src={member.userId?.avatar_url} name={member.userId?.fullName} size="sm" />
                         <div>
                           <p className="font-medium text-base text-gray-900 dark:text-white">
                             {member.userId?.fullName || "Unknown User"}
@@ -478,11 +444,7 @@ const SettingsGroup = ({
                         <div className="relative member-menu">
                           <button
                             onClick={() =>
-                              setActiveMenuMemberId(
-                                activeMenuMemberId === member.userId._id
-                                  ? null
-                                  : member.userId._id
-                              )
+                              setActiveMenuMemberId(activeMenuMemberId === member.userId._id ? null : member.userId._id)
                             }
                             className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-300 dark:hover:bg-gray-700 rounded-full transition-all duration-200 opacity-0 group-hover:opacity-100"
                           >
@@ -511,8 +473,7 @@ const SettingsGroup = ({
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                                 <button
                                   onClick={async () => {
-                                    const channelItem =
-                                      await getChannelByUserId(member.userId._id);
+                                    const channelItem = await getChannelByUserId(member.userId._id);
                                     setSelectedChat(channelItem.data);
                                     onClose();
                                     setActiveMenuMemberId(null);
@@ -530,12 +491,7 @@ const SettingsGroup = ({
                                 <div className="border-t border-gray-100 dark:border-gray-700 my-1"></div>
                                 <button
                                   onClick={() => {
-                                    handleChangeRole(
-                                      member.userId._id,
-                                      member.role === "admin"
-                                        ? "member"
-                                        : "admin"
-                                    );
+                                    handleChangeRole(member.userId._id, member.role === "admin" ? "member" : "admin");
                                     setActiveMenuMemberId(null);
                                   }}
                                   disabled={loading}
@@ -549,9 +505,7 @@ const SettingsGroup = ({
                                     )}
                                   </div>
                                   <span className="text-base font-medium text-gray-900 dark:text-white">
-                                    {member.role === "admin"
-                                      ? "Unset Admin"
-                                      : "Set Admin"}
+                                    {member.role === "admin" ? "Unset Admin" : "Set Admin"}
                                   </span>
                                 </button>
 
@@ -600,18 +554,8 @@ const SettingsGroup = ({
                   animate={{ rotate: showActions ? 180 : 0 }}
                   className="text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors"
                 >
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </motion.div>
               </button>
@@ -649,9 +593,7 @@ const SettingsGroup = ({
                             {isMuted ? "Unmute Group" : "Mute Group"}
                           </span>
                           <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {isMuted
-                              ? "You will start receiving notifications again"
-                              : "Stop receiving notifications"}
+                            {isMuted ? "You will start receiving notifications again" : "Stop receiving notifications"}
                           </p>
                         </div>
                       </button>
@@ -667,12 +609,8 @@ const SettingsGroup = ({
                       <LogOut className="w-5 h-5 text-red-600 dark:text-red-400" />
                     </div>
                     <div>
-                      <span className="text-gray-900 dark:text-white font-medium text-base">
-                        Leave Group
-                      </span>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Exit from this group
-                      </p>
+                      <span className="text-gray-900 dark:text-white font-medium text-base">Leave Group</span>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Exit from this group</p>
                     </div>
                   </button>
 
@@ -687,12 +625,8 @@ const SettingsGroup = ({
                         <Trash2 className="w-5 h-5 text-red-700 dark:text-red-400" />
                       </div>
                       <div>
-                        <span className="text-red-700 dark:text-red-400 font-medium text-base">
-                          Delete Group
-                        </span>
-                        <p className="text-sm text-red-500 dark:text-red-500">
-                          Permanently delete this group
-                        </p>
+                        <span className="text-red-700 dark:text-red-400 font-medium text-base">Delete Group</span>
+                        <p className="text-sm text-red-500 dark:text-red-500">Permanently delete this group</p>
                       </div>
                     </button>
                   )}
@@ -713,13 +647,10 @@ const SettingsGroup = ({
           >
             <div className="flex items-center mb-4">
               <AlertTriangle className="w-6 h-6 text-red-500 mr-3" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Delete Group
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete Group</h3>
             </div>
             <p className="text-base text-gray-600 dark:text-gray-300 mb-6">
-              Are you sure you want to delete this group? This action cannot be
-              undone.
+              Are you sure you want to delete this group? This action cannot be undone.
             </p>
             <div className="flex space-x-3">
               <button
@@ -750,13 +681,10 @@ const SettingsGroup = ({
           >
             <div className="flex items-center mb-4">
               <LogOut className="w-6 h-6 text-orange-500 mr-3" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Leave Group
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Leave Group</h3>
             </div>
             <p className="text-base text-gray-600 dark:text-gray-300 mb-6">
-              Are you sure you want to leave this group? You'll need to be
-              re-invited to join again.
+              Are you sure you want to leave this group? You'll need to be re-invited to join again.
             </p>
             <div className="flex space-x-3">
               <button
@@ -787,13 +715,10 @@ const SettingsGroup = ({
           >
             <div className="flex items-center mb-4">
               <LogOut className="w-6 h-6 text-orange-500 mr-3" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Leave Group
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Leave Group</h3>
             </div>
             <p className="text-base text-gray-600 dark:text-gray-300 mb-6">
-              Cannot leave as the last admin. Transfer admin role first or
-              delete the group.
+              Cannot leave as the last admin. Transfer admin role first or delete the group.
             </p>
             <div className="flex space-x-3">
               <button
@@ -812,9 +737,7 @@ const SettingsGroup = ({
         isOpen={showAddMember}
         onClose={() => setShowAddMember(false)}
         onAddMembers={handleAddMembers}
-        existingMemberIds={members
-          .map((member: any) => member.userId?._id)
-          .filter(Boolean)}
+        existingMemberIds={members.map((member: any) => member.userId?._id).filter(Boolean)}
         loading={loading}
       />
     </>
